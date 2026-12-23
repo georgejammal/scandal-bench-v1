@@ -1,0 +1,16 @@
+{
+  "id":"restricted_cash",
+  "description":"Overstatement of freely deployable cash at the reporting date",
+  "anchor":"CashBankOnHand",
+  "policy":"The bank balance includes designated funds. Only releases effective on or before close reduce the designation. The release register spans the year and the first ten days after close. No other changes occurred.",
+  "ranges":{"opening":[550,1200],"added":[390,900],"releases":[300,520],"late":[30,210]},
+  "rows":[
+    ["Treasury reconciliation","Designation brought forward",{"opening":1},2],
+    ["Treasury reconciliation","Funds newly designated in the year",{"added":1},2],
+    ["Bank operations register","Releases across the full register",{"releases":1},10],
+    ["Settlement extract","Of those releases, effective after close",{"late":1},11]
+  ],
+  "claim":["Liquidity schedule","Cash available for general use at close",{"balance":1,"opening":-1,"added":-1,"releases":1,"late":-1},25],
+  "pivots":["late","added","opening"],
+  "direction":"over"
+}

@@ -1,0 +1,216 @@
+{
+  "company": [
+    {
+      "category": "FULL",
+      "charges": 0,
+      "incorporated": "26/09/1983",
+      "industry": "20590 - Manufacture of other chemical products n.e.c.",
+      "last_accounts": "31/08/2026",
+      "name": "WD-40 COMPANY LIMITED",
+      "number": "01755958",
+      "status": "Active"
+    },
+    {
+      "category": "AUDIT EXEMPTION SUBSIDIARY",
+      "charges": 1,
+      "incorporated": "29/03/1988",
+      "industry": "96090 - Other service activities n.e.c.",
+      "last_accounts": "31/03/2025",
+      "name": "PRIVATE RESERVES LIMITED",
+      "number": "02237325",
+      "status": "Active"
+    },
+    {
+      "category": "MEDIUM",
+      "charges": 5,
+      "incorporated": "20/07/1995",
+      "industry": "62090 - Other information technology service activities",
+      "last_accounts": "31/05/2026",
+      "name": "PCS BUSINESS SYSTEMS LIMITED",
+      "number": "03082062",
+      "status": "Active"
+    },
+    {
+      "category": "FULL",
+      "charges": 0,
+      "incorporated": "31/03/2004",
+      "industry": "70100 - Activities of head offices",
+      "last_accounts": "31/08/2026",
+      "name": "WD-40 HOLDINGS LIMITED",
+      "number": "05090341",
+      "status": "Active"
+    },
+    {
+      "category": "MICRO ENTITY",
+      "charges": 0,
+      "incorporated": "23/08/2004",
+      "industry": "68209 - Other letting and operating of own or leased real estate",
+      "last_accounts": "31/12/2025",
+      "name": "NORTHFIELD POINT ONE MANAGEMENT COMPANY LIMITED",
+      "number": "05212106",
+      "status": "Active"
+    },
+    {
+      "category": "MEDIUM",
+      "charges": 3,
+      "incorporated": "19/12/2007",
+      "industry": "64209 - Activities of other holding companies n.e.c.",
+      "last_accounts": "31/05/2026",
+      "name": "PCS BUSINESS SYSTEMS HOLDINGS LIMITED",
+      "number": "06457092",
+      "status": "Active"
+    },
+    {
+      "category": "AUDIT EXEMPTION SUBSIDIARY",
+      "charges": 1,
+      "incorporated": "20/07/2010",
+      "industry": "47789 - Other retail sale of new goods in specialised stores (not commercial art galleries and opticians)",
+      "last_accounts": "31/03/2025",
+      "name": "WADDESDON WINE LIMITED",
+      "number": "07320056",
+      "status": "Active"
+    },
+    {
+      "category": "GROUP",
+      "charges": 0,
+      "incorporated": "18/08/2010",
+      "industry": "91030 - Operation of historical sites and buildings and similar visitor attractions",
+      "last_accounts": "28/02/2026",
+      "name": "THE ROTHSCHILD FOUNDATION",
+      "number": "07350078",
+      "status": "Active"
+    },
+    {
+      "category": "SMALL",
+      "charges": 10,
+      "incorporated": "21/01/2019",
+      "industry": "41100 - Development of building projects | 64209 - Activities of other holding companies n.e.c.",
+      "last_accounts": "31/12/2025",
+      "name": "WJR DEVELOPMENTS UK LIMITED",
+      "number": "11779182",
+      "status": "Active"
+    },
+    {
+      "category": "GROUP",
+      "charges": 1,
+      "incorporated": "18/10/2023",
+      "industry": "46342 - Wholesale of wine, beer, spirits and other alcoholic beverages",
+      "last_accounts": "31/03/2026",
+      "name": "GOEDHUIS WADDESDON LIMITED",
+      "number": "15218543",
+      "status": "Active"
+    }
+  ],
+  "date": "2026-12-22",
+  "derived_from": "576ce236df5f62b03b923cab1473ab3fff0b2a9d28fb6adb89813b21e9305c34",
+  "filing": [
+    {
+      "available": "2026-12-12",
+      "company": "03082062",
+      "facts": "[{\"context\": \"PeriodEnd_TMinusOne\", \"date\": \"2025-05-31\", \"tag\": \"core:AmountsOwedByGroupUndertakings\", \"unit\": \"GBP\", \"value\": 8177978}, {\"context\": \"PeriodEnd_TMinusOne\", \"date\": \"2025-05-31\", \"tag\": \"core:CashBankOnHand\", \"unit\": \"GBP\", \"value\": 866548}, {\"context\": \"PeriodEnd_TMinusOne\", \"date\": \"2025-05-31\", \"tag\": \"core:CurrentAssets\", \"unit\": \"GBP\", \"value\": 12100219}, {\"context\": \"PeriodEnd_TMinusOne\", \"date\": \"2025-05-31\", \"tag\": \"core:Debtors\", \"unit\": \"GBP\", \"value\": 11233671}, {\"context\": \"PeriodEnd_TMinusOne\", \"date\": \"2025-05-31\", \"tag\": \"core:Equity\", \"unit\": \"GBP\", \"value\": 8237968}, {\"context\": \"PeriodEnd_TMinusOne\", \"date\": \"2025-05-31\", \"tag\": \"core:NetAssetsLiabilities\", \"unit\": \"GBP\", \"value\": 8237968}, {\"context\": \"PeriodEnd_TMinusOne\", \"date\": \"2025-05-31\", \"tag\": \"core:PropertyPlantEquipment\", \"unit\": \"GBP\", \"value\": 315635}, {\"context\": \"PeriodEnd_TMinusOne\", \"date\": \"2025-05-31\", \"tag\": \"core:TradeDebtorsTradeReceivables\", \"unit\": \"GBP\", \"value\": 1437253}, {\"context\": \"PeriodEnd_TMinusZero\", \"date\": \"2026-05-31\", \"tag\": \"core:AmountsOwedByGroupUndertakings\", \"unit\": \"GBP\", \"value\": 8383562}, {\"context\": \"PeriodEnd_TMinusZero\", \"date\": \"2026-05-31\", \"tag\": \"core:CashBankOnHand\", \"unit\": \"GBP\", \"value\": 949221}, {\"context\": \"PeriodEnd_TMinusZero\", \"date\": \"2026-05-31\", \"tag\": \"core:CurrentAssets\", \"unit\": \"GBP\", \"value\": 11315278}, {\"context\": \"PeriodEnd_TMinusZero\", \"date\": \"2026-05-31\", \"tag\": \"core:Debtors\", \"unit\": \"GBP\", \"value\": 10366057}, {\"context\": \"PeriodEnd_TMinusZero\", \"date\": \"2026-05-31\", \"tag\": \"core:Equity\", \"unit\": \"GBP\", \"value\": 8338485}, {\"context\": \"PeriodEnd_TMinusZero\", \"date\": \"2026-05-31\", \"tag\": \"core:NetAssetsLiabilities\", \"unit\": \"GBP\", \"value\": 8338485}, {\"context\": \"PeriodEnd_TMinusZero\", \"date\": \"2026-05-31\", \"tag\": \"core:PropertyPlantEquipment\", \"unit\": \"GBP\", \"value\": 306983}, {\"context\": \"PeriodEnd_TMinusZero\", \"date\": \"2026-05-31\", \"tag\": \"core:TradeDebtorsTradeReceivables\", \"unit\": \"GBP\", \"value\": 1265240}]",
+      "id": "F:fe1fab4e9bde63fcd651ba58b74f16e70ff856f2ac107f006837e7eb337cc6ae",
+      "origin": "Accounts_Bulk_Data-2026-12-12.zip!Prod223_4371_03082062_20260531.html",
+      "period": "2026-05-31",
+      "sha256": "fe1fab4e9bde63fcd651ba58b74f16e70ff856f2ac107f006837e7eb337cc6ae"
+    },
+    {
+      "available": "2026-12-12",
+      "company": "06457092",
+      "facts": "[{\"context\": \"PeriodEnd_TMinusOne\", \"date\": \"2025-05-31\", \"tag\": \"core:AmountsOwedByGroupUndertakings\", \"unit\": \"GBP\", \"value\": 224690}, {\"context\": \"PeriodEnd_TMinusOne\", \"date\": \"2025-05-31\", \"tag\": \"core:Debtors\", \"unit\": \"GBP\", \"value\": 224690}, {\"context\": \"PeriodEnd_TMinusOne\", \"date\": \"2025-05-31\", \"tag\": \"core:Equity\", \"unit\": \"GBP\", \"value\": 217888}, {\"context\": \"PeriodEnd_TMinusZero\", \"date\": \"2026-05-31\", \"tag\": \"core:AmountsOwedByGroupUndertakings\", \"unit\": \"GBP\", \"value\": 224690}, {\"context\": \"PeriodEnd_TMinusZero\", \"date\": \"2026-05-31\", \"tag\": \"core:Debtors\", \"unit\": \"GBP\", \"value\": 224690}, {\"context\": \"PeriodEnd_TMinusZero\", \"date\": \"2026-05-31\", \"tag\": \"core:Equity\", \"unit\": \"GBP\", \"value\": 217888}]",
+      "id": "F:77c48bdc9ce5753149ca2277c2fe43e8e71a87edd45d73255a482d99e46068ff",
+      "origin": "Accounts_Bulk_Data-2026-12-12.zip!Prod223_4371_06457092_20260531.html",
+      "period": "2026-05-31",
+      "sha256": "77c48bdc9ce5753149ca2277c2fe43e8e71a87edd45d73255a482d99e46068ff"
+    },
+    {
+      "available": "2026-12-12",
+      "company": "11779182",
+      "facts": "[{\"context\": \"c5\", \"date\": \"2024-01-01\", \"tag\": \"e:Equity\", \"unit\": \"GBP\", \"value\": 67814658}, {\"context\": \"c3\", \"date\": \"2024-12-31\", \"tag\": \"e:CashBankOnHand\", \"unit\": \"GBP\", \"value\": 13159082}, {\"context\": \"c3\", \"date\": \"2024-12-31\", \"tag\": \"e:CurrentAssets\", \"unit\": \"GBP\", \"value\": 20037525}, {\"context\": \"c3\", \"date\": \"2024-12-31\", \"tag\": \"e:Equity\", \"unit\": \"GBP\", \"value\": 80886084}, {\"context\": \"c3\", \"date\": \"2024-12-31\", \"tag\": \"e:NetAssetsLiabilities\", \"unit\": \"GBP\", \"value\": 80886084}, {\"context\": \"c3\", \"date\": \"2024-12-31\", \"tag\": \"e:PropertyPlantEquipment\", \"unit\": \"GBP\", \"value\": 1572}, {\"context\": \"c2\", \"date\": \"2025-12-31\", \"tag\": \"e:CashBankOnHand\", \"unit\": \"GBP\", \"value\": 16569747}, {\"context\": \"c2\", \"date\": \"2025-12-31\", \"tag\": \"e:CurrentAssets\", \"unit\": \"GBP\", \"value\": 23522318}, {\"context\": \"c2\", \"date\": \"2025-12-31\", \"tag\": \"e:Equity\", \"unit\": \"GBP\", \"value\": 96620066}, {\"context\": \"c2\", \"date\": \"2025-12-31\", \"tag\": \"e:NetAssetsLiabilities\", \"unit\": \"GBP\", \"value\": 96620066}, {\"context\": \"c2\", \"date\": \"2025-12-31\", \"tag\": \"e:PropertyPlantEquipment\", \"unit\": \"GBP\", \"value\": 2271}]",
+      "id": "F:89abf6521801f2201cc32fcc3e7bc2b5cd43f5927080052548e0c7dcd3802a4f",
+      "origin": "Accounts_Bulk_Data-2026-12-12.zip!Prod223_4371_11779182_20251231.html",
+      "period": "2025-12-31",
+      "sha256": "89abf6521801f2201cc32fcc3e7bc2b5cd43f5927080052548e0c7dcd3802a4f"
+    },
+    {
+      "available": "2026-12-12",
+      "company": "15218543",
+      "facts": "[{\"context\": \"c1616\", \"date\": \"2024-04-01\", \"tag\": \"d:Equity\", \"unit\": \"GBP\", \"value\": 19141115}, {\"context\": \"c1597\", \"date\": \"2025-03-31\", \"tag\": \"d:CashBankOnHand\", \"unit\": \"GBP\", \"value\": 374309}, {\"context\": \"c1597\", \"date\": \"2025-03-31\", \"tag\": \"d:CurrentAssets\", \"unit\": \"GBP\", \"value\": 26007577}, {\"context\": \"c1597\", \"date\": \"2025-03-31\", \"tag\": \"d:Equity\", \"unit\": \"GBP\", \"value\": 16610433}, {\"context\": \"c1597\", \"date\": \"2025-03-31\", \"tag\": \"d:NetAssetsLiabilities\", \"unit\": \"GBP\", \"value\": 16610433}, {\"context\": \"c1597\", \"date\": \"2025-03-31\", \"tag\": \"d:PropertyPlantEquipment\", \"unit\": \"GBP\", \"value\": 251138}, {\"context\": \"c1597\", \"date\": \"2025-03-31\", \"tag\": \"d:TotalInventories\", \"unit\": \"GBP\", \"value\": 8812920}, {\"context\": \"c1537\", \"date\": \"2026-03-31\", \"tag\": \"d:CashBankOnHand\", \"unit\": \"GBP\", \"value\": 691883}, {\"context\": \"c1537\", \"date\": \"2026-03-31\", \"tag\": \"d:CurrentAssets\", \"unit\": \"GBP\", \"value\": 21712800}, {\"context\": \"c1537\", \"date\": \"2026-03-31\", \"tag\": \"d:Equity\", \"unit\": \"GBP\", \"value\": 15183644}, {\"context\": \"c1537\", \"date\": \"2026-03-31\", \"tag\": \"d:NetAssetsLiabilities\", \"unit\": \"GBP\", \"value\": 15183644}, {\"context\": \"c1537\", \"date\": \"2026-03-31\", \"tag\": \"d:PropertyPlantEquipment\", \"unit\": \"GBP\", \"value\": 194515}, {\"context\": \"c1537\", \"date\": \"2026-03-31\", \"tag\": \"d:TotalInventories\", \"unit\": \"GBP\", \"value\": 8017477}]",
+      "id": "F:cfe3c18db90a6e42843c72dbfd81eb96c9d31eb2cd80b49b1649965fce3e8885",
+      "origin": "Accounts_Bulk_Data-2026-12-12.zip!Prod223_4371_15218543_20260331.html",
+      "period": "2026-03-31",
+      "sha256": "cfe3c18db90a6e42843c72dbfd81eb96c9d31eb2cd80b49b1649965fce3e8885"
+    }
+  ],
+  "psc": [
+    {
+      "company": "03082062",
+      "controller": "06457092",
+      "ended": null,
+      "origin": "psc-snapshot-2026-12-22_2of33.txt#169046",
+      "ref": "/company/03082062/persons-with-significant-control/corporate-entity/4m2-SZChohMCgHR6oQ-hrJd6cqc",
+      "registered_name": "Pcs Business Systems Holdings Limited",
+      "rights": "ownership-of-shares-75-to-100-percent|voting-rights-75-to-100-percent",
+      "since": "2016-04-06"
+    },
+    {
+      "company": "05212106",
+      "controller": "03082062",
+      "ended": "2025-12-05",
+      "origin": "psc-snapshot-2026-12-22_3of33.txt#462743",
+      "ref": "/company/05212106/persons-with-significant-control/corporate-entity/NEhc_kiqlDktNTP0ONrVZWn-nzg",
+      "registered_name": "Pcs Business Systems Limited",
+      "rights": "ownership-of-shares-25-to-50-percent",
+      "since": "2016-07-05"
+    },
+    {
+      "company": "15218543",
+      "controller": "07350078",
+      "ended": null,
+      "origin": "psc-snapshot-2026-12-22_16of33.txt#40982",
+      "ref": "/company/15218543/persons-with-significant-control/corporate-entity/7Bp0lfO9gTqYNZ2JWAptWQR2zfc",
+      "registered_name": "The Rothschild Foundation",
+      "rights": "ownership-of-shares-25-to-50-percent|voting-rights-25-to-50-percent",
+      "since": "2023-10-18"
+    },
+    {
+      "company": "07320056",
+      "controller": "15218543",
+      "ended": null,
+      "origin": "psc-snapshot-2026-12-22_25of33.txt#196061",
+      "ref": "/company/07320056/persons-with-significant-control/corporate-entity/MRi__jBfy4reHEAZjjx7peBi_Lk",
+      "registered_name": "Goedhuis Waddesdon Limited",
+      "rights": "ownership-of-shares-75-to-100-percent",
+      "since": "2023-11-06"
+    },
+    {
+      "company": "02237325",
+      "controller": "15218543",
+      "ended": null,
+      "origin": "psc-snapshot-2026-12-22_27of33.txt#162825",
+      "ref": "/company/02237325/persons-with-significant-control/corporate-entity/zwpKr3jx0dqMhE0bE2zk6Hf6QHU",
+      "registered_name": "Goedhuis Waddesdon Limited",
+      "rights": "ownership-of-shares-75-to-100-percent|voting-rights-75-to-100-percent|right-to-appoint-and-remove-directors",
+      "since": "2025-01-20"
+    },
+    {
+      "company": "01755958",
+      "controller": "05090341",
+      "ended": null,
+      "origin": "psc-snapshot-2026-12-22_22of33.txt#56485",
+      "ref": "/company/01755958/persons-with-significant-control/corporate-entity/bP_FyZ0XBRpQl-Vi5uDMbTy8V4E",
+      "registered_name": "Wd-40 Holdings Limited",
+      "rights": "ownership-of-shares-75-to-100-percent|voting-rights-75-to-100-percent|right-to-appoint-and-remove-directors",
+      "since": "2016-04-06"
+    },
+    {
+      "company": "01755958",
+      "controller": "05090341",
+      "ended": null,
+      "origin": "psc-snapshot-2026-12-22_30of33.txt#265398",
+      "ref": "/company/01755958/persons-with-significant-control/corporate-entity/1OYhhT5kDG6D2G0PCyveHAT7YPE",
+      "registered_name": "Wd-40 Holdings Limited",
+      "rights": "ownership-of-shares-75-to-100-percent",
+      "since": "2016-04-06"
+    }
+  ]
+}

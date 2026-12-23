@@ -1,0 +1,15 @@
+{
+  "id":"inventory_eligibility",
+  "description":"Overstatement of inventory eligible for collateral under a simulated lending policy",
+  "anchor":"TotalInventories",
+  "policy":"The borrowing base excludes stock older than 180 days and stock subject to retention of title. Use carrying amounts at close. Count each lot once. The title register covers all outstanding restrictions.",
+  "ranges":{"aged":[700,1700],"reserved":[500,1200],"overlap":[55,320]},
+  "rows":[
+    ["Warehouse age analysis","Lots older than 180 days",{"aged":1},2],
+    ["Supplier title register","Lots with title reserved at close",{"reserved":1},4],
+    ["Lot reconciliation","Of older lots, those subject to retention of title",{"overlap":1},7]
+  ],
+  "claim":["Borrowing base return","Eligible stock before advance rate",{"balance":1,"aged":-1,"reserved":-1,"overlap":1},14],
+  "pivots":["overlap","reserved"],
+  "direction":"over"
+}

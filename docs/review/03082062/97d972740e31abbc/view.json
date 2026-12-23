@@ -1,0 +1,112 @@
+{
+  "base": "576ce236df5f62b03b923cab1473ab3fff0b2a9d28fb6adb89813b21e9305c34",
+  "edges": [
+    {
+      "from": "C:03082062",
+      "kind": "has_supplement",
+      "to": "S:4b2a151b4a1da197f3224522"
+    },
+    {
+      "from": "C:03082062",
+      "kind": "has_supplement",
+      "to": "S:d8efb9222ace56967dcc171a"
+    },
+    {
+      "from": "C:03082062",
+      "kind": "has_supplement",
+      "to": "S:da7a039963dd9bd0fc95fec1"
+    },
+    {
+      "from": "C:03082062",
+      "kind": "has_supplement",
+      "to": "S:e3d43a00168018db96727f44"
+    },
+    {
+      "from": "S:4b2a151b4a1da197f3224522",
+      "kind": "account_A_counterparty",
+      "to": "C:06457092"
+    },
+    {
+      "from": "S:4b2a151b4a1da197f3224522",
+      "kind": "reconciles_to",
+      "to": "F:fe1fab4e9bde63fcd651ba58b74f16e70ff856f2ac107f006837e7eb337cc6ae"
+    },
+    {
+      "from": "S:d8efb9222ace56967dcc171a",
+      "kind": "reconciles_to",
+      "to": "F:fe1fab4e9bde63fcd651ba58b74f16e70ff856f2ac107f006837e7eb337cc6ae"
+    },
+    {
+      "from": "S:da7a039963dd9bd0fc95fec1",
+      "kind": "reconciles_to",
+      "to": "F:fe1fab4e9bde63fcd651ba58b74f16e70ff856f2ac107f006837e7eb337cc6ae"
+    },
+    {
+      "from": "S:e3d43a00168018db96727f44",
+      "kind": "reconciles_to",
+      "to": "F:fe1fab4e9bde63fcd651ba58b74f16e70ff856f2ac107f006837e7eb337cc6ae"
+    }
+  ],
+  "nodes": [
+    {
+      "as_of": "2026-05-31",
+      "currency": "GBP",
+      "id": "S:4b2a151b4a1da197f3224522",
+      "kind": "schedule",
+      "lines": [
+        {
+          "amount": 3602000,
+          "item": "Gross debits still open across A and B before credits"
+        }
+      ],
+      "prepared": "2026-06-01",
+      "title": "Intercompany clearing register"
+    },
+    {
+      "as_of": "2026-05-31",
+      "basis": "core:AmountsOwedByGroupUndertakings",
+      "currency": "GBP",
+      "id": "S:d8efb9222ace56967dcc171a",
+      "kind": "schedule",
+      "lines": [
+        {
+          "amount": 2092000,
+          "item": "Group receivables due from the direct majority shareholder"
+        }
+      ],
+      "policy": "The concentration return covers amounts due from the direct majority shareholder at close. Account A belongs to the linked entity. The combined clearing register covers A and B only. Account B and the remaining group balances are with other group members. Credits against A reduce its balance.",
+      "prepared": "2026-06-18",
+      "title": "Group exposure schedule"
+    },
+    {
+      "as_of": "2026-05-31",
+      "currency": "GBP",
+      "id": "S:da7a039963dd9bd0fc95fec1",
+      "kind": "schedule",
+      "lines": [
+        {
+          "amount": 111000,
+          "item": "Offsets against account A at close"
+        }
+      ],
+      "prepared": "2026-06-06",
+      "title": "Credit register"
+    },
+    {
+      "as_of": "2026-05-31",
+      "currency": "GBP",
+      "id": "S:e3d43a00168018db96727f44",
+      "kind": "schedule",
+      "lines": [
+        {
+          "amount": 1399000,
+          "item": "Account B open debits before credits"
+        }
+      ],
+      "prepared": "2026-06-05",
+      "title": "Reconciliation detail"
+    }
+  ],
+  "notice": "RESEARCH SIMULATION | Supplementary scenarios are fictional. No allegation about any real entity.",
+  "root": "C:03082062"
+}

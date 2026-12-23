@@ -1,0 +1,26 @@
+__pycache__/
+*.py[cod]
+.venv/
+.DS_Store
+runs/
+private/
+*.egg-info/
+
+# Local registry, environments and private plans
+*.sqlite*
+.venv*/
+.cache/
+.ruff_cache/
+
+# Local provider settings, bulk inputs and new experiment logs
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.zip
+*.zip.part
+*.db
+logs/*
+/build/
+/dist/

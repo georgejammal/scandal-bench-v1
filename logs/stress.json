@@ -1,0 +1,47 @@
+{
+  "snapshot": "576ce236df5f62b03b923cab1473ab3fff0b2a9d28fb6adb89813b21e9305c34",
+  "results": {
+    "restricted_cash": {
+      "triplets": 100,
+      "draws": 123,
+      "max_draws": 6,
+      "pivots": {
+        "late": 34,
+        "added": 33,
+        "opening": 33
+      },
+      "distinct_errors": 19
+    },
+    "controller_exposure": {
+      "triplets": 100,
+      "draws": 100,
+      "max_draws": 1,
+      "pivots": {
+        "credits": 50,
+        "gross": 50
+      },
+      "distinct_errors": 19
+    },
+    "inventory_eligibility": {
+      "triplets": 100,
+      "draws": 100,
+      "max_draws": 1,
+      "pivots": {
+        "overlap": 50,
+        "reserved": 50
+      },
+      "distinct_errors": 19
+    },
+    "receivable_aging": {
+      "triplets": 100,
+      "draws": 110,
+      "max_draws": 4,
+      "pivots": {
+        "later": 34,
+        "extensions": 33,
+        "overdue": 33
+      },
+      "distinct_errors": 15
+    }
+  }
+}

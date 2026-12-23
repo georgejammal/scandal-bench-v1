@@ -1,0 +1,16 @@
+{
+  "id":"controller_exposure",
+  "description":"Understatement of the portion of group receivables due from the immediate corporate controller",
+  "anchor":"AmountsOwedByGroupUndertakings",
+  "requires_controller":true,
+  "policy":"The concentration return covers amounts due from the direct majority shareholder at close. Account A belongs to the linked entity. The combined clearing register covers A and B only. Account B and the remaining group balances are with other group members. Credits against A reduce its balance.",
+  "ranges":{"gross":[1750,3740],"other":[1150,3200],"credits":[50,340]},
+  "rows":[
+    ["Intercompany clearing register","Gross debits still open across A and B before credits",{"gross":1,"other":1},1],
+    ["Reconciliation detail","Account B open debits before credits",{"other":1},5],
+    ["Credit register","Offsets against account A at close",{"credits":1},6]
+  ],
+  "claim":["Group exposure schedule","Group receivables due from the direct majority shareholder",{"gross":1,"credits":-1},18],
+  "pivots":["credits","gross"],
+  "direction":"under"
+}

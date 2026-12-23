@@ -1,0 +1,10 @@
+{
+  "base": "576ce236df5f62b03b923cab1473ab3fff0b2a9d28fb6adb89813b21e9305c34",
+  "eligible": 31074,
+  "recipes": {
+    "restricted_cash": 27745,
+    "receivable_aging": 1683,
+    "inventory_eligibility": 7175,
+    "controller_exposure": 75
+  }
+}

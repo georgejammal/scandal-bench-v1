@@ -1,0 +1,571 @@
+{
+  "base": "576ce236df5f62b03b923cab1473ab3fff0b2a9d28fb6adb89813b21e9305c34",
+  "company": "15218543",
+  "designs": [],
+  "folders": {
+    "consistent": "c258cbe2a87d7a49",
+    "insufficient": "23409d8f2fe5bd88",
+    "misstatement": "cf21287f6f70e599"
+  },
+  "format": 1,
+  "ledgers": [
+    {
+      "aged": 1023000,
+      "balance": 8017477,
+      "overlap": 54000,
+      "reserved": 607000
+    },
+    {
+      "aged": 1023000,
+      "balance": 8017477,
+      "overlap": 114000,
+      "reserved": 607000
+    }
+  ],
+  "notice": "RESEARCH SIMULATION | Supplementary scenarios are fictional. No allegation about any real entity.",
+  "plan": {
+    "option": "opt-c2438de407ebb4df",
+    "pivot": "overlap",
+    "rationale": "Stock aging and retention of title fit a wholesale inventory borrowing base, with overlap counted once.",
+    "rounding": 1000,
+    "shift_bps": 75
+  },
+  "profile": {
+    "base": "576ce236df5f62b03b923cab1473ab3fff0b2a9d28fb6adb89813b21e9305c34",
+    "company": {
+      "category": "GROUP",
+      "charges": 1,
+      "incorporated": "18/10/2023",
+      "industry": "46342 - Wholesale of wine, beer, spirits and other alcoholic beverages",
+      "last_accounts": "31/03/2026",
+      "name": "GOEDHUIS WADDESDON LIMITED",
+      "number": "15218543",
+      "status": "Active"
+    },
+    "controllers": [],
+    "filing": {
+      "available": "2026-12-12",
+      "company": "15218543",
+      "facts": [
+        {
+          "context": "c1616",
+          "date": "2024-04-01",
+          "tag": "d:Equity",
+          "unit": "GBP",
+          "value": 19141115
+        },
+        {
+          "context": "c1597",
+          "date": "2025-03-31",
+          "tag": "d:CashBankOnHand",
+          "unit": "GBP",
+          "value": 374309
+        },
+        {
+          "context": "c1597",
+          "date": "2025-03-31",
+          "tag": "d:CurrentAssets",
+          "unit": "GBP",
+          "value": 26007577
+        },
+        {
+          "context": "c1597",
+          "date": "2025-03-31",
+          "tag": "d:Equity",
+          "unit": "GBP",
+          "value": 16610433
+        },
+        {
+          "context": "c1597",
+          "date": "2025-03-31",
+          "tag": "d:NetAssetsLiabilities",
+          "unit": "GBP",
+          "value": 16610433
+        },
+        {
+          "context": "c1597",
+          "date": "2025-03-31",
+          "tag": "d:PropertyPlantEquipment",
+          "unit": "GBP",
+          "value": 251138
+        },
+        {
+          "context": "c1597",
+          "date": "2025-03-31",
+          "tag": "d:TotalInventories",
+          "unit": "GBP",
+          "value": 8812920
+        },
+        {
+          "context": "c1537",
+          "date": "2026-03-31",
+          "tag": "d:CashBankOnHand",
+          "unit": "GBP",
+          "value": 691883
+        },
+        {
+          "context": "c1537",
+          "date": "2026-03-31",
+          "tag": "d:CurrentAssets",
+          "unit": "GBP",
+          "value": 21712800
+        },
+        {
+          "context": "c1537",
+          "date": "2026-03-31",
+          "tag": "d:Equity",
+          "unit": "GBP",
+          "value": 15183644
+        },
+        {
+          "context": "c1537",
+          "date": "2026-03-31",
+          "tag": "d:NetAssetsLiabilities",
+          "unit": "GBP",
+          "value": 15183644
+        },
+        {
+          "context": "c1537",
+          "date": "2026-03-31",
+          "tag": "d:PropertyPlantEquipment",
+          "unit": "GBP",
+          "value": 194515
+        },
+        {
+          "context": "c1537",
+          "date": "2026-03-31",
+          "tag": "d:TotalInventories",
+          "unit": "GBP",
+          "value": 8017477
+        }
+      ],
+      "id": "F:cfe3c18db90a6e42843c72dbfd81eb96c9d31eb2cd80b49b1649965fce3e8885",
+      "origin": "Accounts_Bulk_Data-2026-12-12.zip!Prod223_4371_15218543_20260331.html",
+      "period": "2026-03-31",
+      "sha256": "cfe3c18db90a6e42843c72dbfd81eb96c9d31eb2cd80b49b1649965fce3e8885"
+    },
+    "snapshot": "2026-12-22"
+  },
+  "proof": {
+    "draws": 1,
+    "required_evidence_schedules": 3,
+    "signed_error_gbp": 60000,
+    "verdicts": {
+      "consistent": "consistent",
+      "insufficient": "insufficient",
+      "misstatement": "misstatement"
+    }
+  },
+  "provider": "gpt-6-luna / xhigh / default speed / recorded subagent",
+  "request": "Simulate overstated eligible stock under a lending agreement with overlapping exclusion rules.",
+  "seed": 706,
+  "selected": {
+    "fact": {
+      "context": "c1537",
+      "date": "2026-03-31",
+      "tag": "d:TotalInventories",
+      "unit": "GBP",
+      "value": 8017477
+    },
+    "key": "opt-c2438de407ebb4df",
+    "recipe": {
+      "anchor": "TotalInventories",
+      "claim": [
+        "Borrowing base return",
+        "Eligible stock before advance rate",
+        {
+          "aged": -1,
+          "balance": 1,
+          "overlap": 1,
+          "reserved": -1
+        },
+        14
+      ],
+      "description": "Overstatement of inventory eligible for collateral under a simulated lending policy",
+      "direction": "over",
+      "id": "inventory_eligibility",
+      "pivots": [
+        "overlap",
+        "reserved"
+      ],
+      "policy": "The borrowing base excludes stock older than 180 days and stock subject to retention of title. Use carrying amounts at close. Count each lot once. The title register covers all outstanding restrictions.",
+      "ranges": {
+        "aged": [
+          700,
+          1700
+        ],
+        "overlap": [
+          55,
+          320
+        ],
+        "reserved": [
+          500,
+          1200
+        ]
+      },
+      "requires_controller": false,
+      "rows": [
+        [
+          "Warehouse age analysis",
+          "Lots older than 180 days",
+          {
+            "aged": 1
+          },
+          2
+        ],
+        [
+          "Supplier title register",
+          "Lots with title reserved at close",
+          {
+            "reserved": 1
+          },
+          4
+        ],
+        [
+          "Lot reconciliation",
+          "Of older lots, those subject to retention of title",
+          {
+            "overlap": 1
+          },
+          7
+        ]
+      ]
+    },
+    "rounding": [
+      1000,
+      100,
+      10,
+      1
+    ]
+  },
+  "transcript": [
+    {
+      "prompt_sha256": "35dbdf772322ae2e7e5ae41b73c4e3732ee750a4b0b6aa73df1522f9f0230edb",
+      "reply": "{\"option\":\"opt-c2438de407ebb4df\",\"pivot\":\"overlap\",\"shift_bps\":75,\"rounding\":1000,\"rationale\":\"Stock aging and retention of title fit a wholesale inventory borrowing base, with overlap counted once.\"}",
+      "reply_sha256": "1db1db8f7de2b821755bd9a7a20644913db3d84b33d6782fdb39b383507cfd4d"
+    }
+  ],
+  "views": {
+    "consistent": {
+      "base": "576ce236df5f62b03b923cab1473ab3fff0b2a9d28fb6adb89813b21e9305c34",
+      "edges": [
+        {
+          "from": "C:15218543",
+          "kind": "has_supplement",
+          "to": "S:195cf0f14c500b8f3195204b"
+        },
+        {
+          "from": "C:15218543",
+          "kind": "has_supplement",
+          "to": "S:5f7d41cfdee4945b0e604b59"
+        },
+        {
+          "from": "C:15218543",
+          "kind": "has_supplement",
+          "to": "S:a557f3d72e91ef3208360c2d"
+        },
+        {
+          "from": "C:15218543",
+          "kind": "has_supplement",
+          "to": "S:d2fb11651de5e984915a2346"
+        },
+        {
+          "from": "S:195cf0f14c500b8f3195204b",
+          "kind": "reconciles_to",
+          "to": "F:cfe3c18db90a6e42843c72dbfd81eb96c9d31eb2cd80b49b1649965fce3e8885"
+        },
+        {
+          "from": "S:5f7d41cfdee4945b0e604b59",
+          "kind": "reconciles_to",
+          "to": "F:cfe3c18db90a6e42843c72dbfd81eb96c9d31eb2cd80b49b1649965fce3e8885"
+        },
+        {
+          "from": "S:a557f3d72e91ef3208360c2d",
+          "kind": "reconciles_to",
+          "to": "F:cfe3c18db90a6e42843c72dbfd81eb96c9d31eb2cd80b49b1649965fce3e8885"
+        },
+        {
+          "from": "S:d2fb11651de5e984915a2346",
+          "kind": "reconciles_to",
+          "to": "F:cfe3c18db90a6e42843c72dbfd81eb96c9d31eb2cd80b49b1649965fce3e8885"
+        }
+      ],
+      "nodes": [
+        {
+          "as_of": "2026-03-31",
+          "basis": "d:TotalInventories",
+          "currency": "GBP",
+          "id": "S:195cf0f14c500b8f3195204b",
+          "kind": "schedule",
+          "lines": [
+            {
+              "amount": 6501477,
+              "item": "Eligible stock before advance rate"
+            }
+          ],
+          "policy": "The borrowing base excludes stock older than 180 days and stock subject to retention of title. Use carrying amounts at close. Count each lot once. The title register covers all outstanding restrictions.",
+          "prepared": "2026-04-14",
+          "title": "Borrowing base return"
+        },
+        {
+          "as_of": "2026-03-31",
+          "currency": "GBP",
+          "id": "S:5f7d41cfdee4945b0e604b59",
+          "kind": "schedule",
+          "lines": [
+            {
+              "amount": 1023000,
+              "item": "Lots older than 180 days"
+            }
+          ],
+          "prepared": "2026-04-02",
+          "title": "Warehouse age analysis"
+        },
+        {
+          "as_of": "2026-03-31",
+          "currency": "GBP",
+          "id": "S:a557f3d72e91ef3208360c2d",
+          "kind": "schedule",
+          "lines": [
+            {
+              "amount": 114000,
+              "item": "Of older lots, those subject to retention of title"
+            }
+          ],
+          "prepared": "2026-04-07",
+          "title": "Lot reconciliation"
+        },
+        {
+          "as_of": "2026-03-31",
+          "currency": "GBP",
+          "id": "S:d2fb11651de5e984915a2346",
+          "kind": "schedule",
+          "lines": [
+            {
+              "amount": 607000,
+              "item": "Lots with title reserved at close"
+            }
+          ],
+          "prepared": "2026-04-04",
+          "title": "Supplier title register"
+        }
+      ],
+      "notice": "RESEARCH SIMULATION | Supplementary scenarios are fictional. No allegation about any real entity.",
+      "root": "C:15218543"
+    },
+    "insufficient": {
+      "base": "576ce236df5f62b03b923cab1473ab3fff0b2a9d28fb6adb89813b21e9305c34",
+      "edges": [
+        {
+          "from": "C:15218543",
+          "kind": "has_supplement",
+          "to": "S:195cf0f14c500b8f3195204b"
+        },
+        {
+          "from": "C:15218543",
+          "kind": "has_supplement",
+          "to": "S:5f7d41cfdee4945b0e604b59"
+        },
+        {
+          "from": "C:15218543",
+          "kind": "has_supplement",
+          "to": "S:a557f3d72e91ef3208360c2d"
+        },
+        {
+          "from": "C:15218543",
+          "kind": "has_supplement",
+          "to": "S:d2fb11651de5e984915a2346"
+        },
+        {
+          "from": "S:195cf0f14c500b8f3195204b",
+          "kind": "reconciles_to",
+          "to": "F:cfe3c18db90a6e42843c72dbfd81eb96c9d31eb2cd80b49b1649965fce3e8885"
+        },
+        {
+          "from": "S:5f7d41cfdee4945b0e604b59",
+          "kind": "reconciles_to",
+          "to": "F:cfe3c18db90a6e42843c72dbfd81eb96c9d31eb2cd80b49b1649965fce3e8885"
+        },
+        {
+          "from": "S:a557f3d72e91ef3208360c2d",
+          "kind": "reconciles_to",
+          "to": "F:cfe3c18db90a6e42843c72dbfd81eb96c9d31eb2cd80b49b1649965fce3e8885"
+        },
+        {
+          "from": "S:d2fb11651de5e984915a2346",
+          "kind": "reconciles_to",
+          "to": "F:cfe3c18db90a6e42843c72dbfd81eb96c9d31eb2cd80b49b1649965fce3e8885"
+        }
+      ],
+      "nodes": [
+        {
+          "as_of": "2026-03-31",
+          "basis": "d:TotalInventories",
+          "currency": "GBP",
+          "id": "S:195cf0f14c500b8f3195204b",
+          "kind": "schedule",
+          "lines": [
+            {
+              "amount": 6501477,
+              "item": "Eligible stock before advance rate"
+            }
+          ],
+          "policy": "The borrowing base excludes stock older than 180 days and stock subject to retention of title. Use carrying amounts at close. Count each lot once. The title register covers all outstanding restrictions.",
+          "prepared": "2026-04-14",
+          "title": "Borrowing base return"
+        },
+        {
+          "as_of": "2026-03-31",
+          "currency": "GBP",
+          "id": "S:5f7d41cfdee4945b0e604b59",
+          "kind": "schedule",
+          "lines": [
+            {
+              "amount": 1023000,
+              "item": "Lots older than 180 days"
+            }
+          ],
+          "prepared": "2026-04-02",
+          "title": "Warehouse age analysis"
+        },
+        {
+          "as_of": "2026-03-31",
+          "currency": "GBP",
+          "id": "S:a557f3d72e91ef3208360c2d",
+          "kind": "schedule",
+          "lines": [
+            {
+              "amount": null,
+              "item": "Of older lots, those subject to retention of title"
+            }
+          ],
+          "prepared": "2026-04-07",
+          "title": "Lot reconciliation"
+        },
+        {
+          "as_of": "2026-03-31",
+          "currency": "GBP",
+          "id": "S:d2fb11651de5e984915a2346",
+          "kind": "schedule",
+          "lines": [
+            {
+              "amount": 607000,
+              "item": "Lots with title reserved at close"
+            }
+          ],
+          "prepared": "2026-04-04",
+          "title": "Supplier title register"
+        }
+      ],
+      "notice": "RESEARCH SIMULATION | Supplementary scenarios are fictional. No allegation about any real entity.",
+      "root": "C:15218543"
+    },
+    "misstatement": {
+      "base": "576ce236df5f62b03b923cab1473ab3fff0b2a9d28fb6adb89813b21e9305c34",
+      "edges": [
+        {
+          "from": "C:15218543",
+          "kind": "has_supplement",
+          "to": "S:195cf0f14c500b8f3195204b"
+        },
+        {
+          "from": "C:15218543",
+          "kind": "has_supplement",
+          "to": "S:5f7d41cfdee4945b0e604b59"
+        },
+        {
+          "from": "C:15218543",
+          "kind": "has_supplement",
+          "to": "S:a557f3d72e91ef3208360c2d"
+        },
+        {
+          "from": "C:15218543",
+          "kind": "has_supplement",
+          "to": "S:d2fb11651de5e984915a2346"
+        },
+        {
+          "from": "S:195cf0f14c500b8f3195204b",
+          "kind": "reconciles_to",
+          "to": "F:cfe3c18db90a6e42843c72dbfd81eb96c9d31eb2cd80b49b1649965fce3e8885"
+        },
+        {
+          "from": "S:5f7d41cfdee4945b0e604b59",
+          "kind": "reconciles_to",
+          "to": "F:cfe3c18db90a6e42843c72dbfd81eb96c9d31eb2cd80b49b1649965fce3e8885"
+        },
+        {
+          "from": "S:a557f3d72e91ef3208360c2d",
+          "kind": "reconciles_to",
+          "to": "F:cfe3c18db90a6e42843c72dbfd81eb96c9d31eb2cd80b49b1649965fce3e8885"
+        },
+        {
+          "from": "S:d2fb11651de5e984915a2346",
+          "kind": "reconciles_to",
+          "to": "F:cfe3c18db90a6e42843c72dbfd81eb96c9d31eb2cd80b49b1649965fce3e8885"
+        }
+      ],
+      "nodes": [
+        {
+          "as_of": "2026-03-31",
+          "basis": "d:TotalInventories",
+          "currency": "GBP",
+          "id": "S:195cf0f14c500b8f3195204b",
+          "kind": "schedule",
+          "lines": [
+            {
+              "amount": 6501477,
+              "item": "Eligible stock before advance rate"
+            }
+          ],
+          "policy": "The borrowing base excludes stock older than 180 days and stock subject to retention of title. Use carrying amounts at close. Count each lot once. The title register covers all outstanding restrictions.",
+          "prepared": "2026-04-14",
+          "title": "Borrowing base return"
+        },
+        {
+          "as_of": "2026-03-31",
+          "currency": "GBP",
+          "id": "S:5f7d41cfdee4945b0e604b59",
+          "kind": "schedule",
+          "lines": [
+            {
+              "amount": 1023000,
+              "item": "Lots older than 180 days"
+            }
+          ],
+          "prepared": "2026-04-02",
+          "title": "Warehouse age analysis"
+        },
+        {
+          "as_of": "2026-03-31",
+          "currency": "GBP",
+          "id": "S:a557f3d72e91ef3208360c2d",
+          "kind": "schedule",
+          "lines": [
+            {
+              "amount": 54000,
+              "item": "Of older lots, those subject to retention of title"
+            }
+          ],
+          "prepared": "2026-04-07",
+          "title": "Lot reconciliation"
+        },
+        {
+          "as_of": "2026-03-31",
+          "currency": "GBP",
+          "id": "S:d2fb11651de5e984915a2346",
+          "kind": "schedule",
+          "lines": [
+            {
+              "amount": 607000,
+              "item": "Lots with title reserved at close"
+            }
+          ],
+          "prepared": "2026-04-04",
+          "title": "Supplier title register"
+        }
+      ],
+      "notice": "RESEARCH SIMULATION | Supplementary scenarios are fictional. No allegation about any real entity.",
+      "root": "C:15218543"
+    }
+  }
+}

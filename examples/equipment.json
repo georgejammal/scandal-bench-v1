@@ -1,0 +1,15 @@
+{
+  "id":"equipment_availability",
+  "description":"Overstatement of tangible assets available to production",
+  "anchor":"PropertyPlantEquipment",
+  "policy":"Use carrying amounts. The operational capacity review excludes assets being installed, assets in storage and assets leased out. These three categories are disjoint. All remaining assets are available.",
+  "ranges":{"installation":[510,880],"storage":[300,720],"leased":[390,810]},
+  "rows":[
+    ["Projects ledger","Installation incomplete at close",{"installation":1},2],
+    ["Asset custodian report","Equipment in storage",{"storage":1},6],
+    ["Contracts register","Items on hire to other parties",{"leased":1},7]
+  ],
+  "claim":["Capacity review","Assets available to production",{"balance":1,"installation":-1,"storage":-1,"leased":-1},15],
+  "pivots":["installation","storage","leased"],
+  "direction":"over"
+}

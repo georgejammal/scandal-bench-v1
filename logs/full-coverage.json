@@ -1,0 +1,23 @@
+{
+  "snapshot": "576ce236df5f62b03b923cab1473ab3fff0b2a9d28fb6adb89813b21e9305c34",
+  "as_of": "2026-12-22",
+  "quick_check": "ok",
+  "company": 5698750,
+  "psc": 927945,
+  "link": 590083,
+  "filing": 186797,
+  "open_controls": 489304,
+  "linked_filings": 186796,
+  "companies_with_filings": 186458,
+  "unresolved_filing_count": 1,
+  "companies": 5698750,
+  "ignored_fragments": 1,
+  "records": 16278174,
+  "corporate": 1098915,
+  "uk_candidates": 927945,
+  "members": 187893,
+  "filings": 186797,
+  "facts": 1263886,
+  "with_current_fact": 179601,
+  "unsupported": 1096
+}

@@ -1,0 +1,111 @@
+{
+  "base": "576ce236df5f62b03b923cab1473ab3fff0b2a9d28fb6adb89813b21e9305c34",
+  "edges": [
+    {
+      "from": "C:11779182",
+      "kind": "has_supplement",
+      "to": "S:143489e01e894632934c8850"
+    },
+    {
+      "from": "C:11779182",
+      "kind": "has_supplement",
+      "to": "S:34ac6d25a5ae68b8d6be31bd"
+    },
+    {
+      "from": "C:11779182",
+      "kind": "has_supplement",
+      "to": "S:8c8c0611a542551181577039"
+    },
+    {
+      "from": "C:11779182",
+      "kind": "has_supplement",
+      "to": "S:fcaf271c89aa810400ddf05d"
+    },
+    {
+      "from": "S:143489e01e894632934c8850",
+      "kind": "reconciles_to",
+      "to": "F:89abf6521801f2201cc32fcc3e7bc2b5cd43f5927080052548e0c7dcd3802a4f"
+    },
+    {
+      "from": "S:34ac6d25a5ae68b8d6be31bd",
+      "kind": "reconciles_to",
+      "to": "F:89abf6521801f2201cc32fcc3e7bc2b5cd43f5927080052548e0c7dcd3802a4f"
+    },
+    {
+      "from": "S:8c8c0611a542551181577039",
+      "kind": "reconciles_to",
+      "to": "F:89abf6521801f2201cc32fcc3e7bc2b5cd43f5927080052548e0c7dcd3802a4f"
+    },
+    {
+      "from": "S:fcaf271c89aa810400ddf05d",
+      "kind": "reconciles_to",
+      "to": "F:89abf6521801f2201cc32fcc3e7bc2b5cd43f5927080052548e0c7dcd3802a4f"
+    }
+  ],
+  "nodes": [
+    {
+      "as_of": "2025-12-31",
+      "basis": "e:CashBankOnHand",
+      "currency": "GBP",
+      "id": "S:143489e01e894632934c8850",
+      "kind": "schedule",
+      "lines": [
+        {
+          "amount": 14411747,
+          "item": "Cash available for general use at close"
+        }
+      ],
+      "policy": "The bank balance includes designated funds. Only releases effective on or before close reduce the designation. The release register spans the year and the first ten days after close. No other changes occurred.",
+      "prepared": "2026-01-25",
+      "title": "Liquidity schedule"
+    },
+    {
+      "as_of": "2025-12-31",
+      "currency": "GBP",
+      "id": "S:34ac6d25a5ae68b8d6be31bd",
+      "kind": "schedule",
+      "lines": [
+        {
+          "amount": 217000,
+          "item": "Of those releases, effective after close"
+        }
+      ],
+      "prepared": "2026-01-11",
+      "title": "Settlement extract"
+    },
+    {
+      "as_of": "2025-12-31",
+      "currency": "GBP",
+      "id": "S:8c8c0611a542551181577039",
+      "kind": "schedule",
+      "lines": [
+        {
+          "amount": 534000,
+          "item": "Releases across the full register"
+        }
+      ],
+      "prepared": "2026-01-10",
+      "title": "Bank operations register"
+    },
+    {
+      "as_of": "2025-12-31",
+      "currency": "GBP",
+      "id": "S:fcaf271c89aa810400ddf05d",
+      "kind": "schedule",
+      "lines": [
+        {
+          "amount": 1237000,
+          "item": "Designation brought forward"
+        },
+        {
+          "amount": 1238000,
+          "item": "Funds newly designated in the year"
+        }
+      ],
+      "prepared": "2026-01-02",
+      "title": "Treasury reconciliation"
+    }
+  ],
+  "notice": "RESEARCH SIMULATION | Supplementary scenarios are fictional. No allegation about any real entity.",
+  "root": "C:11779182"
+}

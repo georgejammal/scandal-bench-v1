@@ -1,0 +1,15 @@
+{
+  "id":"receivable_aging",
+  "description":"Understatement of net trade amounts more than 90 days past due",
+  "anchor":"TradeDebtorsTradeReceivables",
+  "policy":"Use carrying amounts and the original due date except for signed extensions effective at close. The extension log includes approvals up to day ten after close. All approved items were in the original overdue pool and move out on approval.",
+  "ranges":{"overdue":[1200,2800],"extensions":[420,870],"later":[65,315]},
+  "rows":[
+    ["Collections extract","Original due dates more than 90 days before close",{"overdue":1},2],
+    ["Repayment register","Extensions approved through day ten",{"extensions":1},10],
+    ["Review minutes","Of those extensions, approved after close",{"later":1},12]
+  ],
+  "claim":["Aging summary","Trade balances more than 90 days overdue at close",{"overdue":1,"extensions":-1,"later":1},21],
+  "pivots":["later","extensions","overdue"],
+  "direction":"under"
+}

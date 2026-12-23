@@ -1,0 +1,12 @@
+*
+!Dockerfile
+!scandalbench
+!scandalbench/*.py
+**/__pycache__
+*.json
+
+!scandalgen
+!scandalgen/graph.py
+!scandalgen/support.py
+!scandalgen/explorer.py
+!Dockerfile.explorer

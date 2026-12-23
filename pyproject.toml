@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "scandalbench"
+version = "1.1.0"
+description = "Offline counterfactual disclosure investigations on Companies House graph snapshots"
+requires-python = ">=3.11"
+dependencies = ["lxml>=5,<7","pydantic>=2.10,<3","z3-solver>=4.13,<5"]
+
+[project.scripts]
+scandalbench = "scandalbench.cli:main"
+scandalgen = "scandalgen.cli:entry"
+
+[tool.setuptools]
+packages = ["scandalbench", "scandalgen"]
+
+[tool.setuptools.package-data]
+scandalgen = ["specs/*.json"]

@@ -1,0 +1,7 @@
+{
+  "independent_company_number_scan": {"method":"regular expression over physical rows of the zipped register, sorted and compared byte for byte to ORDER BY number","ids":5698750,"equal":true},
+  "sqlite_quick_check":"ok",
+  "filings_resolving_to_company":15198,
+  "excluded_from_traversal":["05664251"],
+  "open_control_notifications":489304
+}

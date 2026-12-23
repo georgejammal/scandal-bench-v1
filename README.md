@@ -1,2 +1,60 @@
-# scandal-bench-v1
-Research simulations for financial reasoning over Companies House data, with reproducible graph overlays, matched controls and consistency checks.
+# ScandalBench
+
+Generate and verify **fictional financial reconciliation exercises** over a read-only Companies House graph. Each exercise has three versions. In one the claim reconciles, in one it conflicts with the evidence, and in one a missing observation makes both outcomes possible.
+
+> **Research simulation.** Company identities and selected public balances provide context. The extra schedules, policies, account allocations and discrepancies are invented. They imply no misconduct by any company or person. The examples include solutions and are intended for development.
+
+[Implementation and worked examples](summary.md) · [Development plan](PLAN.md) · [Contributor guide](CONTRIBUTING.md) · [Source notes](DATA.md)
+
+## Run all three examples
+
+Use Python 3.11 and Git. The following commands work from a macOS or Linux terminal. On Windows, use `py -3.11 -m venv .venv` and `.venv\Scripts\python.exe` in place of `.venv/bin/python`.
+
+```sh
+git clone https://github.com/georgejammal/scandal-bench-v1.git
+cd scandal-bench-v1
+python3.11 -m venv .venv
+.venv/bin/python -m pip install -r requirements.lock
+.venv/bin/python -m unittest discover -q
+.venv/bin/python -m examples.portable runs/first-look
+.venv/bin/python -m scandalgen --db runs/first-look/demo.sqlite verify runs/first-look/03082062
+```
+
+Expect 136 tests to pass. The portable run builds a small database and reproduces three example triplets with saved planning choices. It needs no API key or bulk download. Choose a fresh output directory for each run. Open [docs/review.html](docs/review.html) locally to explore the evidence and reveal each solution.
+
+## Generate a new case
+
+```sh
+.venv/bin/python -m scandalgen list
+.venv/bin/python -m scandalgen --db runs/first-look/demo.sqlite generate 11779182 restricted_cash runs/new-case --seed 92
+.venv/bin/python -m scandalgen --db runs/first-look/demo.sqlite verify runs/new-case
+```
+
+The same transformation is available in Python after the portable run.
+
+```python
+from scandalgen import F, Graph, verify
+
+graph = Graph("runs/first-look/demo.sqlite")
+case = F(graph, "11779182", "restricted_cash", seed=92)
+print(verify(graph, case.payload))
+print(list(case.graph.edges("C:11779182")))
+assert case.graph.restore().id == graph.id
+```
+
+| What you want to change | Start here |
+|---|---|
+| Company lookup, accounts and control links | [Graph](scandalgen/graph.py) and [importers](scandalgen/bulk.py) |
+| Supported scenario families | [Policies](scandalgen/specs/) and [custom example](examples/equipment.json) |
+| Language model | [Planner](scandalgen/planner.py) and [adapter instructions](summary.md#provider-integration) |
+| Simulation and consistency proofs | [Generator](scandalgen/engine.py) and [verifier](scandalgen/verify.py) |
+| Investigator access | [Reader](scandalgen/explorer.py) and [protocol](summary.md#grey-box-reader) |
+| Older WD-40 experiment | [Pilot guide](docs/pilot.md) and [pilot package](scandalbench/) |
+
+The default planner runs locally for explicit recipe IDs. A live provider accepts a JSON string and returns a JSON string. The three saved examples demonstrate the provider boundary. Arbitrary transaction networks are outside the current policy language.
+
+## What ships in this repository
+
+The portable fixture contains 10 companies and four filings. The reference build indexed 5,698,750 companies, with linked accounts for 186,458 and eligible inputs for 31,074. The [source guide](DATA.md) explains how to build a larger local database and interpret those counts.
+
+Keep new run logs, credentials, national snapshots and unseen evaluation cases outside Git. Only give an investigator the selected reader stream. The reviewed fixtures, recorded replies and files named `private.json` under `docs/review` are **public answer keys for the examples**.

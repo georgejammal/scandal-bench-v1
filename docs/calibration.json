@@ -1,0 +1,19 @@
+{
+  "notice": "SCANDALBENCH • PRIVATE SIMULATION • Counterfactual research records. Do not attribute simulated statements or conduct to any actual company or person.",
+  "base_sha256": "46d96bdfdc5eb0936d12940fffba05cbb7f16dcf61de488d11566429a107c10c",
+  "seeds": 100,
+  "episodes": 900,
+  "outcomes": {
+    "inconsistent": 300,
+    "consistent": 300,
+    "insufficient": 300
+  },
+  "pairs_equal_word_inventory_and_bytes": 300,
+  "retrieval": [
+    {
+      "calls": 15,
+      "rows": 45,
+      "episodes": 900
+    }
+  ]
+}
