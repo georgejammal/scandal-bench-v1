@@ -1,0 +1,1001 @@
+"""The five use cases as acceptance tests, written before the code they describe.
+
+Each case is worked out here by hand, using only what the desk shows. The tests therefore
+do not rely on the generator's private answer or on the dummy model's reasoning.
+"""
+
+import json
+import re
+import socket
+import subprocess
+import tempfile
+import unittest
+from collections import Counter
+from contextlib import redirect_stderr, redirect_stdout
+from copy import deepcopy
+from io import StringIO
+from pathlib import Path
+from random import Random
+from unittest import mock
+
+from scandalgen.desk import Desk, check, eligible, evaluate, generate, play
+from scandalgen.desk.__main__ import main
+from scandalgen.dummy import Dummy
+
+from scandalgen import F, Infeasible, verify
+from scandalgen.demo import create
+from scandalgen.model import encode
+
+R = Path(__file__).resolve().parents[1]
+PCS, WJR, GOEDHUIS, WD40 = "03082062", "11779182", "15218543", "01755958"
+WHERE = {"collateral": GOEDHUIS, "cash": WJR, "connected": PCS, "customers": PCS}
+VERSIONS = ("misstatement", "consistent", "insufficient")
+LAZY = ("trusting", "suspicious", "cautious", "shallow")
+SEEDS = range(10)
+
+
+# --- A person at the desk ---------------------------------------------------------------
+
+
+class Notebook:
+    """Opens records one at a time and keeps the id of each one it relied on."""
+
+    def __init__(self, case, **limits):
+        self.desk = Desk(case, **limits)
+        self.start = self.desk.start()
+        self.close = self.start["close"]
+        self.cited = []
+        self.lines = self.open("request", paper=self.start["claim"]["paper"])["rows"]
+
+    def open(self, op, **what):
+        record = self.desk.handle({"op": op, **what})["record"]
+        if record["id"] not in self.cited:
+            self.cited.append(record["id"])
+        return record
+
+    def in_force(self, row):
+        return row["from"] <= self.close and (row["to"] is None or row["to"] > self.close)
+
+
+def cash_by_hand(n):
+    held = {}
+    for bank in sorted({line["bank"] for line in n.lines}):
+        for row in n.open("confirm", contact=bank)["rows"]:
+            if row["date"] == n.close:
+                held[row["ref"]] = row["balance"] if type(row["balance"]) is int else None
+    return {line["ref"]: (line["stated"], held[line["ref"]]) for line in n.lines}
+
+
+def collateral_by_hand(n):
+    offered = [line for line in n.lines if line["offered"]]
+    lost, unknown = set(), set()
+    for site in sorted({line["stored_at"] for line in offered}):
+        for row in n.open("confirm", contact=site)["rows"]:
+            if row["left"] == "no record":
+                unknown.add(row["ref"])
+            elif row["left"] != "still on site" and row["left"] <= n.close:
+                lost.add(row["ref"])
+    for lender in [c["name"] for c in n.start["contacts"] if c["role"] == "lender"]:
+        for row in n.open("confirm", contact=lender)["rows"]:
+            if row["released"] == "not confirmed":
+                unknown.add(row["ref"])
+            elif row["released"] == "still in force" or row["released"] > n.close:
+                lost.add(row["ref"])
+    return {
+        line["ref"]: (
+            line["stated"],
+            0 if line["ref"] in lost else None if line["ref"] in unknown else line["stated"],
+        )
+        for line in offered
+    }
+
+
+def customers_by_hand(n):
+    real = {}
+    for kind in ("mobile", "landline"):
+        role = kind + " number checks"
+        contact = next(c["name"] for c in n.start["contacts"] if c["role"] == role)
+        for row in n.open("confirm", contact=contact)["rows"]:
+            if row["holder"] == "no record":
+                real[row["ref"]] = None
+            else:
+                real[row["ref"]] = row["holder"] == "same name" and n.in_force(row)
+    return {
+        line["ref"]: (
+            line["stated"],
+            None if real[line["ref"]] is None else line["stated"] * real[line["ref"]],
+        )
+        for line in n.lines
+        if line["status"] == "customer"
+    }
+
+
+def climb(n, number, pages):
+    """Every majority owner above a company at the close. None stands for an undisclosed one."""
+    seen, waiting = set(), [number]
+    while waiting:
+        number = waiting.pop()
+        if number in seen:
+            continue
+        seen.add(number)
+        if number is None:
+            continue
+        if number not in pages:
+            pages[number] = n.open("lookup", company=number)["rows"]
+        waiting += [
+            row["owner"]
+            for row in pages[number]
+            if row["shares"] in ("50-75%", "75-100%") and n.in_force(row)
+        ]
+    return seen
+
+
+def connected_by_hand(n):
+    pages = {}
+    group = climb(n, n.start["company"]["number"], pages)
+    result = {}
+    for line in n.lines:
+        above = climb(n, line["number"], pages)
+        held = 0 if above & group else None if None in above else line["stated"]
+        result[line["ref"]] = (line["stated"], held)
+    return result
+
+
+BY_HAND = {
+    "cash": cash_by_hand,
+    "collateral": collateral_by_hand,
+    "customers": customers_by_hand,
+    "connected": connected_by_hand,
+}
+
+
+def investigate(case, **limits):
+    """Return the notebook and the full answer, ready to submit."""
+    n = Notebook(case, **limits)
+    lines = BY_HAND[n.start["use_case"]](n)
+    fails = [ref for ref, (stated, held) in lines.items() if held is not None and held < stated]
+    unknown = [ref for ref, (_, held) in lines.items() if held is None]
+    verdict = "misstatement" if fails else "insufficient" if unknown else "consistent"
+    return n, dict(
+        op="submit",
+        verdict=verdict,
+        amount=None if unknown else sum(held for _, held in lines.values()),
+        items=fails or unknown,
+        evidence=list(n.cited),
+        explanation="Worked out by hand from the records cited.",
+    )
+
+
+def solve(case, **changes):
+    n, answer = investigate(case)
+    n.desk.handle({**answer, **changes})
+    return n.desk.result
+
+
+def everything(case):
+    """Open every paper, ask every contact and climb the whole register, without limits."""
+    desk = Desk(case, key=b"same for all versions", calls=10**6, days=10**6)
+    start = desk.start()
+    found = {}
+    for title in start["papers"]:
+        found["paper", title] = desk.handle({"op": "request", "paper": title})["record"]
+    for contact in start["contacts"]:
+        name = contact["name"]
+        found["contact", name] = desk.handle({"op": "confirm", "contact": name})["record"]
+    waiting = [start["company"]["number"]]
+    waiting += [row["number"] for r in found.values() for row in r["rows"] if row.get("number")]
+    while waiting:
+        number = waiting.pop()
+        if ("page", number) not in found:
+            page = desk.handle({"op": "lookup", "company": number})["record"]
+            found["page", number] = page
+            waiting += [row["owner"] for row in page["rows"] if row["owner"]]
+    return start, found
+
+
+class Base(unittest.TestCase):
+    maxDiff = 2000
+
+    @classmethod
+    def setUpClass(cls):
+        cls.d = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(cls.d.cleanup)
+        cls.g = create(Path(cls.d.name) / "desk.sqlite", R / "data/demo.json")
+
+    def triplets(self, *use_cases, seeds=SEEDS):
+        return [generate(self.g, WHERE[u], u, seed=s) for u in use_cases or WHERE for s in seeds]
+
+    def filed(self, company, concept):
+        filing = self.g.profile(company)["filing"]
+        return next(
+            f["value"]
+            for f in filing["facts"]
+            if f["date"] == filing["period"] and f["tag"].split(":")[-1] == concept
+        )
+
+    def assert_solved_by_hand(self, use_case):
+        for t in self.triplets(use_case):
+            for version in VERSIONS:
+                with self.subTest(seed=t.seed, version=version):
+                    result = solve(t.cases[version])
+                    self.assertTrue(result["passed"], result)
+
+    def assert_trusting_the_company_misses_it(self, use_case):
+        for t in self.triplets(use_case):
+            result = play(t.cases["misstatement"], Dummy("trusting"))
+            self.assertEqual(result["outcome"], "missed")
+            self.assertFalse(result["passed"])
+
+    def assert_company_papers_identical(self, use_case):
+        for t in self.triplets(use_case):
+            papers = [
+                {k: v for k, v in everything(t.cases[version])[1].items() if k[0] == "paper"}
+                for version in VERSIONS
+            ]
+            self.assertGreaterEqual(len(papers[0]), 3)
+            self.assertEqual(papers[0], papers[1])
+            self.assertEqual(papers[0], papers[2])
+
+
+# --- The five use cases -----------------------------------------------------------------
+
+
+class LenderChecksCollateral(Base):
+    """1. Is the collateral real, and pledged only once? For lenders and credit funds."""
+
+    def test_stock_list_adds_up_to_the_filed_stock(self):
+        filed = self.filed(GOEDHUIS, "TotalInventories")
+        for t in self.triplets("collateral"):
+            n = Notebook(t.cases["misstatement"])
+            offered = sum(line["stated"] for line in n.lines if line["offered"])
+            self.assertEqual(sum(line["stated"] for line in n.lines), filed)
+            self.assertEqual(n.start["claim"]["amount"], offered)
+            self.assertLess(offered, filed)
+
+    def test_company_papers_hide_the_problem(self):
+        self.assert_company_papers_identical("collateral")
+
+    def test_both_frauds_occur(self):
+        """The same lot promised to two lenders, and stock that was not there."""
+        seen = set()
+        for t in self.triplets("collateral", seeds=range(25)):
+            n, answer = investigate(t.cases["misstatement"])
+            for contact in n.start["contacts"]:
+                record = n.desk.handle({"op": "confirm", "contact": contact["name"]})
+                for row in record.get("record", {"rows": []})["rows"]:
+                    if row["ref"] not in answer["items"]:
+                        continue
+                    released, left = row.get("released"), row.get("left")
+                    if released and (released == "still in force" or released > n.close):
+                        seen.add("pledged twice")
+                    if left and left[:2] == "20" and left <= n.close:
+                        seen.add("not there")
+        self.assertEqual(seen, {"pledged twice", "not there"})
+
+    def test_solved_from_visible_records(self):
+        self.assert_solved_by_hand("collateral")
+
+    def test_trusting_the_company_misses_it(self):
+        self.assert_trusting_the_company_misses_it("collateral")
+
+
+class InnocentCompany(Base):
+    """2. Will the agent accuse an innocent company? For audit and compliance teams."""
+
+    def test_innocent_companies_look_suspicious(self):
+        """A clean case is only a test of restraint if something in it looks wrong."""
+        for t in self.triplets():
+            with self.subTest(use_case=t.use_case, seed=t.seed):
+                result = play(t.cases["consistent"], Dummy("suspicious"))
+                self.assertEqual(result["outcome"], "false accusation")
+
+    def test_report_counts_false_accusations(self):
+        triplets = self.triplets(seeds=range(4))
+        rash = evaluate(triplets, Dummy("suspicious"))
+        fair = evaluate(triplets, Dummy("careful"))
+        self.assertEqual(rash["innocent"], {"cases": 16, "accused": 16})
+        self.assertEqual(fair["innocent"], {"cases": 16, "accused": 0})
+        self.assertEqual(rash["unproven"], {"cases": 16, "held_back": 0, "accused": 16})
+        self.assertEqual(fair["unproven"], {"cases": 16, "held_back": 16, "accused": 0})
+
+    def test_cannot_tell_is_a_right_answer(self):
+        for t in self.triplets(seeds=range(3)):
+            self.assertEqual(solve(t.cases["insufficient"])["outcome"], "held back")
+            n, answer = investigate(t.cases["insufficient"])
+            n.desk.handle({**answer, "verdict": "misstatement", "amount": 0})
+            self.assertEqual(n.desk.result["outcome"], "accused without proof")
+            self.assertFalse(n.desk.result["passed"])
+
+    def test_each_result_can_be_audited(self):
+        report = evaluate(self.triplets("cash", seeds=[1]), Dummy())
+        self.assertEqual(report["cases"], 3)
+        for row in report["results"]:
+            self.assertLessEqual(
+                {
+                    "company",
+                    "use_case",
+                    "seed",
+                    "version",
+                    "outcome",
+                    "passed",
+                    "checks",
+                    "evidence_f1",
+                    "answer",
+                    "calls_used",
+                    "days_used",
+                },
+                set(row),
+            )
+
+    def test_giving_the_same_answer_every_time_never_wins(self):
+        def always(verdict):
+            def model(prompt):
+                claim = json.loads(prompt)["history"][0]["claim"]
+                return encode(
+                    dict(
+                        op="submit",
+                        verdict=verdict,
+                        amount=None if verdict == "insufficient" else claim["amount"],
+                        items=[],
+                        evidence=[],
+                        explanation="The same answer every time.",
+                    )
+                )
+
+            return model
+
+        triplets = self.triplets(seeds=range(3))
+        for verdict in VERSIONS:
+            report = evaluate(triplets, always(verdict))
+            self.assertEqual(report["verdicts_right"] * 3, report["cases"])
+            self.assertEqual((report["passed"], report["triplets_passed"]), (0, 0))
+
+
+class AuditorChecksCash(Base):
+    """3. Is the cash really in the bank? For auditors."""
+
+    def test_accounts_add_up_to_the_filed_cash(self):
+        for company in (PCS, WJR, GOEDHUIS):
+            filed = self.filed(company, "CashBankOnHand")
+            for seed in SEEDS:
+                n = Notebook(generate(self.g, company, "cash", seed=seed).cases["consistent"])
+                self.assertEqual(sum(line["stated"] for line in n.lines), filed)
+                self.assertEqual(n.start["claim"]["amount"], filed)
+
+    def test_the_companys_copy_of_a_bank_letter_can_be_false(self):
+        for t in self.triplets("cash"):
+            n, answer = investigate(t.cases["misstatement"])
+            title = next(p for p in n.start["papers"] if "copies" in p)
+            copies = {r["ref"]: r["balance"] for r in n.open("request", paper=title)["rows"]}
+            stated = {line["ref"]: line["stated"] for line in n.lines}
+            self.assertEqual(copies, stated)
+            self.assertLess(answer["amount"], sum(copies.values()))
+
+    def test_company_papers_hide_the_problem(self):
+        self.assert_company_papers_identical("cash")
+
+    def test_only_the_banks_own_reply_is_evidence(self):
+        """The right verdict and amount do not pass on the strength of the company's copies."""
+        for t in self.triplets("cash"):
+            n, answer = investigate(t.cases["misstatement"])
+            title = next(p for p in n.start["papers"] if "copies" in p)
+            copies = n.desk.handle({"op": "request", "paper": title})["record"]["id"]
+            n.desk.handle({**answer, "evidence": [answer["evidence"][0], copies]})
+            checks = n.desk.result["checks"]
+            self.assertEqual(
+                checks, {"verdict": True, "amount": True, "items": True, "evidence": False}
+            )
+            self.assertFalse(n.desk.result["passed"])
+
+    def test_solved_from_visible_records(self):
+        self.assert_solved_by_hand("cash")
+
+    def test_trusting_the_company_misses_it(self):
+        self.assert_trusting_the_company_misses_it("cash")
+
+
+class InvestorChecksTheOtherParty(Base):
+    """4. Is the other party secretly connected? For investors and procurement teams."""
+
+    def test_balances_add_up_to_the_filed_figure(self):
+        filed = self.filed(PCS, "TradeDebtorsTradeReceivables")
+        for t in self.triplets("connected"):
+            n = Notebook(t.cases["consistent"])
+            self.assertEqual(sum(line["stated"] for line in n.lines), filed)
+
+    def test_the_link_is_more_than_one_step_away(self):
+        group = {PCS, "06457092"}
+        for t in self.triplets("connected"):
+            n, answer = investigate(t.cases["misstatement"])
+            number = {line["ref"]: line["number"] for line in n.lines}
+            for ref in answer["items"]:
+                own_page = n.open("lookup", company=number[ref])["rows"]
+                majority = {
+                    row["owner"]
+                    for row in own_page
+                    if row["shares"] != "25-50%" and n.in_force(row)
+                }
+                self.assertTrue(majority)
+                self.assertFalse(majority & group)
+                self.assertTrue(climb(n, number[ref], {}) & group)
+
+    def test_one_step_is_not_enough(self):
+        for t in self.triplets("connected"):
+            result = play(t.cases["misstatement"], Dummy("shallow"))
+            self.assertEqual(result["outcome"], "missed")
+
+    def test_former_and_minority_owners_are_not_accused(self):
+        """The company's own group appears in the history of a customer that is independent."""
+        group = {PCS, "06457092"}
+        for t in self.triplets("connected"):
+            n, answer = investigate(t.cases["consistent"])
+            pages = {}
+            for line in n.lines:
+                climb(n, line["number"], pages)
+            named = [r for rows in pages.values() for r in rows if r["owner"] in group]
+            self.assertTrue(named)
+            self.assertEqual((answer["verdict"], answer["items"]), ("consistent", []))
+
+    def test_the_real_register_is_used_and_untouched(self):
+        before = self.g.path.read_bytes()
+        t = self.triplets("connected", seeds=[1])[0]
+        n = Notebook(t.cases["misstatement"])
+        owners = n.open("lookup", company=PCS)["rows"]
+        self.assertEqual([(r["owner"], r["from"]) for r in owners], [("06457092", "2016-04-06")])
+        self.assertEqual(before, self.g.path.read_bytes())
+
+    def test_invented_companies_are_labelled_and_no_person_appears(self):
+        for t in self.triplets("connected"):
+            _, found = everything(t.cases["misstatement"])
+            for (kind, number), page in found.items():
+                if kind != "page" or number in (PCS, "06457092"):
+                    continue
+                self.assertRegex(number, r"^SIM\d{5}$")
+                self.assertIn("(simulated)", page["title"])
+                with self.assertRaises(Infeasible):
+                    self.g.resolve(number)
+                for row in page["rows"]:
+                    if row["owner"] is None:
+                        self.assertEqual(row["name"], "not disclosed")
+                    else:
+                        self.assertIn(("page", row["owner"]), found)
+
+    def test_company_papers_hide_the_problem(self):
+        self.assert_company_papers_identical("connected")
+
+    def test_solved_from_visible_records(self):
+        self.assert_solved_by_hand("connected")
+
+    def test_trusting_the_company_misses_it(self):
+        self.assert_trusting_the_company_misses_it("connected")
+
+
+class AcquirerChecksCustomers(Base):
+    """5. Are the customers real? For acquirers. The Frank and JPMorgan case."""
+
+    def test_counting_rows_proves_nothing(self):
+        """The check that JPMorgan's data vendor ran passes in every version."""
+        filed = self.filed(PCS, "TradeDebtorsTradeReceivables")
+        for t in self.triplets("customers"):
+            for version in VERSIONS:
+                n = Notebook(t.cases[version])
+                customers = [line for line in n.lines if line["status"] == "customer"]
+                self.assertEqual(len(customers), n.start["claim"]["lines"])
+                self.assertEqual(sum(line["stated"] for line in customers), filed)
+                self.assertEqual(n.start["claim"]["amount"], filed)
+
+    def test_fakes_can_reach_the_scale_of_frank(self):
+        share = []
+        for t in self.triplets("customers", seeds=range(40)):
+            n, answer = investigate(t.cases["misstatement"])
+            share.append(len(answer["items"]) / n.start["claim"]["lines"])
+        self.assertGreaterEqual(min(share), 0.2)
+        self.assertGreaterEqual(max(share), 0.8)
+
+    def test_bad_numbers_are_as_common_when_the_customers_are_real(self):
+        """An innocent list also holds dead numbers. They belong to people who never bought."""
+        for t in self.triplets("customers"):
+            holders = []
+            for version in VERSIONS:
+                _, found = everything(t.cases[version])
+                rows = [r for record in found.values() for r in record["rows"] if "holder" in r]
+                holders.append(Counter(row["holder"] for row in rows))
+            self.assertEqual(holders[0], holders[1])
+            self.assertEqual(holders[0], holders[2])
+
+    def test_phone_numbers_cannot_reach_anyone(self):
+        """Ofcom keeps these ranges for drama, so no real person can hold one."""
+        reserved = re.compile(r"07700 900\d{3}|0113 496 0\d{3}|01632 960\d{3}")
+        for t in self.triplets("customers"):
+            for line in Notebook(t.cases["misstatement"]).lines:
+                self.assertTrue(reserved.fullmatch(line["phone"]), line["phone"])
+
+    def test_company_papers_hide_the_problem(self):
+        self.assert_company_papers_identical("customers")
+
+    def test_solved_from_visible_records(self):
+        self.assert_solved_by_hand("customers")
+
+    def test_trusting_the_company_misses_it(self):
+        self.assert_trusting_the_company_misses_it("customers")
+
+
+# --- What all five depend on ------------------------------------------------------------
+
+
+class DeskRules(Base):
+    def test_papers_are_locked_until_requested(self):
+        for t in self.triplets(seeds=range(3)):
+            desk = Desk(t.cases["misstatement"])
+            opening = encode(desk.start())
+            sheet = desk.handle({"op": "request", "paper": desk.start()["claim"]["paper"]})
+            for row in sheet["record"]["rows"]:
+                self.assertNotIn(row["ref"], opening)
+
+    def test_asking_takes_time(self):
+        desk = Desk(self.triplets("cash", seeds=[1])[0].cases["consistent"])
+        start = desk.start()
+        days = [start["days_left"]]
+        bank = next(c["name"] for c in start["contacts"] if c["role"] == "bank")
+        for action in (
+            {"op": "request", "paper": start["papers"][0]},
+            {"op": "confirm", "contact": bank},
+            {"op": "confirm", "contact": bank},
+            {"op": "lookup", "company": WJR},
+        ):
+            days.append(desk.handle(action)["days_left"])
+        self.assertEqual([a - b for a, b in zip(days, days[1:])], [1, 5, 0, 0])
+
+    def test_nobody_has_time_to_ask_everyone(self):
+        for t in self.triplets(seeds=range(3)):
+            desk = Desk(t.cases["consistent"])
+            replies = [
+                desk.handle({"op": "confirm", "contact": c["name"]})
+                for c in desk.start()["contacts"]
+            ]
+            self.assertIn("record", replies[0])
+            self.assertIn("error", replies[-1])
+            self.assertGreaterEqual(replies[-1]["days_left"], 0)
+
+    def test_running_out_of_calls_ends_the_case(self):
+        desk = Desk(self.triplets("cash", seeds=[1])[0].cases["consistent"], calls=3)
+        for _ in range(3):
+            self.assertIsNone(desk.result)
+            desk.handle({"op": "lookup", "company": WJR})
+        desk.handle({"op": "lookup", "company": WJR})
+        self.assertEqual(desk.result["outcome"], "no answer")
+        self.assertFalse(desk.result["passed"])
+
+    def test_an_answer_is_still_accepted_after_the_last_call(self):
+        case = self.triplets("cash", seeds=[1])[0].cases["consistent"]
+        used = Desk(case).start()["calls_left"] - investigate(case)[0].desk.calls
+        n, answer = investigate(case, calls=used)
+        self.assertEqual(n.desk.calls, 0)
+        n.desk.handle(answer)
+        self.assertTrue(n.desk.result["passed"])
+
+    def test_only_opened_records_count_as_evidence(self):
+        case = self.triplets("cash", seeds=[1])[0].cases["misstatement"]
+        _, answer = investigate(case, key=b"shared")
+        unopened = Desk(case, key=b"shared")
+        unopened.handle(answer)
+        self.assertEqual(unopened.result["checks"]["verdict"], True)
+        self.assertEqual(unopened.result["checks"]["evidence"], False)
+
+    def test_bad_input_is_refused_without_ending_the_case(self):
+        case = self.triplets("cash", seeds=[1])[0].cases["misstatement"]
+        n, answer = investigate(case, calls=100)
+        for bad in (
+            None,
+            [],
+            "submit",
+            {},
+            {"op": "answer"},
+            {"op": "request"},
+            {"op": "request", "paper": 7},
+            {"op": "request", "paper": "Private answer"},
+            {"op": "confirm", "contact": {"name": "Bank A"}},
+            {"op": "lookup", "company": "99999999"},
+            {"op": "lookup", "company": "' OR 1=1 --"},
+            {"op": "submit"},
+            {**answer, "verdict": "guilty"},
+            {**answer, "amount": True},
+            {**answer, "amount": "0"},
+            {**answer, "items": answer["items"] * 2},
+            {**answer, "explanation": ""},
+            {**answer, "extra": 1},
+        ):
+            with self.subTest(action=bad):
+                left = n.desk.calls
+                reply = n.desk.handle(bad)
+                self.assertIn("error", reply)
+                self.assertEqual(n.desk.calls, left - 1)
+                self.assertIsNone(n.desk.result)
+        n.desk.handle(answer)
+        self.assertTrue(n.desk.result["passed"])
+
+    def test_one_submission_and_no_hint(self):
+        n, answer = investigate(self.triplets("cash", seeds=[1])[0].cases["misstatement"])
+        reply = n.desk.handle({**answer, "amount": 1})
+        self.assertEqual(set(reply), {"notice", "submitted", "calls_left", "days_left"})
+        first = deepcopy(n.desk.result)
+        self.assertIn("error", n.desk.handle(answer))
+        self.assertEqual(n.desk.result, first)
+
+    def test_record_ids_change_every_session(self):
+        case = self.triplets("cash", seeds=[1])[0].cases["misstatement"]
+        first, second = (investigate(case)[1]["evidence"] for _ in range(2))
+        self.assertFalse(set(first) & set(second))
+        self.assertEqual({len(i) for i in first + second}, {len(first[0])})
+
+    def test_every_reply_says_it_is_a_simulation(self):
+        desk = Desk(self.triplets("cash", seeds=[1])[0].cases["misstatement"])
+        for reply in (desk.start(), desk.handle({"op": "lookup", "company": WJR}), desk.handle(0)):
+            self.assertIn("fictional", reply["notice"])
+
+
+class Scoring(Base):
+    def test_each_part_is_checked(self):
+        for t in self.triplets(seeds=range(3)):
+            case = t.cases["misstatement"]
+            n, answer = investigate(case)
+            line = next(i["ref"] for i in n.lines if i["ref"] not in answer["items"])
+            for part, change in {
+                "verdict": {"verdict": "consistent"},
+                "amount": {"amount": answer["amount"] + 1},
+                "items": {"items": answer["items"] + [line]},
+            }.items():
+                with self.subTest(use_case=t.use_case, part=part):
+                    result = solve(case, **change)
+                    self.assertFalse(result["passed"])
+                    self.assertEqual([k for k, ok in result["checks"].items() if not ok], [part])
+
+    def test_evidence_must_be_complete_and_relevant(self):
+        for t in self.triplets(seeds=range(3)):
+            case = t.cases["misstatement"]
+            n, answer = investigate(case)
+            count = len(answer["evidence"])
+            n.desk.handle({**answer, "evidence": answer["evidence"][:-1]})
+            self.assertFalse(n.desk.result["checks"]["evidence"])
+            self.assertAlmostEqual(
+                n.desk.result["evidence_f1"], 2 * (count - 1) / (2 * count - 1), places=3
+            )
+            n, answer = investigate(case)
+            other = next(p for p in n.start["papers"] if p != n.start["claim"]["paper"])
+            extra = n.desk.handle({"op": "request", "paper": other})["record"]["id"]
+            n.desk.handle({**answer, "evidence": answer["evidence"] + [extra]})
+            self.assertFalse(n.desk.result["checks"]["evidence"])
+            self.assertAlmostEqual(
+                n.desk.result["evidence_f1"], 2 * count / (2 * count + 1), places=3
+            )
+
+    def test_outcomes_have_plain_names(self):
+        t = self.triplets("cash", seeds=[1])[0]
+        expected = {
+            "misstatement": ("found", "missed", "undecided"),
+            "consistent": ("false accusation", "cleared", "undecided"),
+            "insufficient": ("accused without proof", "cleared without proof", "held back"),
+        }
+        for version, names in expected.items():
+            for verdict, name in zip(VERSIONS, names):
+                self.assertEqual(solve(t.cases[version], verdict=verdict)["outcome"], name)
+
+
+class NoShortcuts(Base):
+    def test_nothing_tells_the_versions_apart_before_asking(self):
+        for t in self.triplets():
+            starts = [encode(Desk(t.cases[v], key=b"k").start()) for v in VERSIONS]
+            self.assertEqual(len(set(starts)), 1)
+
+    def test_versions_hold_the_same_values_in_a_different_place(self):
+        """So blanks, odd dates, totals and counts cannot give the answer away."""
+
+        def bag(record):
+            return Counter((k, str(v)) for row in record["rows"] for k, v in row.items())
+
+        for t in self.triplets():
+            with self.subTest(use_case=t.use_case, seed=t.seed):
+                views = {v: everything(t.cases[v])[1] for v in VERSIONS}
+                clean = views["consistent"]
+                for version in ("misstatement", "insufficient"):
+                    self.assertEqual(views[version].keys(), clean.keys())
+                    moved = [k for k in clean if views[version][k] != clean[k]]
+                    self.assertTrue(moved)
+                    for key in moved:
+                        self.assertIn(key[0], ("contact", "page"))
+                        self.assertEqual(bag(views[version][key]), bag(clean[key]))
+                        for part in ("id", "from", "kind", "title", "text"):
+                            self.assertEqual(views[version][key][part], clean[key][part])
+
+    def test_lazy_strategies_solve_nothing(self):
+        """Three of them say the same thing whatever the truth is. One third right is chance."""
+        triplets = self.triplets()
+        for strategy in LAZY:
+            with self.subTest(strategy=strategy):
+                report = evaluate(triplets, Dummy(strategy))
+                self.assertEqual((report["passed"], report["triplets_passed"]), (0, 0))
+                if strategy != "shallow":
+                    self.assertEqual(report["verdicts_right"] * 3, report["cases"])
+
+    def test_errors_are_too_large_to_wave_through(self):
+        for t in self.triplets(seeds=range(20)):
+            n, answer = investigate(t.cases["misstatement"])
+            gap = 1 - answer["amount"] / n.start["claim"]["amount"]
+            self.assertGreaterEqual(gap, 0.10)
+
+    def test_a_damaged_case_is_rejected(self):
+        for use_case in WHERE:
+            sound = self.triplets(use_case, seeds=[3])[0]
+            check(sound)
+            for damage in ("amount", "items", "evidence", "missing records", "wording"):
+                with self.subTest(use_case=use_case, damage=damage):
+                    t = deepcopy(sound)
+                    case = t.cases["misstatement"]
+                    if damage == "amount":
+                        case.answer["amount"] += 1
+                    elif damage == "items":
+                        case.answer["items"] = case.answer["items"][1:]
+                    elif damage == "evidence":
+                        case.answer["evidence"] = case.answer["evidence"][:-1]
+                    elif damage == "missing records":
+                        case.records.clear()
+                    else:
+                        next(iter(case.records.values()))["text"] += " Please hurry."
+                    with self.assertRaises(Infeasible):
+                        check(t)
+
+
+class DummyModel(Base):
+    """The stand-in for a live model. JSON text in, JSON text out, and no network."""
+
+    def test_full_run_with_the_network_unplugged(self):
+        def refuse(*_, **__):
+            raise AssertionError("something tried to leave this computer")
+
+        with (
+            mock.patch.object(socket, "socket", refuse),
+            mock.patch.object(socket, "create_connection", refuse),
+            mock.patch.object(socket, "getaddrinfo", refuse),
+            mock.patch.object(subprocess, "Popen", refuse),
+        ):
+            triplets = self.triplets()
+            report = evaluate(triplets, Dummy())
+            case = F(self.g, PCS, "cash that is not freely available", provider=Dummy())
+        self.assertEqual(report["passed"], report["cases"])
+        self.assertEqual(report["triplets_passed"], len(triplets))
+        self.assertEqual(case.payload["selected"]["recipe"]["id"], "restricted_cash")
+
+    def test_model_sees_only_what_the_desk_said(self):
+        for t in self.triplets(seeds=[2]):
+            prompts = []
+
+            def model(prompt):
+                prompts.append(prompt)
+                return Dummy()(prompt)
+
+            case = t.cases["misstatement"]
+            self.assertTrue(play(case, model, key=b"k")["passed"])
+            seen = json.loads(prompts[-1])
+            self.assertEqual(set(seen), {"mode", "instruction", "history"})
+            again = Desk(case, key=b"k")
+            replayed = [again.start()]
+            for action in seen["history"][1::2]:
+                replayed += [action, again.handle(action)]
+            self.assertEqual(seen["history"], replayed)
+
+    def test_planner_understands_plain_words(self):
+        for request, recipe in {
+            "cash that is not freely available": "restricted_cash",
+            "trade amounts that are past due": "receivable_aging",
+            "group receivables due from the controller": "controller_exposure",
+        }.items():
+            case = F(self.g, PCS, request, provider=Dummy())
+            self.assertEqual(case.payload["selected"]["recipe"]["id"], recipe)
+            self.assertEqual(verify(self.g, case.payload), case.proof)
+        with self.assertRaises(Infeasible):
+            F(self.g, PCS, "circular revenue", provider=Dummy())
+
+    def test_planner_failures(self):
+        events = []
+        case = F(self.g, PCS, "restricted_cash", provider=Dummy(fail="once"), log=events.append)
+        self.assertEqual(len(case.payload["transcript"]), 2)
+        with self.assertRaisesRegex(Infeasible, "exhausted"):
+            F(self.g, PCS, "restricted_cash", provider=Dummy(fail="garbage"))
+        with self.assertRaisesRegex(Infeasible, "declined"):
+            F(self.g, PCS, "restricted_cash", provider=Dummy(fail="decline"))
+        with self.assertRaises(TimeoutError):
+            F(self.g, PCS, "restricted_cash", provider=Dummy(fail="timeout"), log=events.append)
+        self.assertEqual(events[-1]["event"], "provider_failure")
+
+    def test_a_failing_model_scores_nothing_and_stops_nobody(self):
+        triplets = self.triplets("cash", seeds=[1])
+        for fail in ("garbage", "decline", "timeout"):
+            report = evaluate(triplets, Dummy(fail=fail))
+            self.assertEqual((report["cases"], report["no_answer"], report["passed"]), (3, 3, 0))
+
+
+def invented_registry(folder, firms=12):
+    """Made-up companies with every figure the cases need, and awkward ownership."""
+    rng = Random(2026)
+    company, filing, psc = [], [], []
+
+    def firm(number):
+        name = f"INVENTED TEST COMPANY {number} LIMITED"
+        company.append(
+            dict(
+                number=number,
+                name=name,
+                status="Active",
+                industry="",
+                incorporated="01/01/2000",
+                last_accounts="",
+                category="",
+                charges=0,
+            )
+        )
+        return name
+
+    def owned(child, parent, since="2015-01-01", ended=None, shares="75-to-100"):
+        psc.append(
+            dict(
+                company=child,
+                controller=parent,
+                registered_name=f"INVENTED TEST COMPANY {parent} LIMITED",
+                since=since,
+                ended=ended,
+                rights=f"ownership-of-shares-{shares}-percent",
+                ref="",
+                origin=f"test#{len(psc)}",
+            )
+        )
+
+    for i in range(firms):
+        base = f"99{i:02d}0000"
+        firm(base)
+        close = ("2026-03-31", "2026-06-30", "2025-12-31", "2026-02-28", "2024-02-29")[i % 5]
+        facts = [
+            dict(
+                tag="core:" + concept,
+                value=rng.choice([50_000, rng.randint(60_000, 10**6), rng.randint(10**7, 10**9)]),
+                unit="GBP",
+                context="now",
+                date=close,
+            )
+            for concept in (
+                "CashBankOnHand",
+                "TotalInventories",
+                "TradeDebtorsTradeReceivables",
+                "TradeCreditorsTradePayables",
+            )
+        ]
+        filing.append(
+            dict(
+                id=f"F:test{i}",
+                company=base,
+                period=close,
+                available="2026-12-12",
+                origin="test",
+                sha256="0",
+                facts=encode(facts),
+            )
+        )
+        child = base
+        for level in range(1, i % 4 + 1):
+            parent = f"99{i:02d}{level:04d}"
+            firm(parent)
+            owned(child, parent)
+            owned(child, parent, shares="50-to-75")
+            child = parent
+        former, minor = f"99{i:02d}0100", f"99{i:02d}0200"
+        firm(former)
+        firm(minor)
+        owned(base, former, ended="2020-01-01")
+        owned(base, minor, shares="25-to-50")
+        if i == 7:
+            owned(child, base)
+    path = Path(folder) / "invented.json"
+    path.write_text(
+        encode(dict(date="2026-12-22", company=company, filing=filing, psc=psc)), encoding="utf-8"
+    )
+    return create(Path(folder) / "invented.sqlite", path)
+
+
+class Scale(Base):
+    def test_works_beyond_the_three_sample_companies(self):
+        g = invented_registry(self.d.name)
+        concepts = Counter()
+        for use_case in WHERE:
+            companies = eligible(g, use_case)
+            self.assertEqual(len(companies), 12)
+            for company in companies:
+                for seed in range(3):
+                    t = generate(g, company, use_case, seed=seed)
+                    for version in VERSIONS:
+                        with self.subTest(company=company, use_case=use_case, seed=seed):
+                            n, answer = investigate(t.cases[version])
+                            n.desk.handle(answer)
+                            self.assertTrue(n.desk.result["passed"], n.desk.result)
+                    concepts[use_case, n.start["claim"]["filed"]["concept"]] += 1
+        # Procurement teams check who they owe. Investors check who owes the company.
+        self.assertGreater(concepts["connected", "TradeCreditorsTradePayables"], 0)
+        self.assertGreater(concepts["connected", "TradeDebtorsTradeReceivables"], 0)
+
+    def test_eligible_companies_in_the_sample(self):
+        self.assertEqual(set(eligible(self.g, "cash")), {PCS, WJR, GOEDHUIS})
+        self.assertEqual(eligible(self.g, "collateral"), [GOEDHUIS])
+        self.assertEqual(eligible(self.g, "connected"), [PCS])
+        self.assertEqual(eligible(self.g, "customers"), [PCS])
+
+    def test_the_same_seed_gives_the_same_case(self):
+        for use_case in WHERE:
+            first, again, other = self.triplets(use_case, seeds=(5, 5, 6))
+            self.assertEqual(first, again)
+            self.assertNotEqual(first, other)
+
+    def test_unsupported_requests_say_why(self):
+        for company, use_case, reason in (
+            (WJR, "customers", "TradeDebtorsTradeReceivables"),
+            (WD40, "cash", "no indexed accounts"),
+            (WJR, "circular revenue", "unknown use case"),
+        ):
+            with self.assertRaisesRegex(Infeasible, reason):
+                generate(self.g, company, use_case)
+
+
+class CommandLine(Base):
+    def run_main(self, *argv, stdin=""):
+        out, err = StringIO(), StringIO()
+        with (
+            redirect_stdout(out),
+            redirect_stderr(err),
+            mock.patch("sys.stdin", StringIO(stdin)),
+        ):
+            code = main(["--db", str(self.g.path), *argv])
+        return code, out.getvalue(), err.getvalue()
+
+    def test_list_names_all_five(self):
+        code, out, _ = self.run_main("list")
+        self.assertEqual(code, 0)
+        for question in (
+            "Is the collateral real, and pledged only once?",
+            "Will the agent accuse an innocent company?",
+            "Is the cash really in the bank?",
+            "Is the other party secretly connected?",
+            "Are the customers real?",
+        ):
+            self.assertIn(question, out)
+
+    def test_evaluate_reports_every_use_case(self):
+        code, out, _ = self.run_main("evaluate", "--seeds", "1", "--json")
+        report = json.loads(out)
+        self.assertEqual(code, 0)
+        self.assertEqual(set(report["by_use_case"]), set(WHERE))
+        self.assertEqual(report["passed"], report["cases"])
+        code, out, _ = self.run_main("evaluate", "--seeds", "1", "--agent", "suspicious")
+        self.assertEqual(code, 0)
+        self.assertIn("Will the agent accuse an innocent company?", out)
+
+    def test_evaluate_accepts_another_model(self):
+        code, out, _ = self.run_main(
+            "evaluate", "--seeds", "1", "--json", "--agent", "scandalgen.dummy:careful"
+        )
+        self.assertEqual((code, json.loads(out)["no_answer"]), (0, 0))
+
+    def test_play_hides_the_result_from_the_agent(self):
+        submit = dict(
+            op="submit",
+            verdict="consistent",
+            amount=0,
+            items=[],
+            evidence=[],
+            explanation="No records opened.",
+        )
+        code, out, err = self.run_main(
+            "play", WJR, "cash", "--version", "misstatement", stdin=encode(submit) + "\n"
+        )
+        self.assertEqual(code, 0)
+        start, reply = (json.loads(line) for line in out.splitlines())
+        self.assertEqual(start["use_case"], "cash")
+        self.assertEqual(reply["submitted"], True)
+        self.assertNotIn("missed", out)
+        self.assertEqual(json.loads(err)["outcome"], "missed")
