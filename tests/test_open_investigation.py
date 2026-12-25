@@ -32,7 +32,7 @@ from tests.test_signs import (
 )
 from tests.test_use_cases import GOEDHUIS, LAZY, PCS, VERSIONS, WJR, R, change, everything
 
-EXAMPLE = PCS, 2  # the company and seed that docs/use-cases.md works through
+EXAMPLE = PCS, 4  # the company and seed that docs/use-cases.md works through
 ALL_VERSIONS = (*VERSIONS, QUIET)
 FINDING = ("verdict", "amount", "items", "evidence")
 

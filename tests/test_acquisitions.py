@@ -233,13 +233,14 @@ class NoHints(Base):
             for ref in g.lost + g.kept:
                 kept, rows = ref in g.kept, g.pages[g.turning(ref)]
                 pages[kept] += 1
-                bands = {row["shares"] for row in rows if row["shares"] in MAJORITY}
+                bands = {row["shares"] for row in rows}
                 strangers = [r["owner"] for r in rows if str(r["owner"]).startswith("SIM")]
                 stake = any(r["owner"] == g.buyer for n in strangers for r in g.pages[n])
                 seen[kept, "the parent"] += any(r["owner"] == PARENT for r in rows)
                 seen[kept, "a stranger in which the buyer has a stake"] += stake
-                for band in bands:
-                    seen[kept, band] += 1
+                if bands <= set(MAJORITY):  # nobody else owns a part, and still both bands occur
+                    for band in bands:
+                        seen[kept, band] += 1
         self.assertEqual(len(seen), 8)
         for (kept, what), times in seen.items():
             with self.subTest(kept=kept, what=what):

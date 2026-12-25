@@ -285,8 +285,8 @@ def jump(row):
 
 def going_on(start, event):
     """Whether something had begun by the reporting date and had not ended yet."""
-    days = {row["event"]: row["date"] for row in start["report"]["events"]}
-    begun, over = (event[i] in days and days[event[i]] <= start["close"] for i in range(2))
+    past = [row["event"] for row in start["report"]["events"] if row["date"] <= start["close"]]
+    begun, over = (text in past for text in event)
     return begun and not over
 
 
