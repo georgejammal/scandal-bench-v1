@@ -39,7 +39,7 @@ def select(graph):
 
 
 def create(path, fixture="data/demo.json"):
-    data = json.loads(Path(fixture).read_text())
+    data = json.loads(Path(fixture).read_text(encoding="utf-8"))
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.touch(mode=0o600, exist_ok=False)

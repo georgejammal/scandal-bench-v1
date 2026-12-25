@@ -53,7 +53,7 @@ code{overflow-wrap:anywhere;font-size:13px}p{max-width:78ch}footer{font-size:14p
 def review(folder):
     html = HEADER + "".join(f'<a href="#c{no}">{v[0]}</a>' for no, v in CHECKS.items()) + "</nav>"
     for i, (no, (title, label, calc, total, explain)) in enumerate(CHECKS.items(), 1):
-        case = json.loads((Path(folder) / no / "private.json").read_text())
+        case = json.loads((Path(folder) / no / "private.json").read_text(encoding="utf-8"))
         p = case["profile"]
         f = p["filing"]
         fact = case["selected"]["fact"]

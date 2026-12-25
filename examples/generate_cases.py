@@ -9,7 +9,7 @@ from scandalgen.cli import main
 
 def run(destination):
     for seed, file in enumerate(sorted(Path(__file__).with_name("luna").glob("*.prompt")), 704):
-        request = json.loads(file.read_text())["request"]
+        request = json.loads(file.read_text(encoding="utf-8"))["request"]
         main(
             [
                 "generate",

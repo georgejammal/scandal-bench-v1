@@ -215,10 +215,10 @@ def verify(graph, payload):
 
 def verify_directory(graph, path):
     path = Path(path)
-    data = json.loads((path / "private.json").read_text())
+    data = json.loads((path / "private.json").read_text(encoding="utf-8"))
     proof = verify(graph, data)
     for k, v in data["folders"].items():
-        actual = json.loads((path / v / "view.json").read_text())
+        actual = json.loads((path / v / "view.json").read_text(encoding="utf-8"))
         guard(
             encode(actual) == encode(data["views"][k]), "published view differs from verified view"
         )

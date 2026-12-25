@@ -18,6 +18,10 @@ def provider_at(ref):
     return getattr(import_module(module), attr)
 
 
+def read(file):
+    return Path(file).read_text(encoding="utf-8")
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="scandalgen")
     parser.add_argument("--db", default="private/uk.sqlite")
@@ -59,9 +63,9 @@ def main(argv=None):
     if a.cmd == "explore":
         from .explorer import serve
 
-        serve(g.apply(json.loads(a.view.read_text())), sys.stdin, sys.stdout)
+        serve(g.apply(json.loads(read(a.view))), sys.stdin, sys.stdout)
         return 0
-    fraud = json.loads(Path(a.fraud[1:]).read_text()) if a.fraud.startswith("@") else a.fraud
+    fraud = json.loads(read(a.fraud[1:])) if a.fraud.startswith("@") else a.fraud
     if a.cmd == "plan":
         print(encode(context(g, a.company, fraud)))
         return 0
@@ -73,9 +77,9 @@ def main(argv=None):
         provider = provider_at(a.provider)
     if a.replay:
         prompt, reply = a.replay
-        provider = Replay([recorded(prompt.read_text().strip(), reply.read_text().strip())])
+        provider = Replay([recorded(read(prompt).strip(), read(reply).strip())])
     trace = a.out.with_name(a.out.name + ".jsonl")
-    with trace.open("x") as log:
+    with trace.open("x", encoding="utf-8") as log:
         private(trace)
 
         def audit(item):
@@ -99,7 +103,15 @@ def main(argv=None):
     return 0
 
 
+def use_utf8():
+    """Read and write UTF-8, whatever character set the computer itself uses."""
+    sys.stdin.reconfigure(encoding="utf-8-sig")  # also reads files with a byte-order mark
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(encoding="utf-8")
+
+
 def entry():
+    use_utf8()
     try:
         return main()
     except (OSError, ValueError, KeyError) as exc:

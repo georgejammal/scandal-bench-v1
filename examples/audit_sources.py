@@ -12,7 +12,7 @@ from scandalgen.model import encode, guard
 
 
 def audit(root, archive_dir, g):
-    private = json.loads((root / "private.json").read_text())
+    private = json.loads((root / "private.json").read_text(encoding="utf-8"))
     proof = verify_directory(g, root)
     source = private["profile"]["filing"]
     fact = private["selected"]["fact"]

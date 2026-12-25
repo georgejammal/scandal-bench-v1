@@ -14,7 +14,7 @@ def run(root):
     root.mkdir(parents=True, exist_ok=False)
     graph = create(root / "demo.sqlite")
     for ref in sorted(Path("docs/review").glob("*/private.json")):
-        expected = json.loads(ref.read_text())
+        expected = json.loads(ref.read_text(encoding="utf-8"))
 
         def provider(prompt, expected=expected):
             task = json.loads(prompt)

@@ -3,6 +3,8 @@ import io
 import json
 import os
 import sqlite3
+import subprocess
+import sys
 import tempfile
 import unittest
 from contextlib import redirect_stdout
@@ -408,6 +410,43 @@ class ConsistencyTests(Base):
             self.assertEqual(main(prefix + ["verify", dest]), 0)
             self.assertEqual(access(dest), 0o700)
             self.assertEqual(access(dest + ".jsonl"), 0o600)
+
+    def test_names_with_accents_survive(self):
+        """Files hold UTF-8, whatever character set the computer itself uses."""
+        data = json.loads((R / "data/demo.json").read_text(encoding="utf-8"))
+        for firm in data["company"]:
+            firm["name"] = firm["name"].replace("PCS", "CAF\u00c9 \u0141")
+        with tempfile.TemporaryDirectory() as d, redirect_stdout(io.StringIO()):
+            fixture = Path(d) / "accents.json"
+            fixture.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+            g = create(Path(d) / "accents.sqlite", fixture)
+            self.assertIn("CAF\u00c9 \u0141", g.resolve(GROUP)["name"])
+            prefix, dest = ["--db", str(g.path)], str(Path(d) / "out")
+            self.assertEqual(main(prefix + ["generate", GROUP, "controller_exposure", dest]), 0)
+            self.assertEqual(main(prefix + ["verify", dest]), 0)
+            saved = [str(Path(d) / name) for name in ("prompt", "reply")]
+            prompt = encode(context(g, GROUP, "controller_exposure"))
+            for file, text in zip(saved, (prompt, offline(prompt))):
+                Path(file).write_text(text, encoding="utf-8")
+            command = ["generate", GROUP, "controller_exposure", dest + "-again", "--replay"]
+            self.assertEqual(main(prefix + command + saved), 0)
+            view = next(Path(dest).glob("*/view.json"))
+            name, key = "CAF\u00c9 \u0141 BUSINESS SYSTEMS LIMITED", "C:" + GROUP
+            queries = [encode({"op": "resolve", "id": name}), encode({"op": "node", "id": key})]
+            for program in (
+                ["scandalgen", *prefix, "explore", str(view)],
+                ["scandalgen.explorer", str(g.path), str(view)],
+            ):
+                done = subprocess.run(
+                    [sys.executable, "-m", *program],
+                    input="\n".join(queries).encode(),
+                    cwd=R,
+                    capture_output=True,
+                    timeout=60,
+                )
+                rows = done.stdout.decode("utf-8").splitlines()
+                _, found, node = map(json.loads, rows)
+                self.assertEqual((found["result"], node["result"]["name"]), (key, name))
 
     def test_exported_folder_is_private_on_any_python(self):
         """On Windows, Python ignored the mode of a new folder until 3.11.10."""

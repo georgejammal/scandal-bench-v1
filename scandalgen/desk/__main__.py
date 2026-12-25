@@ -4,7 +4,7 @@ import argparse
 import sys
 
 from ..api import VARIANTS
-from ..cli import provider_at
+from ..cli import provider_at, use_utf8
 from ..dummy import STRATEGIES, Dummy
 from ..graph import Graph
 from ..model import encode
@@ -61,9 +61,7 @@ def main(argv=None):
 
 
 def entry():
-    sys.stdin.reconfigure(encoding="utf-8-sig")  # also reads files with a byte-order mark
-    for stream in (sys.stdout, sys.stderr):
-        stream.reconfigure(encoding="utf-8")
+    use_utf8()
     try:
         return main()
     except (OSError, ValueError, KeyError) as exc:

@@ -40,7 +40,9 @@ if __name__ == "__main__":
     import sys
     from pathlib import Path
 
+    from .cli import use_utf8
     from .graph import Graph
 
+    use_utf8()
     db, view = sys.argv[1:]
-    serve(Graph(db, json.loads(Path(view).read_text())), sys.stdin, sys.stdout)
+    serve(Graph(db, json.loads(Path(view).read_text(encoding="utf-8"))), sys.stdin, sys.stdout)
