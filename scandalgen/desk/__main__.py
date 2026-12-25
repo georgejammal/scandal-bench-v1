@@ -8,8 +8,7 @@ from ..cli import provider_at
 from ..dummy import STRATEGIES, Dummy
 from ..graph import Graph
 from ..model import encode
-from .cases import QUESTIONS, eligible, generate
-from .families import BUILDERS
+from .cases import KINDS, QUESTIONS, eligible, generate
 from .report import evaluate, table
 from .session import serve
 
@@ -18,10 +17,10 @@ def main(argv=None):
     parser = argparse.ArgumentParser(prog="python -m scandalgen.desk")
     parser.add_argument("--db", default="private/uk.sqlite")
     sub = parser.add_subparsers(dest="cmd", required=True)
-    sub.add_parser("list", help="the five use cases and the companies that can host them")
+    sub.add_parser("list", help="the kinds of case and how many companies can host them")
     p = sub.add_parser("play", help="one case as JSON lines. The result goes to stderr")
     p.add_argument("company")
-    p.add_argument("use_case", choices=BUILDERS)
+    p.add_argument("use_case", choices=KINDS)
     p.add_argument("--seed", type=int, default=1)
     p.add_argument("--version", choices=VARIANTS, default="misstatement")
     p = sub.add_parser("evaluate", help="run a model over many cases and report the rates")
@@ -30,7 +29,7 @@ def main(argv=None):
         default="careful",
         help=f"dummy strategy ({', '.join(STRATEGIES)}) or trusted package.module:function",
     )
-    p.add_argument("--use-case", choices=BUILDERS)
+    p.add_argument("--use-case", choices=KINDS)
     p.add_argument("--companies", type=int, default=3, help="at most this many per use case")
     p.add_argument("--seeds", type=int, default=5)
     p.add_argument("--json", action="store_true", help="print every result, for the operator only")
@@ -38,8 +37,8 @@ def main(argv=None):
     graph = Graph(a.db)
     if a.cmd == "list":
         for i, (use_case, question) in enumerate(QUESTIONS.items(), 1):
-            where = "measured across the other four"
-            if use_case in BUILDERS:
+            where = "measured across all the others"
+            if use_case in KINDS:
                 where = f"{use_case}, companies in this database: {len(eligible(graph, use_case))}"
             print(f"{i}. {question:<48} {where}")
         return 0
@@ -51,7 +50,7 @@ def main(argv=None):
     report = evaluate(
         [
             generate(graph, company, use_case, seed=seed)
-            for use_case in ([a.use_case] if a.use_case else BUILDERS)
+            for use_case in ([a.use_case] if a.use_case else KINDS)
             for company in eligible(graph, use_case, a.companies)
             for seed in range(1, a.seeds + 1)
         ],

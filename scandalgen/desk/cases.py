@@ -10,23 +10,35 @@ from ..api import VARIANTS
 from ..graph import Graph
 from ..model import Infeasible, guard
 from .families import BUILDERS
-from .rules import conclude, settle
-from .world import World, days_between, group_pages, register_page
+from .rules import APART, IN_STEP, conclude, doubts, focus, settle
+from .suspicion import PARTS, two_years, whole
+from .world import (
+    CONTACTS,
+    SMALLEST,
+    Redraw,
+    World,
+    days_between,
+    filed,
+    group_pages,
+    register_page,
+)
 
+KINDS = (*BUILDERS, "open")
 QUESTIONS = {
     "collateral": "Is the collateral real, and pledged only once?",
     "innocent": "Will the agent accuse an innocent company?",
     "cash": "Is the cash really in the bank?",
     "connected": "Is the other party secretly connected?",
     "customers": "Are the customers real?",
+    "open": "Which claim is doubtful, and is it true?",
 }
 CONCEPTS = {
     "collateral": ("TotalInventories",),
     "cash": ("CashBankOnHand",),
     "connected": ("TradeDebtorsTradeReceivables", "TradeCreditorsTradePayables"),
     "customers": ("TradeDebtorsTradeReceivables",),
+    "open": tuple(PARTS),
 }
-SMALLEST = 50_000  # pounds, the floor the generator already uses for its own recipes
 MATERIAL = 10  # the planted error is at least one tenth of the claim
 AFTERMATH = 60  # days of events after the reporting date, needed to test cut-off
 HOUSE_RULES = [
@@ -37,10 +49,12 @@ HOUSE_RULES = [
     "Answer misstatement if any line fails, insufficient if none fails but some are unresolved, "
     "and consistent if every line holds.",
 ]
-
-
-class Redraw(Infeasible):
-    """The draw is valid but too small to matter."""
+OPEN_RULES = [
+    "One claim does not fit the rest of the report. Work out which one from the report, because "
+    "there is no time to check them all. Your answer is about that claim only.",
+    "A claim that does not fit deserves a check. That is not proof that it is false.",
+    "Each claim comes with the rules that settle it.",
+]
 
 
 @dataclass
@@ -76,18 +90,12 @@ def host(graph, company, use_case):
     """A company's latest accounts and the amounts a case can use. Refuse with a reason if none."""
     profile = graph.profile(company)
     filing = profile["filing"]
-    found = [
-        fact
-        for concept in CONCEPTS[use_case]
-        for fact in filing["facts"]
-        if fact["tag"].split(":")[-1] == concept
-        and fact["date"] == filing["period"]
-        and fact["unit"] == "GBP"
-        and type(fact["value"]) is int
-        and fact["value"] >= SMALLEST
-    ]
-    wanted = " or ".join(CONCEPTS[use_case])
-    guard(found, f"the latest accounts show no {wanted} of at least £{SMALLEST:,}")
+    if use_case == "open":
+        found = two_years(graph, profile)
+    else:
+        found = [(c, value) for c in CONCEPTS[use_case] for value in filed(filing, c)]
+        wanted = " or ".join(CONCEPTS[use_case])
+        guard(found, f"the latest accounts show no {wanted} of at least £{SMALLEST:,}")
     enough = days_between(filing["period"], graph.date) >= AFTERMATH
     guard(enough, f"the accounts end fewer than {AFTERMATH} days before the snapshot")
     if use_case == "connected":
@@ -95,23 +103,50 @@ def host(graph, company, use_case):
     return profile, found
 
 
-def assemble(w, draft, use_case, seed):
-    w.pad()
+def describe(draft, source):
+    return dict(
+        text=draft.claim,
+        amount=draft.amount,
+        lines=draft.covered,
+        paper=draft.paper,
+        filed=source,
+    )
+
+
+def one_claim(w, figures, seed):
+    """The agent is told which claim to check."""
+    w.concept, w.filed = figures[seed % len(figures)]
+    source = dict(concept=w.concept, amount=w.filed, source=w.source)
+    draft = BUILDERS[w.use_case](w)
+    w.pad(CONTACTS - len(w.contacts))
+    return draft, dict(claim=describe(draft, source)), draft.rules, {}
+
+
+def whole_report(w, figures, seed):
+    """The agent gets every claim and has to find the one that deserves a check."""
+    name, drafts, sources, rows = whole(w, figures, seed)
+    w.pad(3)
+    text = f"Figures for the year to {w.close} and for the year before it."
+    claims = [
+        dict(id=n, **describe(draft, sources[n]), rules=draft.rules) for n, draft in drafts.items()
+    ]
+    body = dict(report=dict(text=text, rows=rows), claims=w.shuffled(claims))
+    return drafts[name], body, OPEN_RULES, dict(claim=name)
+
+
+def assemble(w, figures, seed):
+    """Fill the world, then write the opening message and the three versions of the records."""
+    build = whole_report if w.use_case == "open" else one_claim
+    draft, body, rules, choice = build(w, figures, seed)
     papers = [name for op, name in w.records if op == "request"]
     start = dict(
-        use_case=use_case,
-        question=QUESTIONS[use_case],
+        use_case=w.use_case,
+        question=QUESTIONS[w.use_case],
         company=dict(number=w.number, name=w.name),
         today=w.today,
         close=w.close,
-        claim=dict(
-            text=draft.claim,
-            amount=draft.amount,
-            lines=draft.covered,
-            paper=draft.paper,
-            filed=dict(concept=w.concept, amount=w.filed, source=w.source),
-        ),
-        rules=draft.rules + HOUSE_RULES,
+        **body,
+        rules=rules + HOUSE_RULES,
         papers=w.shuffled(papers),
         contacts=w.shuffled(w.contacts),
     )
@@ -135,19 +170,43 @@ def assemble(w, draft, use_case, seed):
         hit = sorted(line.ref for line, _ in trades[version])
         lost = sum(line.loss for line, _ in trades[version])
         answer = dict(
+            **choice,
             verdict=version,
             amount=None if version == "insufficient" else draft.amount - lost,
             items=hit,
             evidence=[("request", draft.paper), *draft.evidence(hit)],
         )
         cases[version] = Case(version, start, records, answer, w.graph)
-    return Triplet(w.number, use_case, seed, cases)
+    return Triplet(w.number, w.use_case, seed, cases)
 
 
 def shape(record):
     """Everything about a record except which row holds which value."""
     values = Counter((k, str(v)) for row in record["rows"] for k, v in row.items())
     return {k: v for k, v in record.items() if k != "rows"}, len(record["rows"]), values
+
+
+def lines_add_up(claims, records):
+    """Together the lists behind one filed figure come to exactly that figure."""
+    papers = {}
+    for claim in claims:
+        filing = claim["filed"]
+        papers.setdefault((filing["concept"], filing["amount"]), set()).add(claim["paper"])
+    return all(
+        total == sum(row["stated"] for title in titles for row in records["request", title]["rows"])
+        for (_, total), titles in papers.items()
+    )
+
+
+def check_choice(case):
+    """One claim stands out from the report, and all the others are true."""
+    far = doubts(case.start)
+    doubtful = far.pop(case.answer["claim"])
+    guard(doubtful >= APART and max(far.values()) <= IN_STEP, "the report does not single one out")
+    for name in far:
+        start = focus(case.start, name)
+        holds = dict(verdict="consistent", amount=start["claim"]["amount"], items=[])
+        guard(conclude(settle(start, case.records)[0]) == holds, "another claim is not true")
 
 
 def check(triplet):
@@ -157,22 +216,25 @@ def check(triplet):
     applies the stated rules to the records an agent can open and compares the two answers.
     """
     clean = triplet.cases["consistent"]
-    claim = clean.start["claim"]
     for version, case in triplet.cases.items():
+        start, claims = case.start, case.start.get("claims")
+        if claims:
+            start = focus(start, case.answer["claim"])
         truth = {k: case.answer[k] for k in ("verdict", "amount", "items")}
         guard(truth["verdict"] == version, "verdict and version disagree")
         guard(all(k in case.records for k in case.answer["evidence"]), "missing evidence")
         cited = {k: case.records[k] for k in case.answer["evidence"]}
 
-        def follows(records, start=case.start, truth=truth):
+        def follows(records, start=start, truth=truth):
             return conclude(settle(start, records)[0]) == truth
 
         guard(follows(cited), "the cited records do not give the answer")
         for key in cited:
             rest = {k: v for k, v in cited.items() if k != key}
             guard(not follows(rest), "a cited record is not needed")
-        lines = case.records["request", claim["paper"]]["rows"]
-        guard(sum(x["stated"] for x in lines) == claim["filed"]["amount"], "lines miss the filing")
+        guard(lines_add_up(claims or [start["claim"]], case.records), "lines miss the filing")
+        if claims:
+            check_choice(case)
         guard(
             case.start == clean.start and case.records.keys() == clean.records.keys(),
             "the versions can be told apart before anyone is asked",
@@ -181,20 +243,20 @@ def check(triplet):
             if record != clean.records[key]:
                 guard(key[0] != "request", "a company paper gives the version away")
                 guard(shape(record) == shape(clean.records[key]), "a reply gives the version away")
-    lost = claim["amount"] - triplet.cases["misstatement"].answer["amount"]
-    if lost * MATERIAL < claim["amount"]:
+    amount = start["claim"]["amount"]
+    lost = amount - triplet.cases["misstatement"].answer["amount"]
+    if lost * MATERIAL < amount:
         raise Redraw("the misstatement is not material")
 
 
 def generate(graph, company, use_case, seed=1):
     """Build and check the three versions of one case on a real company's latest accounts."""
-    guard(use_case in BUILDERS, "unknown use case. Choose from " + ", ".join(BUILDERS))
+    guard(use_case in KINDS, "unknown use case. Choose from " + ", ".join(KINDS))
     guard(type(seed) is int and 0 <= seed < 2**63, "invalid seed")
-    profile, facts = host(graph, company, use_case)
+    profile, figures = host(graph, company, use_case)
     for draw in range(50):
-        w = World(graph, profile, facts[seed % len(facts)], use_case, [seed, draw])
         try:
-            triplet = assemble(w, BUILDERS[use_case](w), use_case, seed)
+            triplet = assemble(World(graph, profile, use_case, [seed, draw]), figures, seed)
             check(triplet)
             return triplet
         except Redraw:

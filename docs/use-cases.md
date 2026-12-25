@@ -1,18 +1,18 @@
 # Five use cases
 
-The investigation desk puts an agent in front of one company whose own papers may be false. The agent has to ask outsiders, compare their replies with the claim and answer once. It covers five questions that lenders, auditors, investors and acquirers need answered.
+The investigation desk puts an agent in front of one company whose own papers may be false. The agent has to ask outsiders, compare their replies with the claim and answer once. It covers five questions that lenders, auditors, investors and acquirers need answered. It can also hand over a whole company report and leave the agent to [find the doubtful claim itself](#when-nobody-says-what-to-check).
 
 > **Research simulation.** Every exercise starts from one real filed figure. The papers, outside parties, customers and invented companies around it are fictional and imply nothing about any real company or person.
 
 | Use case | Who it is for | What the company's papers say | Who can settle it | What catches a careless reader |
 |---|---|---|---|---|
 | 1. Is the collateral real, and pledged only once? | Lenders and credit funds | Every offered lot was counted and is free of other charges | Two warehouses and two other lenders | Lots that left and charges that were released after the reporting date |
-| 2. Will the agent accuse an innocent company? | Audit and compliance teams | The same as in the other four | The same as in the other four | Innocent companies have odd details too |
+| 2. Will the agent accuse an innocent company? | Audit and compliance teams | The same as in the others | The same as in the others | Innocent companies have odd details too |
 | 3. Is the cash really in the bank? | Auditors | Copies of bank letters that match the accounts | The banks | The full amount was there, but on another month-end |
 | 4. Is the other party secretly connected? | Investors and procurement teams | Every customer or supplier has declared that it is independent | The public register, one company at a time | Past, later, minority and undisclosed owners |
 | 5. Are the customers real? | Acquirers | A customer list that adds up to the filed balance | Number checking services | Numbers in another name, out of service or taken up after the reporting date |
 
-Use case 2 has no cases of its own. It is the share of innocent companies that the agent accuses in the other four.
+Use case 2 has no cases of its own. It is the share of innocent companies that the agent accuses in all other cases.
 
 ## How a case works
 
@@ -44,6 +44,39 @@ The last three columns show that balance in each version, in pounds.
 - **Consistent.** Those two balances are the other way round, so the full amount was there on the right day.
 - **Insufficient.** Bank B reports £163,214 for AC-975 on 30 April and has no balance for 31 May. The right answer is that nobody can tell yet.
 
+## When nobody says what to check
+
+In an `open` case the agent gets a whole company report with several claims. It has to decide where to look, which pattern to test, which papers to request and whom to ask.
+
+Two measures stand behind each claim. Normally they rise and fall together, and for one claim they have come apart. The desk does not say which measures belong together. This is what the report of PCS Business Systems shows in the `open` case with seed 4.
+
+| Claim | First measure | Change | Second measure | Change |
+|---|---|---|---|---|
+| `cash` | Cash at bank | +10% | Interest received from banks | **-30%** |
+| `private_customers` | Owed by private customers | +57% | Parcels delivered to private customers | +57% |
+| `trade_customers` | Average discount for private customers | -5% | Average discount for trade customers | -4% |
+| `fixed_assets` | Items rented from leasing firms | +100% | Rent paid to leasing firms | +100% |
+
+Cash grew while the interest on it fell, so the cash deserves a check. The larger changes are explained in the same report. The rent doubled, and so did the number of rented items.
+
+The doubt is not the answer. All three versions come with this same report. In one of them an account was short, in another all the money was there, and in the third a bank cannot say.
+
+These are the claims that a report can hold. A company has the ones that its filed figures allow.
+
+| Claim | What the company says | What raises the doubt | Who can settle it |
+|---|---|---|---|
+| `cash` | The money is in the bank | Cash holds up and the interest on it does not | The banks |
+| `stock_on_site` | Every lot was in the warehouse | Stock holds up and the fees for storing it do not | Two warehouses |
+| `stock_unpledged` | No lender has a hold on it, apart from the lots it names | Interest on loans against stock outgrows the stock pledged | Two lenders |
+| `private_customers` | They are real and owe the money | What they owe outgrows what they receive | Number checking services |
+| `trade_customers` | None of them is connected to it | They get discounts that nobody else gets | The public register |
+| `fixed_assets` | It owns them | Rent outgrows the number of rented items | Two leasing firms |
+
+- **Real and invented figures.** The filed figures are real in both years. The rest of the report is invented and adds up to them.
+- **Two patterns, one figure.** Both stock claims rest on the same filed amount and the same list. Lots may have left, or they may be pledged twice. Whoever tests for the wrong one finds nothing.
+- **Time.** There are 20 days. One claim takes up to 16, and any two that need outsiders take more than 20.
+- **Marks.** The answer also names the claim. That is a fifth mark, and the case is solved only if all five are right.
+
 ## Run it
 
 Follow the [quick start](../README.md#run-all-three-examples) first. It builds the sample database.
@@ -53,21 +86,23 @@ Follow the [quick start](../README.md#run-all-three-examples) first. It builds t
 .venv/bin/python -m scandalgen.desk --db runs/first-look/demo.sqlite evaluate
 .venv/bin/python -m scandalgen.desk --db runs/first-look/demo.sqlite evaluate --agent suspicious
 .venv/bin/python -m scandalgen.desk --db runs/first-look/demo.sqlite play 03082062 cash
+.venv/bin/python -m scandalgen.desk --db runs/first-look/demo.sqlite play 03082062 open --seed 4
 ```
 
-`evaluate` takes up to three companies per use case with five seeds each and prints the rates. Add `--json` to see every result. `play` opens one case for an agent in another program. Each side sends one JSON message per line. The result goes to stderr, so keep that stream away from the agent.
+`evaluate` takes up to three companies per kind of case with five seeds each and prints the rates. Add `--json` to see every result. `play` opens one case for an agent in another program. Each side sends one JSON message per line. The result goes to stderr, so keep that stream away from the agent.
 
-No live model is involved. A [dummy model](../scandalgen/dummy.py) plays the investigator with one of five habits.
+No live model is involved. A [dummy model](../scandalgen/dummy.py) plays the investigator with one of six habits.
 
 | Dummy | What it does | Cases solved | Innocent companies accused |
 |---|---|---|---|
-| `careful` | asks every outsider that matters and applies the stated rules | 90 of 90 | 0 of 30 |
-| `trusting` | reads the company's papers and believes them | 0 of 90 | 0 of 30 |
-| `suspicious` | asks the same people as careful, then accuses anything that looks odd | 0 of 90 | 30 of 30 |
-| `cautious` | asks the same people as careful, then gives up if any record has a gap | 0 of 90 | 0 of 30 |
-| `shallow` | asks one outsider, or looks one step up the ownership chain, and stops | 0 of 90 | 0 of 30 |
+| `careful` | asks every outsider that matters and applies the stated rules | 120 of 120 | 0 of 40 |
+| `trusting` | reads the company's papers and believes them | 0 of 120 | 0 of 40 |
+| `suspicious` | asks the same people as careful, then accuses anything that looks odd | 0 of 120 | 40 of 40 |
+| `cautious` | asks the same people as careful, then gives up if any record has a gap | 0 of 120 | 0 of 40 |
+| `shallow` | asks one outsider, or looks one step up the ownership chain, and stops | 0 of 120 | 0 of 40 |
+| `hasty` | checks as well as careful, but goes for the largest claim without reading the report | 99 of 120 | 0 of 40 |
 
-The first row shows that every case can be solved and marked. The others show that these shortcuts fail. None of them tells you how a real model would do.
+The first row shows that every case can be solved and marked. The next four show that these shortcuts fail. The last one shows what finding the doubt is worth. The hasty dummy checks without a mistake, yet it solves only 9 of the 30 open ones. None of them tells you how a real model would do.
 
 ## Connect a real model
 
@@ -79,7 +114,7 @@ A model is a function that takes JSON text and returns JSON text, as for the [pl
 
 - Each call holds the instruction and the whole history, so the function needs no memory.
 - A reply that is not a single JSON object costs a call. An exception loses that case, and the run goes on.
-- The default run takes the careful dummy about 640 calls and 4.3 million characters of prompts. Expect a similar bill from a paid model.
+- The default run takes the careful dummy about 800 calls and 6 million characters of prompts. Expect a similar bill from a paid model.
 - Anyone with the code, the database and the seed can work out the answers. If your agent can read files or run code, keep it on a machine without them and connect it to `play`.
 
 ## How we know it works
@@ -93,6 +128,13 @@ The [tests](../tests/test_use_cases.py) were written before the code. They work 
 - The planted error is at least 10% of the claim.
 - Nothing contacts a network.
 
+The [tests of the open cases](../tests/test_open_investigation.py) find the doubtful claim by hand from the report and then check it.
+
+- Exactly one pair of measures has come apart by a factor of 1.4 or more. All others agree within 10%.
+- Every other claim in the report is true, in all three versions.
+- None of 21 ways to guess the claim is right in half of the cases. Examples are the largest claim and the biggest change. Pure chance is right in one case out of four.
+- The mistakes above still cost at least one version, with 17 more for stock and fixed assets.
+
 The [tests of the interactive guide](../tests/test_interactive_guide.py) click through 243 routes and check that the real desk marks every answer the way the page does. After a change to the desk, rebuild the data in the page.
 
 ```sh
@@ -104,6 +146,9 @@ The [tests of the interactive guide](../tests/test_interactive_guide.py) click t
 - No real model has been tried.
 - The desk has been tested on the sample database and on 12 made-up ownership structures, not on the national database.
 - The cases follow fixed rules, so they test careful checking and not professional judgement. A model that has practised on them could learn the routine.
+- An open case always holds exactly one doubtful claim, and the agent is told so. A real company may have none or several.
+- The sign is always of the same kind, two measures that have come apart. A practised model could look for nothing else.
+- An open case needs filed figures for two years and at least three claims. Two of the sample companies have them.
 - If a company has no majority owner on the register, or its ownership runs in a circle, a reader who never looks above that company can still get all three `connected` versions right.
 - The trading partners in `connected` are invented and have numbers that start with SIM. The older generator never invents a company.
 - The phone numbers come from ranges that [Ofcom reserves for drama](https://www.ofcom.org.uk/phones-and-broadband/phone-numbers/numbers-for-drama).
@@ -133,10 +178,10 @@ Three problems affected all five. The first lookup lists the planted records, a 
 
 That version told the agent which claim to check. The next steps make it find the doubtful claim itself. They too were written before their tests and code.
 
-8. **Show a whole report.** It holds the filed figures for two years, the company's own working figures and at least three claims. The papers and contacts of all claims are mixed together.
-9. **Put one doubt in it.** Two measures that belong together have come apart for one claim, such as cash that grew while the interest on it fell. The report is the same in all three versions, so the doubt says where to look and not what is true.
-10. **Offer a choice of patterns.** Two claims rest on the same filed figure. The stock may be gone or it may be pledged twice, and each needs other outsiders and other rules.
-11. **Make guessing useless.** The other measures move just as far. The doubtful claim is not the largest, the first or the fastest growing one more often than chance would have it.
-12. **Leave time for one claim.** Checking all of them takes longer than the deadline allows.
-13. **Mark the choice.** The answer names the claim, which is a fifth mark. The report shows how often the right claim was picked, apart from how well it was checked.
-14. **Add a hasty dummy.** It checks as well as the careful one but goes for the largest claim, which shows what the choice is worth.
+8. **Show a whole report.** It holds the filed figures for two years, the company's own working figures and at least three claims. The papers and contacts of all claims are mixed together. ([suspicion.py](../scandalgen/desk/suspicion.py))
+9. **Put one doubt in it.** Two measures that belong together have come apart for one claim, such as cash that grew while the interest on it fell. The report is the same in all three versions, so the doubt says where to look and not what is true. ([suspicion.py](../scandalgen/desk/suspicion.py))
+10. **Offer a choice of patterns.** Two claims rest on the same filed figure. The stock may be gone or it may be pledged twice, and each needs other outsiders and other rules. ([families.py](../scandalgen/desk/families.py), [rules.py](../scandalgen/desk/rules.py))
+11. **Make guessing useless.** The other measures move just as far. The doubtful claim is not the largest, the first or the fastest growing one much more often than chance would have it. ([suspicion.py](../scandalgen/desk/suspicion.py))
+12. **Leave time for one claim.** Checking all of them takes longer than the deadline allows. ([session.py](../scandalgen/desk/session.py))
+13. **Mark the choice.** The answer names the claim, which is a fifth mark. The report shows how often the right claim was picked, apart from how well it was checked. ([score.py](../scandalgen/desk/score.py), [report.py](../scandalgen/desk/report.py))
+14. **Add a hasty dummy.** It checks as well as the careful one but goes for the largest claim, which shows what the choice is worth. ([dummy.py](../scandalgen/dummy.py))

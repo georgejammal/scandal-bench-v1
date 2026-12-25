@@ -8,6 +8,29 @@ that record yet. The two are kept apart because only the first is a finding.
 MAJORITY = ("50-75%", "75-100%")
 UNREAD = "unread"
 
+# The two measures behind each claim of a whole report. Normally they rise and fall together.
+PAIRS = {
+    "cash": ("Cash at bank", "Interest received from banks"),
+    "stock_on_site": ("Stock", "Fees paid to warehouses"),
+    "stock_unpledged": ("Stock pledged to lenders", "Interest paid on loans against stock"),
+    "private_customers": ("Owed by private customers", "Parcels delivered to private customers"),
+    "trade_customers": (
+        "Average discount for private customers",
+        "Average discount for trade customers",
+    ),
+    "fixed_assets": ("Items rented from leasing firms", "Rent paid to leasing firms"),
+}
+IN_STEP, APART = 1.1, 1.4  # up to where two measures agree, and from where on they raise a doubt
+
+# Lines that the company lists but keeps out of its claim.
+ASIDE = {
+    "customers": ("enquiry",),
+    "private_customers": ("enquiry",),
+    "stock_on_site": ("sold",),
+    "stock_unpledged": ("sold", "pledged"),
+    "fixed_assets": ("rented",),
+}
+
 
 class Shelf:
     """Opened records, with a note of which ones mattered and which are still missing."""
@@ -75,6 +98,23 @@ def collateral(start, line, shelf):
     return worth(line["stated"], tests)
 
 
+def stock_on_site(start, line, shelf):
+    """A lot counts if its warehouse still had it at the close."""
+    rows = shelf.rows("confirm", line["stored_at"])
+    return worth(line["stated"], [on_site(rows, line["ref"], start["close"])])
+
+
+def free_of(role):
+    """A line counts if no outsider in this role had a hold on it at the close."""
+
+    def rule(start, line, shelf):
+        holders = [contact["name"] for contact in start["contacts"] if contact["role"] == role]
+        lists = [shelf.rows("confirm", name) for name in holders]
+        return worth(line["stated"], [free(rows, line["ref"], start["close"]) for rows in lists])
+
+    return rule
+
+
 def customers(start, line, shelf):
     """A customer counts if the listed number was in that customer's name at the close."""
     role = line["type"] + " number checks"
@@ -115,20 +155,53 @@ def connected(start, line, shelf):
     return worth(line["stated"], {not shared} | ((above | group) & {None, UNREAD}))
 
 
-RULES = {"collateral": collateral, "cash": cash, "connected": connected, "customers": customers}
+RULES = {
+    "collateral": collateral,
+    "cash": cash,
+    "connected": connected,
+    "customers": customers,
+    "stock_on_site": stock_on_site,
+    "stock_unpledged": free_of("lender"),
+    "private_customers": customers,
+    "trade_customers": connected,
+    "fixed_assets": free_of("leasing firm"),
+}
 
 
-def claimed(line):
-    """Stock that was not offered and people who only enquired are outside the claim."""
-    return line.get("offered", True) and line.get("status") != "enquiry"
+def focus(start, name):
+    """Turn one claim of a whole report into the opening of a case about that claim alone."""
+    claim = next(claim for claim in start["claims"] if claim["id"] == name)
+    return {**start, "use_case": name, "claim": claim}
+
+
+def doubts(start):
+    """How far the two measures behind each claim have come apart in a year. 1 is not at all."""
+    rows = {row["item"]: row for row in start["report"]["rows"]}
+
+    def growth(item):
+        return rows[item]["this_year"] / rows[item]["last_year"]
+
+    ratios = {}
+    for claim in start["claims"]:
+        first, second = PAIRS[claim["id"]]
+        ratio = growth(first) / growth(second)
+        ratios[claim["id"]] = max(ratio, 1 / ratio)
+    return ratios
+
+
+def claimed(line, use_case):
+    """Whether the company counts this line. It lists others too, such as stock already sold."""
+    return line.get("offered", True) and line.get("status") not in ASIDE.get(use_case, ())
 
 
 def settle(start, records):
     """Give each claimed line as (stated, supported) and the shelf of records it took."""
     shelf = Shelf(records)
-    lines = shelf.rows("request", start["claim"]["paper"]) or []
-    rule = RULES[start["use_case"]]
-    return {x["ref"]: (x["stated"], rule(start, x, shelf)) for x in lines if claimed(x)}, shelf
+    use_case = start["use_case"]
+    rows = shelf.rows("request", start["claim"]["paper"]) or []
+    lines = [line for line in rows if claimed(line, use_case)]
+    rule = RULES[use_case]
+    return {line["ref"]: (line["stated"], rule(start, line, shelf)) for line in lines}, shelf
 
 
 def conclude(lines):

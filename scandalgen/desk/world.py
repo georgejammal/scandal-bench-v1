@@ -6,10 +6,11 @@ from datetime import date, timedelta
 from random import Random
 from typing import NamedTuple
 
-from ..model import digest, guard
+from ..model import Infeasible, digest, guard
 from .rules import MAJORITY, in_force
 
 CONTACTS = 7
+SMALLEST = 50_000  # pounds, the floor the generator already uses for its own recipes
 OFFICE_PAPERS = {
     "Board minute": "The board noted the draft accounts and thanked the staff.",
     "Insurance summary": "Buildings and employer's liability cover were renewed.",
@@ -27,6 +28,10 @@ SERVICE_PROVIDERS = (
     "Web host",
 )
 NO_HELP = ("No reply was received.", "We hold no records that bear on this.")
+
+
+class Redraw(Infeasible):
+    """The draw is valid but does not make a good case. Another one may."""
 
 
 class Line(NamedTuple):
@@ -116,15 +121,29 @@ def days_between(first, last):
     return (date.fromisoformat(last) - date.fromisoformat(first)).days
 
 
+def filed(filing, concept, ago=(0, 0)):
+    """Whole-pound amounts for one concept, dated so many days before the end of the accounts."""
+    return [
+        fact["value"]
+        for fact in filing["facts"]
+        if fact["tag"].split(":")[-1] == concept
+        and ago[0] <= days_between(fact["date"], filing["period"]) <= ago[1]
+        and fact["unit"] == "GBP"
+        and type(fact["value"]) is int
+        and fact["value"] >= SMALLEST
+    ]
+
+
 class World:
     """One draw of one case. Builders add papers, replies and register pages to it."""
 
-    def __init__(self, graph, profile, fact, use_case, seed):
+    def __init__(self, graph, profile, use_case, seed):
         firm, filing = profile["company"], profile["filing"]
         self.graph = graph
+        self.use_case = use_case
         self.number, self.name = firm["number"], firm["name"]
         self.close, self.today = filing["period"], graph.date
-        self.filed, self.concept = fact["value"], fact["tag"].split(":")[-1]
+        self.filed = self.concept = None  # the figure that the next builder works on
         self.source = filing["id"]
         self.rng = Random(digest([graph.id, self.number, use_case, seed]))
         self.window = days_between(self.close, self.today)
@@ -196,9 +215,9 @@ class World:
         self.records[key] = record(name, "outside reply", "Reply from " + name, text, rows)
         return key
 
-    def pad(self):
-        """Add papers and contacts that have nothing to do with the claim."""
+    def pad(self, others):
+        """Add papers and contacts that have nothing to do with any claim."""
         for title in self.rng.sample(sorted(OFFICE_PAPERS), 2):
             self.paper(title, OFFICE_PAPERS[title])
-        for name in self.rng.sample(SERVICE_PROVIDERS, CONTACTS - len(self.contacts)):
+        for name in self.rng.sample(SERVICE_PROVIDERS, others):
             self.reply(name, "service provider", self.rng.choice(NO_HELP))

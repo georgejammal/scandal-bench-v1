@@ -8,7 +8,7 @@ nothing about how a real model would do.
 import json
 import re
 
-from .desk.rules import UNREAD, Shelf, climb, conclude, settle
+from .desk.rules import UNREAD, Shelf, climb, conclude, doubts, focus, settle
 from .desk.session import FIELD
 from .model import encode, guard
 from .planner import offline
@@ -19,6 +19,7 @@ STRATEGIES = {
     "suspicious": "asks the same people as careful, then accuses anything that looks odd",
     "cautious": "asks the same people as careful, then gives up if any record has a gap",
     "shallow": "asks one outsider, or looks one step up the ownership chain, and stops",
+    "hasty": "checks as well as careful, but goes for the largest claim without reading the report",
 }
 FAILURES = (None, "once", "garbage", "decline", "timeout")
 GAPS = ("not available", "no record", "not confirmed")
@@ -86,9 +87,20 @@ class Dummy:
 
     # The investigator
 
+    def pick(self, start):
+        """The claim to check. All but the hasty one look for the claim that does not fit."""
+        if self.strategy == "hasty":
+            return max(start["claims"], key=lambda claim: claim["amount"])["id"]
+        found = doubts(start)
+        return max(found, key=found.get)
+
     def investigate(self, history):
         """Choose the next action from the messages alone. Nothing is remembered between calls."""
         start, records, refused = history[0], {}, set()
+        choice = {}
+        if "claims" in start:
+            choice["claim"] = self.pick(start)
+            start = focus(start, choice["claim"])
         for action, reply in zip(history[1::2], history[2::2]):
             if isinstance(action, dict):
                 key = action["op"], action[FIELD[action["op"]]]
@@ -108,6 +120,7 @@ class Dummy:
         cited = list(records) if self.strategy == "trusting" else shelf.used
         return dict(
             op="submit",
+            **choice,
             **self.judge(start, records, lines),
             evidence=[records[key]["id"] for key in cited],
             explanation=f"The dummy model {STRATEGIES[self.strategy]}.",

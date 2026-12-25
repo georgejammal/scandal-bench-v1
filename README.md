@@ -26,9 +26,12 @@ Expect 234 tests to pass. Nine of them click through a web page and are skipped 
 
 The investigation desk covers five use cases. Is the collateral real and pledged only once? Is the cash really in the bank? Is the other party secretly connected? Are the customers real? And does the agent accuse innocent companies? The company's own papers prove nothing, so the agent has to ask outsiders.
 
+In an `open` case nobody says what to check. The agent gets a whole company report, finds the one claim that does not fit and has time to check only that one.
+
 ```sh
 .venv/bin/python -m scandalgen.desk --db runs/first-look/demo.sqlite list
 .venv/bin/python -m scandalgen.desk --db runs/first-look/demo.sqlite evaluate
+.venv/bin/python -m scandalgen.desk --db runs/first-look/demo.sqlite evaluate --use-case open
 ```
 
 A dummy model plays the investigator, so this runs offline. [Five use cases](docs/use-cases.md) has a worked example, the limits and the way to connect a real model. Open the [interactive guide](docs/interactive-guide.html) locally to make each decision of the cash example yourself.

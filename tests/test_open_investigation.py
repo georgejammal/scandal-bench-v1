@@ -789,3 +789,16 @@ class Guide(Base):
                 cells += [item, f"{grown(start, item) - 1:+.0%}"]
             self.assertIn("| " + " | ".join(cells) + " |", text)
         self.assertIn(f"play {company} open --seed {seed}", text)
+
+    def test_the_numbers_in_the_text_are_right(self):
+        text = (R / "docs/use-cases.md").read_text(encoding="utf-8")
+        self.assertIn(f"{len(GUESSES)} ways to guess", text)
+        new = sum(
+            len(MISTAKES[name]) for name in set(MISTAKES) if name.startswith(("stock", "fix"))
+        )
+        self.assertIn(f"{new} more for stock and fixed assets", text)
+        report = evaluate(
+            [generate(self.g, c, "open", seed=s) for c in HOSTS for s in range(1, 6)],
+            Dummy("hasty"),
+        )
+        self.assertIn(f"{report['passed']} of the {report['cases']} open ones", text)

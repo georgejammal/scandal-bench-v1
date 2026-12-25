@@ -19,10 +19,19 @@ OUTCOMES = {
 }
 
 
+# In an open investigation the agent may settle on the wrong claim. All of those are true.
+ELSEWHERE = {
+    "misstatement": "false accusation",
+    "consistent": "looked elsewhere",
+    "insufficient": "looked elsewhere",
+}
+
+
 def grade(truth, answer, opened):
     """Compare a submission with the private answer. An id that was never opened counts as wrong."""
     if answer is None:
-        checks = dict.fromkeys(("verdict", "amount", "items", "evidence"), False)
+        marks = [k for k in ("claim", "verdict", "amount", "items", "evidence") if k in truth]
+        checks = dict.fromkeys(marks, False)
         return dict(passed=False, outcome="no answer", checks=checks, evidence_f1=0.0)
     needed = set(truth["evidence"])
     cited = [opened.get(code) for code in answer.evidence]
@@ -33,9 +42,14 @@ def grade(truth, answer, opened):
         items=set(answer.items) == set(truth["items"]),
         evidence=hits == len(needed) == len(cited),
     )
+    outcomes = OUTCOMES[truth["verdict"]]
+    if "claim" in truth:
+        checks = dict(claim=answer.claim == truth["claim"], **checks)
+        if not checks["claim"]:
+            outcomes = ELSEWHERE
     return dict(
         passed=all(checks.values()),
-        outcome=OUTCOMES[truth["verdict"]][answer.verdict],
+        outcome=outcomes[answer.verdict],
         checks=checks,
         evidence_f1=round(2 * hits / (len(needed) + len(cited)), 4),
     )

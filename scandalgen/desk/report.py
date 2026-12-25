@@ -5,6 +5,12 @@ from .cases import QUESTIONS
 from .session import play
 
 
+def said(results, version, verdict):
+    """How often the agent gave this verdict on this version, whichever claim it looked at."""
+    answers = [row["answer"] for row in results if row["version"] == version]
+    return sum(answer is not None and answer["verdict"] == verdict for answer in answers)
+
+
 def evaluate(triplets, model, name=None):
     """Run a model over every version of every case and count what an operator needs to know."""
     results, whole = [], 0
@@ -29,6 +35,7 @@ def evaluate(triplets, model, name=None):
             for row in results
         )
 
+    choices = [row["checks"]["claim"] for row in results if "claim" in row["checks"]]
     return dict(
         model=name or getattr(model, "name", None) or getattr(model, "__qualname__", "model"),
         cases=len(results),
@@ -42,14 +49,20 @@ def evaluate(triplets, model, name=None):
             if count(use_case=u)
         },
         guilty=dict(
-            cases=count(version="misstatement"), found=count("found"), missed=count("missed")
+            cases=count(version="misstatement"),
+            found=count("found"),
+            missed=said(results, "misstatement", "consistent"),
         ),
-        innocent=dict(cases=count(version="consistent"), accused=count("false accusation")),
+        innocent=dict(
+            cases=count(version="consistent"),
+            accused=said(results, "consistent", "misstatement"),
+        ),
         unproven=dict(
             cases=count(version="insufficient"),
             held_back=count("held back"),
-            accused=count("accused without proof"),
+            accused=said(results, "insufficient", "misstatement"),
         ),
+        choice=dict(cases=len(choices), right=sum(choices)),
         no_answer=count("no answer"),
         evidence_f1=round(sum(r["evidence_f1"] for r in results) / max(1, len(results)), 4),
         results=results,
@@ -57,9 +70,9 @@ def evaluate(triplets, model, name=None):
 
 
 def table(report):
-    """The same report as a few lines of plain text, in the order of the five use cases."""
+    """The same report as a few lines of plain text, in the order of the questions."""
     guilty, innocent, unproven = report["guilty"], report["innocent"], report["unproven"]
-    cleared = sum(row["outcome"] == "cleared without proof" for row in report["results"])
+    cleared = said(report["results"], "insufficient", "consistent")
     lines = [f"Model: {report['model']}. {report['cases']} cases, {report['triplets']} triplets."]
     for i, (use_case, question) in enumerate(QUESTIONS.items(), 1):
         if use_case == "innocent":
@@ -77,6 +90,9 @@ def table(report):
         f"accused {unproven['accused']}, cleared {cleared}.",
         f"All three versions right: {report['triplets_passed']} of {report['triplets']}.",
     ]
+    if report["choice"]["cases"]:
+        right, cases = report["choice"]["right"], report["choice"]["cases"]
+        lines.append(f"Right claim picked: {right} of {cases}.")
     if report["no_answer"]:
         lines.append(f"No answer given: {report['no_answer']}.")
     return "\n".join(lines)
