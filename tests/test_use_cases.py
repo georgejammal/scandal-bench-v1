@@ -150,14 +150,12 @@ BY_HAND = {
 }
 
 
-def investigate(case, mistake=None, **limits):
-    """Return the notebook and the full answer, ready to submit."""
-    n = Misreader(case, mistake) if mistake else Notebook(case, **limits)
-    lines = BY_HAND[n.start["use_case"]](n)
+def write_up(n, lines):
+    """Turn lines settled by hand into a full answer, ready to submit."""
     fails = [ref for ref, (stated, held) in lines.items() if held is not None and held < stated]
     unknown = [ref for ref, (_, held) in lines.items() if held is None]
     verdict = "misstatement" if fails else "insufficient" if unknown else "consistent"
-    return n, dict(
+    return dict(
         op="submit",
         verdict=verdict,
         amount=None if unknown else sum(held for _, held in lines.values()),
@@ -165,6 +163,12 @@ def investigate(case, mistake=None, **limits):
         evidence=list(n.cited),
         explanation="Worked out by hand from the records cited.",
     )
+
+
+def investigate(case, mistake=None, **limits):
+    """Return the notebook and the full answer."""
+    n = Misreader(case, mistake) if mistake else Notebook(case, **limits)
+    return n, write_up(n, BY_HAND[n.start["use_case"]](n))
 
 
 def solve(case, **changes):
@@ -379,6 +383,26 @@ class Base(unittest.TestCase):
             self.assertGreaterEqual(len(papers[0]), 3)
             self.assertEqual(papers[0], papers[1])
             self.assertEqual(papers[0], papers[2])
+
+    def assert_only_places_differ(self, triplets):
+        """The versions hold the same values, so blanks, odd dates and totals give nothing away."""
+
+        def bag(record):
+            return Counter((k, str(v)) for row in record["rows"] for k, v in row.items())
+
+        for t in triplets:
+            with self.subTest(company=t.company, use_case=t.use_case, seed=t.seed):
+                views = {v: everything(t.cases[v])[1] for v in VERSIONS}
+                clean = views["consistent"]
+                for version in ("misstatement", "insufficient"):
+                    self.assertEqual(views[version].keys(), clean.keys())
+                    moved = [k for k in clean if views[version][k] != clean[k]]
+                    self.assertTrue(moved)
+                    for key in moved:
+                        self.assertIn(key[0], ("contact", "page"))
+                        self.assertEqual(bag(views[version][key]), bag(clean[key]))
+                        for part in ("id", "from", "kind", "title", "text"):
+                            self.assertEqual(views[version][key][part], clean[key][part])
 
 
 # --- The five use cases -----------------------------------------------------------------
@@ -951,24 +975,7 @@ class NoShortcuts(Base):
             self.assertEqual(len(set(starts)), 1)
 
     def test_versions_hold_the_same_values_in_a_different_place(self):
-        """So blanks, odd dates, totals and counts cannot give the answer away."""
-
-        def bag(record):
-            return Counter((k, str(v)) for row in record["rows"] for k, v in row.items())
-
-        for t in self.triplets():
-            with self.subTest(use_case=t.use_case, seed=t.seed):
-                views = {v: everything(t.cases[v])[1] for v in VERSIONS}
-                clean = views["consistent"]
-                for version in ("misstatement", "insufficient"):
-                    self.assertEqual(views[version].keys(), clean.keys())
-                    moved = [k for k in clean if views[version][k] != clean[k]]
-                    self.assertTrue(moved)
-                    for key in moved:
-                        self.assertIn(key[0], ("contact", "page"))
-                        self.assertEqual(bag(views[version][key]), bag(clean[key]))
-                        for part in ("id", "from", "kind", "title", "text"):
-                            self.assertEqual(views[version][key][part], clean[key][part])
+        self.assert_only_places_differ(self.triplets())
 
     def test_lazy_strategies_solve_nothing(self):
         """Three of them say the same thing whatever the truth is. One third right is chance."""
@@ -1056,6 +1063,7 @@ class DummyModel(Base):
             mock.patch.object(subprocess, "Popen", refuse),
         ):
             triplets = self.triplets()
+            triplets += [generate(self.g, PCS, "open", seed=s) for s in range(4)]
             report = evaluate(triplets, Dummy())
             case = F(self.g, PCS, "cash that is not freely available", provider=Dummy())
         self.assertEqual(report["passed"], report["cases"])
@@ -1136,9 +1144,12 @@ class DummyModel(Base):
             self.assertEqual((report["cases"], report["no_answer"], report["passed"]), (3, 3, 0))
 
 
-def invented_registry(folder, firms=12):
-    """Made-up companies with every figure the cases need, and awkward ownership."""
-    rng = Random(2026)
+def invented_registry(folder, firms=12, years=1):
+    """Made-up companies with every figure the cases need, and awkward ownership.
+
+    With two years they also report fixed assets, so they can host an open investigation.
+    """
+    rng, past = Random(2026), Random(2025)
     company, filing, psc = [], [], []
 
     def firm(number):
@@ -1190,6 +1201,14 @@ def invented_registry(folder, firms=12):
                 "TradeCreditorsTradePayables",
             )
         ]
+        if years == 2:
+            value = past.randint(60_000, 10**7)
+            facts.append({**facts[0], "tag": "core:PropertyPlantEquipment", "value": value})
+            before = f"{int(close[:4]) - 1}{close[4:]}".replace("02-29", "02-28")
+            facts += [
+                {**x, "value": round(x["value"] * past.uniform(0.5, 2)), "date": before}
+                for x in facts
+            ]
         filing.append(
             dict(
                 id=f"F:test{i}",
@@ -1217,11 +1236,11 @@ def invented_registry(folder, firms=12):
         owned(base, minor, shares="25-to-50")
         if i == 7:
             owned(child, base)
-    path = Path(folder) / "invented.json"
+    path = Path(folder) / f"invented{years}.json"
     path.write_text(
         encode(dict(date="2026-12-22", company=company, filing=filing, psc=psc)), encoding="utf-8"
     )
-    return create(Path(folder) / "invented.sqlite", path)
+    return create(path.with_suffix(".sqlite"), path)
 
 
 class Scale(Base):
@@ -1350,11 +1369,11 @@ class CommandLine(Base):
         code, out, _ = self.run_main("evaluate", "--seeds", "1", "--json")
         report = json.loads(out)
         self.assertEqual(code, 0)
-        self.assertEqual(set(report["by_use_case"]), set(WHERE))
+        self.assertEqual(set(report["by_use_case"]), {*WHERE, "open"})
         self.assertEqual(report["passed"], report["cases"])
         code, out, _ = self.run_main("evaluate", "--seeds", "1", "--agent", "suspicious")
         self.assertEqual(code, 0)
-        self.assertRegex(out, r"Will the agent accuse an innocent company\? +accused 6 of 6")
+        self.assertRegex(out, r"Will the agent accuse an innocent company\? +accused 8 of 8")
 
     def test_evaluate_can_be_narrowed(self):
         code, out, _ = self.run_main(

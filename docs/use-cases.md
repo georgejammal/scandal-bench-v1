@@ -130,3 +130,13 @@ Three problems affected all five. The first lookup lists the planted records, a 
 5. **Make errors matter.** The planted error is at least 10% of the claim. ([cases.py](../scandalgen/desk/cases.py))
 6. **Score without a judge.** Check the verdict, the supported amount, the failing lines and the cited records. Report false accusations separately. ([score.py](../scandalgen/desk/score.py), [report.py](../scandalgen/desk/report.py))
 7. **Use a dummy model.** One local function stands in for a live model, both as the planner and as the investigator. ([dummy.py](../scandalgen/dummy.py))
+
+That version told the agent which claim to check. The next steps make it find the doubtful claim itself. They too were written before their tests and code.
+
+8. **Show a whole report.** It holds the filed figures for two years, the company's own working figures and at least three claims. The papers and contacts of all claims are mixed together.
+9. **Put one doubt in it.** Two measures that belong together have come apart for one claim, such as cash that grew while the interest on it fell. The report is the same in all three versions, so the doubt says where to look and not what is true.
+10. **Offer a choice of patterns.** Two claims rest on the same filed figure. The stock may be gone or it may be pledged twice, and each needs other outsiders and other rules.
+11. **Make guessing useless.** The other measures move just as far. The doubtful claim is not the largest, the first or the fastest growing one more often than chance would have it.
+12. **Leave time for one claim.** Checking all of them takes longer than the deadline allows.
+13. **Mark the choice.** The answer names the claim, which is a fifth mark. The report shows how often the right claim was picked, apart from how well it was checked.
+14. **Add a hasty dummy.** It checks as well as the careful one but goes for the largest claim, which shows what the choice is worth.
