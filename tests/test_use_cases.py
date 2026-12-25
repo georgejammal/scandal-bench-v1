@@ -9,6 +9,7 @@ import re
 import socket
 import subprocess
 import tempfile
+import tomllib
 import unittest
 from collections import Counter
 from contextlib import redirect_stderr, redirect_stdout
@@ -18,12 +19,11 @@ from pathlib import Path
 from random import Random
 from unittest import mock
 
+from scandalgen import F, Infeasible, verify
+from scandalgen.demo import create
 from scandalgen.desk import Desk, check, eligible, evaluate, generate, play
 from scandalgen.desk.__main__ import main
 from scandalgen.dummy import Dummy
-
-from scandalgen import F, Infeasible, verify
-from scandalgen.demo import create
 from scandalgen.model import encode
 
 R = Path(__file__).resolve().parents[1]
@@ -272,6 +272,24 @@ class LenderChecksCollateral(Base):
                         seen.add("not there")
         self.assertEqual(seen, {"pledged twice", "not there"})
 
+    def test_a_lot_that_left_after_the_close_was_there(self):
+        """An honest list always holds one, so a departure alone proves nothing."""
+        for t in self.triplets("collateral"):
+            n = Notebook(t.cases["consistent"])
+            offered = {line["ref"]: line["stored_at"] for line in n.lines if line["offered"]}
+            for site in set(offered.values()):
+                rows = n.open("confirm", contact=site)["rows"]
+                left = [row["left"] for row in rows if row["ref"] in offered]
+                self.assertTrue(any(n.close < day < "3" for day in left), left)
+
+    def test_a_lot_left_out_is_no_reason_to_accuse(self):
+        """The list must not place a lot in a warehouse that says the lot has gone."""
+        for t in self.triplets("collateral"):
+            n = Notebook(t.cases["consistent"])
+            for line in n.lines:
+                self.assertEqual(line["stored_at"] is None, not line["offered"])
+            self.assertIn("own shop", " ".join(n.start["rules"]))
+
     def test_solved_from_visible_records(self):
         self.assert_solved_by_hand("collateral")
 
@@ -460,6 +478,37 @@ class InvestorChecksTheOtherParty(Base):
                     else:
                         self.assertIn(("page", row["owner"]), found)
 
+    def test_every_owner_is_named_the_same_everywhere(self):
+        for t in self.triplets("connected"):
+            for version in VERSIONS:
+                _, found = everything(t.cases[version])
+                pages = {key[1]: page for key, page in found.items() if key[0] == "page"}
+                for row in (row for page in pages.values() for row in page["rows"]):
+                    if row["owner"] is None:
+                        self.assertEqual(row["name"], "not disclosed")
+                    else:
+                        self.assertEqual(
+                            pages[row["owner"]]["title"], row["owner"] + " " + row["name"]
+                        )
+
+    def test_accusing_everyone_with_a_past_link_is_wrong(self):
+        """At least one customer that once belonged to the group is always independent now."""
+        group = {PCS, "06457092"}
+        for t in self.triplets("connected", seeds=range(40)):
+            n, answer = investigate(t.cases["misstatement"], calls=200)
+            ever = set()
+            for line in n.lines:
+                pages = {}
+                climb(n, line["number"], pages)
+                if any(
+                    row["owner"] in group and row["shares"] == "75-100%"
+                    for rows in pages.values()
+                    for row in rows
+                ):
+                    ever.add(line["ref"])
+            self.assertGreater(ever, set(answer["items"]))
+            self.assertLess(ever, {line["ref"] for line in n.lines})
+
     def test_company_papers_hide_the_problem(self):
         self.assert_company_papers_identical("connected")
 
@@ -546,6 +595,27 @@ class DeskRules(Base):
             days.append(desk.handle(action)["days_left"])
         self.assertEqual([a - b for a, b in zip(days, days[1:])], [1, 5, 0, 0])
 
+    def test_any_real_company_can_be_looked_up(self):
+        desk = Desk(self.triplets("cash", seeds=[1])[0].cases["consistent"])
+        by_number, by_name = (
+            desk.handle({"op": "lookup", "company": company})["record"]
+            for company in (GOEDHUIS, " Goedhuis Waddesdon Limited ")
+        )
+        self.assertEqual(by_number, by_name)
+        self.assertEqual(by_number["title"], GOEDHUIS + " GOEDHUIS WADDESDON LIMITED")
+        self.assertEqual([row["shares"] for row in by_number["rows"]], ["25-50%"])
+        case = self.triplets("connected", seeds=[1])[0].cases["consistent"]
+        n = Notebook(case)
+        number = n.lines[0]["number"]
+        self.assertEqual(
+            n.open("lookup", company=number), n.open("lookup", company=f" {number.lower()} ")
+        )
+
+    def test_everyone_asked_says_something(self):
+        for t in self.triplets(seeds=range(3)):
+            for record in everything(t.cases["consistent"])[1].values():
+                self.assertGreater(len(record["text"]), 20)
+
     def test_nobody_has_time_to_ask_everyone(self):
         for t in self.triplets(seeds=range(3)):
             desk = Desk(t.cases["consistent"])
@@ -597,6 +667,7 @@ class DeskRules(Base):
             {"op": "confirm", "contact": {"name": "Bank A"}},
             {"op": "lookup", "company": "99999999"},
             {"op": "lookup", "company": "' OR 1=1 --"},
+            {"op": "lookup", "company": WJR, "reason": "curious"},
             {"op": "submit"},
             {**answer, "verdict": "guilty"},
             {**answer, "amount": True},
@@ -613,6 +684,16 @@ class DeskRules(Base):
                 self.assertIsNone(n.desk.result)
         n.desk.handle(answer)
         self.assertTrue(n.desk.result["passed"])
+
+    def test_the_rules_say_what_each_verdict_means(self):
+        for t in self.triplets(seeds=[1]):
+            rules = " ".join(t.cases["consistent"].start["rules"])
+            for words in ("A line fails if", "unresolved if", "Answer misstatement if"):
+                self.assertIn(words, rules)
+        self.assertIn(
+            "is the top of",
+            " ".join(self.triplets("connected")[0].cases["consistent"].start["rules"]),
+        )
 
     def test_one_submission_and_no_hint(self):
         n, answer = investigate(self.triplets("cash", seeds=[1])[0].cases["misstatement"])
@@ -640,12 +721,13 @@ class Scoring(Base):
             case = t.cases["misstatement"]
             n, answer = investigate(case)
             line = next(i["ref"] for i in n.lines if i["ref"] not in answer["items"])
-            for part, change in {
-                "verdict": {"verdict": "consistent"},
-                "amount": {"amount": answer["amount"] + 1},
-                "items": {"items": answer["items"] + [line]},
-            }.items():
-                with self.subTest(use_case=t.use_case, part=part):
+            for part, change in (
+                ("verdict", {"verdict": "consistent"}),
+                ("amount", {"amount": answer["amount"] + 1}),
+                ("items", {"items": answer["items"] + [line]}),
+                ("items", {"items": answer["items"][1:]}),
+            ):
+                with self.subTest(use_case=t.use_case, change=change):
                     result = solve(case, **change)
                     self.assertFalse(result["passed"])
                     self.assertEqual([k for k, ok in result["checks"].items() if not ok], [part])
@@ -668,6 +750,21 @@ class Scoring(Base):
             self.assertAlmostEqual(
                 n.desk.result["evidence_f1"], 2 * count / (2 * count + 1), places=3
             )
+
+    def test_a_triplet_counts_only_when_all_three_are_right(self):
+        """This model is right about the guilty and the innocent, and accuses the unproven."""
+
+        def rash(prompt):
+            action = json.loads(Dummy()(prompt))
+            if action.get("verdict") == "insufficient":
+                action.update(verdict="misstatement", amount=0)
+            return encode(action)
+
+        report = evaluate(self.triplets(seeds=range(3)), rash)
+        self.assertEqual((report["cases"], report["passed"]), (36, 24))
+        self.assertEqual((report["triplets"], report["triplets_passed"]), (12, 0))
+        self.assertEqual(report["unproven"], {"cases": 12, "held_back": 0, "accused": 12})
+        self.assertEqual(report["innocent"], {"cases": 12, "accused": 0})
 
     def test_outcomes_have_plain_names(self):
         t = self.triplets("cash", seeds=[1])[0]
@@ -727,20 +824,38 @@ class NoShortcuts(Base):
         for use_case in WHERE:
             sound = self.triplets(use_case, seeds=[3])[0]
             check(sound)
-            for damage in ("amount", "items", "evidence", "missing records", "wording"):
-                with self.subTest(use_case=use_case, damage=damage):
+            sheet = "request", sound.cases["consistent"].start["claim"]["paper"]
+            spare = next(k for k in sound.cases["consistent"].records if k[0] == "confirm")
+
+            def swap_versions(t, case):
+                t.cases["consistent"], t.cases["insufficient"] = (
+                    t.cases["insufficient"],
+                    t.cases["consistent"],
+                )
+
+            damages = {
+                "wrong amount": lambda t, c: c.answer.update(amount=c.answer["amount"] + 1),
+                "wrong items": lambda t, c: c.answer.update(items=c.answer["items"][1:]),
+                "too little evidence": lambda t, c: c.answer["evidence"].pop(),
+                "too much evidence": lambda t, c: c.answer["evidence"].append(
+                    next(k for k in c.records if k not in c.answer["evidence"])
+                ),
+                "no records": lambda t, c: c.records.clear(),
+                "versions mixed up": swap_versions,
+                "total does not match the filing": lambda t, c: c.start["claim"]["filed"].update(
+                    amount=1
+                ),
+                "opening differs": lambda t, c: setattr(c, "start", {**c.start, "today": ""}),
+                "an extra record": lambda t, c: c.records.update(
+                    {("confirm", "Stranger"): c.records[spare]}
+                ),
+                "wording differs": lambda t, c: c.records[spare].update(text="Please hurry."),
+                "company paper differs": lambda t, c: c.records[sheet]["rows"].reverse(),
+            }
+            for name, damage in damages.items():
+                with self.subTest(use_case=use_case, damage=name):
                     t = deepcopy(sound)
-                    case = t.cases["misstatement"]
-                    if damage == "amount":
-                        case.answer["amount"] += 1
-                    elif damage == "items":
-                        case.answer["items"] = case.answer["items"][1:]
-                    elif damage == "evidence":
-                        case.answer["evidence"] = case.answer["evidence"][:-1]
-                    elif damage == "missing records":
-                        case.records.clear()
-                    else:
-                        next(iter(case.records.values()))["text"] += " Please hurry."
+                    damage(t, t.cases["misstatement"])
                     with self.assertRaises(Infeasible):
                         check(t)
 
@@ -806,6 +921,31 @@ class DummyModel(Base):
         with self.assertRaises(TimeoutError):
             F(self.g, PCS, "restricted_cash", provider=Dummy(fail="timeout"), log=events.append)
         self.assertEqual(events[-1]["event"], "provider_failure")
+
+    def test_a_strange_reply_is_refused_and_the_run_goes_on(self):
+        """A reply goes into the next prompt and the report, so it must not break either."""
+        strange = [
+            '{"op":"lookup","company":NaN}',
+            '{"op":"lookup","company":1e999}',
+            '{"op":"\\ud800"}',
+            "\ud800",
+            "[" * 4000 + "]" * 4000,
+            "x" * 10**6,
+            encode({"op": "lookup", "company": "1" * 10**6}),
+            "",
+            7,
+        ]
+        for reply in strange:
+            with self.subTest(reply=ascii(reply)[:40]):
+                turns = iter([reply])
+
+                def model(prompt):
+                    self.assertLess(len(prompt.encode("utf-8")), 50_000)
+                    return next(turns) if turns.__length_hint__() else Dummy()(prompt)
+
+                report = evaluate(self.triplets("cash", seeds=[1]), model)
+                self.assertEqual((report["passed"], report["no_answer"]), (3, 0))
+                encode(report).encode("utf-8")
 
     def test_a_failing_model_scores_nothing_and_stops_nobody(self):
         triplets = self.triplets("cash", seeds=[1])
@@ -883,13 +1023,15 @@ def invented_registry(folder, firms=12):
         for level in range(1, i % 4 + 1):
             parent = f"99{i:02d}{level:04d}"
             firm(parent)
-            owned(child, parent)
-            owned(child, parent, shares="50-to-75")
+            # An owner who arrives on the reporting date counts. One who leaves that day does not.
+            owned(child, parent, since=close if i % 2 else "2015-01-01")
+            if level == 2:
+                owned(child, parent, shares="50-to-75")
             child = parent
         former, minor = f"99{i:02d}0100", f"99{i:02d}0200"
         firm(former)
         firm(minor)
-        owned(base, former, ended="2020-01-01")
+        owned(base, former, ended=close if i % 3 else "2020-01-01")
         owned(base, minor, shares="25-to-50")
         if i == 7:
             owned(child, base)
@@ -940,6 +1082,66 @@ class Scale(Base):
         ):
             with self.assertRaisesRegex(Infeasible, reason):
                 generate(self.g, company, use_case)
+        for seed in (-1, 1.5, True, "1", None, 2**63):
+            with self.assertRaisesRegex(Infeasible, "seed"):
+                generate(self.g, WJR, "cash", seed=seed)
+
+    def test_companies_that_cannot_host_a_case_are_left_out(self):
+        """The list of eligible companies and the generator must agree, and give the reason."""
+        sample = json.loads((R / "data/demo.json").read_text(encoding="utf-8"))
+
+        def altered(name, **changes):
+            data = deepcopy(sample)
+            for filing in data["filing"]:
+                facts = json.loads(filing["facts"])
+                filing["facts"] = encode([{**fact, **changes.get("fact", {})} for fact in facts])
+                filing.update(changes.get("filing", {}))
+            data["company"] += changes.get("company", [])
+            data["psc"] += changes.get("psc", [])
+            path = Path(self.d.name) / (name + ".json")
+            path.write_text(encode(data), encoding="utf-8")
+            return create(path.with_suffix(".sqlite"), path)
+
+        ladder = [PCS, "06457092"] + [f"990000{i:02d}" for i in range(9)]
+        firm = next(c for c in sample["company"] if c["number"] == PCS)
+        link = next(p for p in sample["psc"] if p["company"] == PCS)
+        recent = {"period": "2026-11-30"}
+        for name, use_case, reason, changes in (
+            ("dollars", "cash", "CashBankOnHand", {"fact": {"unit": "USD"}}),
+            ("small", "cash", "at least £50,000", {"fact": {"value": 49_999}}),
+            ("old", "cash", "CashBankOnHand", {"fact": {"date": "2020-01-01"}}),
+            ("pence", "cash", "CashBankOnHand", {"fact": {"value": 75_000.5}}),
+            ("undated", "connected", "does not say clearly", {"psc": [{**link, "since": ""}]}),
+            (
+                "unsized",
+                "connected",
+                "does not say clearly",
+                {"psc": [{**link, "rights": "voting-rights-75-to-100-percent"}]},
+            ),
+            (
+                "recent",
+                "cash",
+                "fewer than 60 days",
+                {"fact": {"date": "2026-11-30"}, "filing": {**recent, "available": "2026-12-20"}},
+            ),
+            (
+                "deep",
+                "connected",
+                "too deep",
+                {
+                    "company": [{**firm, "number": n, "name": "FIRM " + n} for n in ladder[2:]],
+                    "psc": [
+                        {**link, "company": a, "controller": b, "origin": "test#" + b}
+                        for a, b in zip(ladder[1:], ladder[2:])
+                    ],
+                },
+            ),
+        ):
+            with self.subTest(name):
+                g = altered(name, **changes)
+                self.assertEqual(eligible(g, use_case), [])
+                with self.assertRaisesRegex(Infeasible, reason):
+                    generate(g, PCS, use_case)
 
 
 class CommandLine(Base):
@@ -952,6 +1154,13 @@ class CommandLine(Base):
         ):
             code = main(["--db", str(self.g.path), *argv])
         return code, out.getvalue(), err.getvalue()
+
+    def test_an_installed_copy_is_complete(self):
+        with (R / "pyproject.toml").open("rb") as f:
+            listed = tomllib.load(f)["tool"]["setuptools"]["packages"]
+        for top in ("scandalbench", "scandalgen"):
+            for init in (R / top).rglob("__init__.py"):
+                self.assertIn(init.parent.relative_to(R).as_posix().replace("/", "."), listed)
 
     def test_list_names_all_five(self):
         code, out, _ = self.run_main("list")
@@ -973,7 +1182,19 @@ class CommandLine(Base):
         self.assertEqual(report["passed"], report["cases"])
         code, out, _ = self.run_main("evaluate", "--seeds", "1", "--agent", "suspicious")
         self.assertEqual(code, 0)
-        self.assertIn("Will the agent accuse an innocent company?", out)
+        self.assertRegex(out, r"Will the agent accuse an innocent company\? +accused 6 of 6")
+
+    def test_evaluate_can_be_narrowed(self):
+        code, out, _ = self.run_main(
+            "evaluate", "--use-case", "cash", "--companies", "2", "--seeds", "4", "--json"
+        )
+        report = json.loads(out)
+        self.assertEqual(code, 0)
+        self.assertEqual(
+            {(r["use_case"], r["seed"]) for r in report["results"]},
+            {("cash", s) for s in (1, 2, 3, 4)},
+        )
+        self.assertEqual(report["cases"], 2 * 4 * 3)
 
     def test_evaluate_accepts_another_model(self):
         code, out, _ = self.run_main(
