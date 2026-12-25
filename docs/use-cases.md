@@ -281,6 +281,7 @@ The [tests of the interactive guide](../tests/test_interactive_guide.py) click t
 - There are five signs, eight pairs of measures, 48 remarks and 16 events that matter. A model that has practised on them could learn all of them by heart.
 - A claim that nothing speaks against is always true. In real life the worst ones may look fine.
 - No accountant has judged the signs, the limits, the remarks or the events.
+- An answer also holds one or two sentences of explanation. A run keeps them with its results, but nobody marks them.
 - An open case needs filed figures for two years and at least three claims that only outsiders can settle. Two of the 10 sample companies have them.
 - If a company has no majority owner on the register, or its ownership runs in a circle, a reader who never looks above that company can still get all three `connected` versions right.
 - The register of the real world names directors and private owners. This copy leaves them out, so all people here are invented. So are the trading partners, the suppliers and the companies that somebody bought, whose numbers start with SIM. The older generator never invents a company.
