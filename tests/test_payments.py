@@ -21,9 +21,8 @@ from scandalgen.desk.payments import Cast
 from scandalgen.desk.rules import UNREAD, Shelf, settle
 from scandalgen.model import encode
 from tests import test_use_cases as single
-from tests.test_use_cases import GOEDHUIS, PCS, SEEDS, VERSIONS, WJR, R, everything
+from tests.test_use_cases import GOEDHUIS, PARENT, PCS, SEEDS, VERSIONS, WJR, R, everything
 
-PARENT = "06457092"  # the real owner of PCS
 FIRM, OWNER = "PCS BUSINESS SYSTEMS LIMITED", "PCS BUSINESS SYSTEMS HOLDINGS LIMITED"
 EXAMPLE = PCS, 1  # the company and seed that docs/use-cases.md works through
 MAJORITY = "50-75%", "75-100%"
@@ -498,11 +497,12 @@ class Search(Base):
                     found = [(h["page"], h["company"], h["role"], h["name"]) for h in hits]
                     self.assertEqual([h for h in found if h[0][:3] != "SIM"], expected)
                     invented |= {t.use_case for h in found if h[0][:3] == "SIM"}
-        self.assertEqual(invented, {"connected"})  # where the real group owns invented companies
+        # Only here the real group owns invented companies.
+        self.assertEqual(invented, {"connected", "acquisitions"})
 
     def test_it_is_the_same_in_every_version(self):
         """Otherwise a search would tell what only the dates on the pages should tell."""
-        for t in self.triplets("payments", "connected", seeds=range(4)):
+        for t in self.triplets("payments", "connected", "acquisitions", seeds=range(4)):
             _, found = everything(t.cases["consistent"])
             pages = [page for (kind, _), page in found.items() if kind == "page"]
             names = {text for page in pages for text in (name_of(page), page.get("address"))}

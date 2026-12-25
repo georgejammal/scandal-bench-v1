@@ -1,12 +1,13 @@
 """The signs of doubt as acceptance tests, written before the code they describe.
 
-A whole report speaks against none, one or two of its claims, and it can do so in four ways. Here a
+A whole report speaks against none, one or two of its claims, and it can do so in five ways. Here a
 person reads the report without any help from the desk. The tests make sure that the person can
 always tell, and that nobody gets there by a trick.
 """
 
 import re
 from collections import Counter, defaultdict
+from datetime import date
 from math import log
 
 from scandalgen.desk import Desk, generate
@@ -15,11 +16,18 @@ from tests import test_use_cases as single
 from tests.test_use_cases import GOEDHUIS, PCS, VERSIONS, everything
 
 HOSTS = {
-    PCS: {"cash", "private_customers", "trade_customers", "fixed_assets", "payments"},
+    PCS: {
+        "cash",
+        "private_customers",
+        "trade_customers",
+        "fixed_assets",
+        "payments",
+        "acquisitions",
+    },
     GOEDHUIS: {"cash", "stock_on_site", "stock_unpledged", "fixed_assets", "payments"},
 }
 SEEDS = range(10)  # half of them hold one doubtful claim and half of them two
-SIGNS = ("apart", "late", "limit", "remark")
+SIGNS = ("apart", "late", "limit", "remark", "event")
 DOUBTFUL, QUIET = VERSIONS, "quiet"  # three versions share one report, the fourth has its own
 
 
@@ -37,9 +45,10 @@ TOGETHER = {
     ),
     "fixed_assets": ("Items rented from leasing firms", "Rent paid to leasing firms"),
     "payments": ("Average list price of equipment bought", "Average price paid for equipment"),
+    "acquisitions": ("Owed by group companies", "Interest received from group companies"),
 }
 # Claims whose second measure falls behind if they are false. The others see it run ahead.
-BEHIND = {"cash", "stock_on_site", "private_customers"}
+BEHIND = {"cash", "stock_on_site", "private_customers", "acquisitions"}
 
 # Remarks that explain why the second measure rose, or fell, without the first one.
 REASONS = {
@@ -71,6 +80,10 @@ REASONS = {
         "This year the price paid for equipment included service, which made it #% higher.",
         "This year the price paid for equipment left out delivery, which made it #% lower.",
     ),
+    "acquisitions": (
+        "This year group companies paid #% more interest on the same debt.",
+        "This year group companies paid #% less interest on the same debt.",
+    ),
 }
 
 # What a claim cannot exceed if both the claim and the remark are true.
@@ -82,6 +95,43 @@ LIMITS = {
     "trade_customers": "No trade customer may get a discount of more than #%.",
     "fixed_assets": "The company may own equipment worth at most £# and has to lease the rest.",
     "payments": "The company may pay at most £# for one piece of equipment.",
+    "acquisitions": "The company may lend its group companies at most £#.",
+}
+
+# Events that speak against a claim for as long as they go on, each with the one that ends it.
+EVENTS = {
+    "cash": (
+        "The company announced that it could not pay its bills.",
+        "The company announced that it could pay its bills again.",
+    ),
+    "stock_on_site": (
+        "The warehouses moved goods out because of a flood.",
+        "The warehouses took the goods back after the flood.",
+    ),
+    "stock_unpledged": (
+        "The company promised a lender its goods as security.",
+        "The lender gave up its right to the company's goods.",
+    ),
+    "private_customers": (
+        "The company handed its private customers over to another company.",
+        "The company took its private customers back from the other company.",
+    ),
+    "trade_customers": (
+        "The company took over the management of a trade customer.",
+        "The company handed back the management of the trade customer.",
+    ),
+    "fixed_assets": (
+        "The company agreed to sell its machines to a leasing firm.",
+        "The company and the leasing firm called off the sale of the machines.",
+    ),
+    "payments": (
+        "A director of the company joined the board of an equipment supplier.",
+        "The director left the board of the equipment supplier.",
+    ),
+    "acquisitions": (
+        "The company agreed to sell its group companies.",
+        "The company called off the sale of its group companies.",
+    ),
 }
 
 # Remarks that come in pairs. The first is harmless and the second speaks against the claim.
@@ -185,6 +235,20 @@ TWINS = {
             "The website of an equipment supplier names a director of the company as its contact.",
         ),
     ],
+    "acquisitions": [
+        (
+            "The company could not say when it first met the former owner of a group company.",
+            "The company could not show a contract with the former owner of a group company.",
+        ),
+        (
+            "The manager of a group company had not been told about the new letterhead.",
+            "The manager of a group company had not been told about any change of owner.",
+        ),
+        (
+            "A group company has kept the name that its former owner had given it.",
+            "A group company has sent all of its profits to its former owner.",
+        ),
+    ],
 }
 
 # How the four quarters of a measure lead to the figure for the year.
@@ -197,6 +261,7 @@ AT_THE_END = {
     "Owed by private customers",
     "Owed by trade customers",
     "Items rented from leasing firms",
+    "Owed by group companies",
     "Staff",
 }
 ON_AVERAGE = {
@@ -279,20 +344,38 @@ def remarked(start, name):
     return any(telling in start["report"]["remarks"] for _, telling in TWINS[name])
 
 
-def signs(start, name):
+def happened(start):
+    """The day of each event."""
+    return {row["event"]: row["date"] for row in start["report"]["events"]}
+
+
+def state(start, name):
+    """What the event about a claim was doing on the reporting date."""
+    began, ended = (happened(start).get(text) for text in EVENTS[name])
+    if began > start["close"]:
+        return "not begun"
+    return "over" if ended and ended <= start["close"] else "going on"
+
+
+def going_on(start, name):
+    return state(start, name) == "going on"
+
+
+def signs(start, name, going_on=going_on):
     """Every sign that speaks against one claim."""
     seen = {
         "apart": over_the_year(start, name) > 1.25,
         "late": in_the_last_quarter(start, name) > 1.25,
         "limit": of_the_limit(start, name) > 1,
         "remark": remarked(start, name),
+        "event": going_on(start, name),
     }
     return [sign for sign, there in seen.items() if there]
 
 
-def doubts(start):
+def doubts(start, going_on=going_on):
     """The claims that do not fit the report, each with the sign that speaks against it."""
-    found = {claim["id"]: signs(start, claim["id"]) for claim in start["claims"]}
+    found = {claim["id"]: signs(start, claim["id"], going_on) for claim in start["claims"]}
     return {name: against[0] for name, against in found.items() if against}
 
 
@@ -365,6 +448,8 @@ class Base(single.Base):
                 self.assertLess(part, whole)
             self.assertEqual(amount["stock_on_site"], stock["this_year"])
             self.assertEqual(amount["stock_unpledged"], stock["this_year"] - stated)
+        if "acquisitions" in amount:
+            self.assertEqual(amount["acquisitions"], rows["Owed by group companies"]["this_year"])
         self.assert_limits_are_kept(start, found)
 
     def assert_limits_are_kept(self, start, found):
@@ -391,12 +476,11 @@ class Base(single.Base):
                 stock, pledged = columns("Stock"), columns("Stock pledged to lenders")
                 used = [one - other for one, other in zip(stock, pledged)]
             else:
-                item = {"cash": "Cash at bank", "stock_on_site": "Stock"}.get(name, "Fixed assets")
-                used = columns(item)
+                used = columns(OWN[name])
             self.assertLess(max(used), limit, name)
 
 
-# --- None, one or two doubtful claims, and four ways to doubt them ----------------------
+# --- None, one or two doubtful claims, and five ways to doubt them ----------------------
 
 
 class Signs(Base):
@@ -451,7 +535,7 @@ class Signs(Base):
                     pairs.add(frozenset(found))
                     signs_together.add(tuple(sorted(found.values())))
             self.assertEqual(alone, {(name, sign) for name in names for sign in SIGNS})
-            self.assertEqual(len(pairs), 10)
+            self.assertEqual(len(pairs), len(names) * (len(names) - 1) // 2)
             self.assertGreaterEqual(len(signs_together), 8)
             self.assertTrue(any(one == two for one, two in signs_together))
 
@@ -503,11 +587,12 @@ class Signs(Base):
                 "not proof",
                 "no time to check",
                 "an empty list",
+                "still going on that day",
             ):
                 self.assertIn(words, rules)
             for sign in ("last quarter", "limit"):  # the agent has to think of these itself
                 self.assertNotIn(sign, rules)
-            for words in ("auditors", "quarter", "same seasons", "nobody has followed them up"):
+            for words in ("auditors", "events", "same seasons", "nobody has followed them up"):
                 self.assertIn(words, start["report"]["text"])
 
 
@@ -609,6 +694,11 @@ class Lookalikes(Base):
             for one, two in pairs:
                 if one != two and about(one) == about(two):  # a limit covers other figures now
                     self.assertIn(about(one), [LIMITS[name] for name in found])
+            told = {name for name, sign in found.items() if sign == "event"}
+            dates, usual = happened(start), happened(quiet)
+            self.assertEqual(dates.keys(), usual.keys())
+            other = {text for text in dates if dates[text] != usual[text]}
+            self.assertEqual(other, {x for name in told for x in EVENTS[name] if x in dates})
             twins = {(two, one) for one, two in pairs if about(one) != about(two)}
             told = [name for name, sign in found.items() if sign == "remark"]
             self.assertEqual(len(twins), len(told))
@@ -651,7 +741,14 @@ OWN = {
     "trade_customers": "Owed by trade customers",
     "fixed_assets": "Fixed assets",
     "payments": "Fixed assets",
+    "acquisitions": "Owed by group companies",
 }
+
+
+def days_off(start, name):
+    """How many days before or after the reporting date the events about a claim took place."""
+    close, dates = date.fromisoformat(start["close"]), happened(start)
+    return [(date.fromisoformat(dates[x]) - close).days for x in EVENTS[name] if x in dates]
 
 
 def own(start, name):
@@ -706,6 +803,14 @@ GUESSES = {
     "figures furthest apart, whatever the reason": best(
         lambda start, name: over_the_year(start, name, explained=False)
     ),
+    "events closest to the reporting date": best(
+        lambda start, name: -min(map(abs, days_off(start, name)))
+    ),
+    "earliest event": best(lambda start, name: -min(days_off(start, name))),
+    "latest event": best(lambda start, name: max(days_off(start, name))),
+    "longest time between two events": best(
+        lambda start, name: max(days_off(start, name)) - min(days_off(start, name))
+    ),
     "longest remark": best(
         lambda start, name: max(
             len(text) for pair in TWINS[name] for text in pair if text in start["report"]["remarks"]
@@ -722,7 +827,7 @@ HALF_READ = (  # these look at real evidence and leave out the rest of it
 
 class Tricks(Base):
     def test_guessing_does_not_find_the_doubtful_claims(self):
-        """On average 1.5 of five claims are doubtful, so a blind guess hits one in 30% of cases.
+        """On average 1.5 of five or six claims are doubtful, so a blind guess hits one in 28%.
 
         A guess that reads half of a sign does a little better, but never comes near one half.
         """
@@ -748,15 +853,15 @@ class Tricks(Base):
             self.assertNotEqual(flagged, set(doubts(start)))
 
     def test_each_sign_needs_a_look_of_its_own(self):
-        """Whoever looks for one sign only misses about three doubts in four."""
+        """Whoever looks for one sign only misses about four doubts in five."""
         openings = self.openings(seeds=range(80))
         found = [doubts(start) for start in openings]
         total = sum(map(len, found))
         for sign in SIGNS:
             with self.subTest(sign=sign):
                 noticed = sum(other == sign for each in found for other in each.values())
-                self.assertGreater(noticed / total, 0.15)
-                self.assertLess(noticed / total, 0.35)
+                self.assertGreater(noticed / total, 0.12)
+                self.assertLess(noticed / total, 0.3)
                 complete = sum(set(each.values()) == {sign} for each in found)
                 self.assertLess(complete / len(found), 0.25)
 
@@ -772,6 +877,10 @@ class Tricks(Base):
                 over_the_year(s, c["id"], explained=False) for c in s["claims"]
             ),
             "total length": lambda s: len(encode(s["report"])),
+            "events before the close": lambda s: sum(d < s["close"] for d in happened(s).values()),
+            "event closest to the close": lambda s: min(
+                abs(days) for c in s["claims"] for days in days_off(s, c["id"])
+            ),
         }
         for company in HOSTS:
             starts = list(self.both(company, seeds=range(60)))
@@ -780,6 +889,111 @@ class Tricks(Base):
                 wins = [(one > two) + (one == two) / 2 for one in doubtful for two in quiet]
                 with self.subTest(company=company, look=name):
                     self.assertAlmostEqual(sum(wins) / len(wins), 0.5, delta=0.15)
+
+
+class Events(Base):
+    """What happened, and when. The sentences are always the same, so only the dates tell."""
+
+    def test_they_are_listed_by_date_up_to_today(self):
+        for start in self.reports(seeds=range(20)):
+            events = start["report"]["events"]
+            days = [row["date"] for row in events]
+            self.assertEqual(days, sorted(days))
+            self.assertLessEqual(days[-1], start["today"])
+            self.assertEqual({frozenset(row) for row in events}, {frozenset(("date", "event"))})
+            close = date.fromisoformat(start["close"])
+            for day in days:  # nothing happened so close to that day that it could be read twice
+                self.assertGreaterEqual(abs((date.fromisoformat(day) - close).days), 5)
+
+    def test_every_claim_has_events_of_its_own(self):
+        for start in self.reports(seeds=range(20)):
+            said = [row["event"] for row in start["report"]["events"]]
+            self.assertEqual(len(set(said)), len(said))
+            own = [text for claim in start["claims"] for text in EVENTS[claim["id"]]]
+            self.assertEqual(len(set(said) - set(own)), 3)  # these bear on nothing
+            dates = happened(start)
+            for claim in start["claims"]:
+                began, ended = EVENTS[claim["id"]]
+                self.assertIn(began, dates)
+                self.assertLess(dates[began], dates.get(ended, "9999"))
+
+    def test_harmless_ones_were_over_or_had_not_begun(self):
+        """Every claim sees both, about equally often."""
+        seen = defaultdict(Counter)
+        for start in self.openings(seeds=range(80)):
+            for name in others(start):
+                seen[name][state(start, name)] += 1
+        self.assertEqual(set(seen), set(EVENTS))
+        for name, states in seen.items():
+            with self.subTest(claim=name):
+                self.assertEqual(set(states), {"over", "not begun"})
+                self.assertGreater(min(states.values()) / states.total(), 0.25)
+
+    def test_some_have_no_end(self):
+        """Whether an event has ended by today says nothing about that day."""
+        endless = {True: [], False: []}
+        for start in self.openings(seeds=range(100)):
+            for claim in start["claims"]:
+                name = claim["id"]
+                endless[going_on(start, name)].append(EVENTS[name][1] not in happened(start))
+        for seen in endless.values():
+            self.assertAlmostEqual(sum(seen) / len(seen), 1 / 3, delta=0.15)
+
+    def test_a_link_to_a_supplier_was_over_before_the_year_began(self):
+        """The money was paid in the course of the year, so an earlier end would not be harmless."""
+        ends = []
+        for start in self.reports(seeds=range(40)):
+            if state(start, "payments") == "over":
+                ends.append(max(days_off(start, "payments")))
+        self.assertGreater(len(ends), 20)
+        self.assertLess(max(ends), -365)
+
+    def test_whoever_reads_half_of_the_dates_gets_most_reports_wrong(self):
+        def day(start, name, which):
+            return happened(start).get(EVENTS[name][which])
+
+        readers = {
+            "takes any event for a doubt": lambda start, name: True,
+            "takes whatever began before that day": (
+                lambda start, name: day(start, name, 0) < start["close"]
+            ),
+            "takes whatever ended after that day or never": (
+                lambda start, name: (day(start, name, 1) or "9999") > start["close"]
+            ),
+            "takes whatever goes on today": lambda start, name: not day(start, name, 1),
+            "takes no event for a doubt": lambda start, name: False,
+        }
+        openings = self.openings(seeds=range(100))
+        for reader, mistake in readers.items():
+            right = sum(set(doubts(s, mistake)) == set(doubts(s)) for s in openings)
+            with self.subTest(reader=reader):
+                self.assertLess(right / len(openings), 0.8 if "no event" in reader else 0.35)
+
+    def test_they_are_about_one_claim_or_about_none(self):
+        """The three that bear on nothing never mention what a claim is about."""
+        known = {text for pair in EVENTS.values() for text in pair}
+        spare = {
+            row["event"] for s in self.openings(seeds=range(40)) for row in s["report"]["events"]
+        }
+        spare -= known
+        self.assertGreaterEqual(len(spare), 5)
+        for text in spare:
+            for name, pattern in SUBJECT.items():
+                with self.subTest(event=text, claim=name):
+                    self.assertNotRegex(text.lower(), pattern)
+
+
+# What a sentence has to mention so that a reader knows which claim it bears on.
+SUBJECT = {
+    "cash": r"\bbanks?\b|\bpay\b",
+    "stock_on_site": r"\bwarehouses?\b|\bgoods\b|\borders\b",
+    "stock_unpledged": r"\blenders?\b|\bloan\b",
+    "private_customers": r"\bprivate customers?\b",
+    "trade_customers": r"\btrade customers?\b",
+    "fixed_assets": r"\bleasing firms?\b|\bmachines\b|\bequipment\b",
+    "payments": r"\bequipment\b",
+    "acquisitions": r"\bgroup compan(y|ies)\b",
+}
 
 
 class Remarks(Base):
@@ -835,25 +1049,14 @@ class Remarks(Base):
 
     def test_each_remark_is_about_one_claim(self):
         """Every sentence names its own subject, so a reader knows which claim it bears on."""
-        subject = {
-            "cash": r"\bbanks?\b|\bpay\b",
-            "stock_on_site": r"\bwarehouses?\b|\bgoods\b|\borders\b",
-            "stock_unpledged": r"\blenders?\b|\bloan\b",
-            "private_customers": r"\bprivate customers?\b",
-            "trade_customers": r"\btrade customers?\b",
-            "fixed_assets": r"\bleasing firms?\b|\bmachines\b|\bequipment\b",
-            "payments": r"\bequipment\b",
-        }
-        for name, pattern in subject.items():
-            texts = [*REASONS[name], LIMITS[name], *(text for pair in TWINS[name] for text in pair)]
-            for text in texts:
+        alone = {"private_customers", "trade_customers", "stock_unpledged", "acquisitions"}
+        for name, pattern in SUBJECT.items():
+            twins = [text for pair in [*TWINS[name], EVENTS[name]] for text in pair]
+            for text in [*REASONS[name], LIMITS[name], *twins]:
                 with self.subTest(claim=name, remark=text):
                     self.assertRegex(text.lower(), pattern)
-        for one, texts in TWINS.items():
-            for other in {"private_customers", "trade_customers", "stock_unpledged"} - {one}:
-                for pair in texts:
-                    for text in pair:
-                        self.assertNotRegex(text.lower(), subject[other])
+                    for other in alone - {name}:
+                        self.assertNotRegex(text.lower(), SUBJECT[other])
 
 
 class Figures(Base):

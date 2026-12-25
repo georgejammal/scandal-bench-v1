@@ -18,7 +18,18 @@ from scandalgen.dummy import Dummy
 from scandalgen.model import encode
 from tests import test_signs as signs
 from tests import test_use_cases as single
-from tests.test_signs import HOSTS, QUIET, SIGNS, TOGETHER, TWINS, Base, doubts, grown, others
+from tests.test_signs import (
+    EVENTS,
+    HOSTS,
+    QUIET,
+    SIGNS,
+    TOGETHER,
+    TWINS,
+    Base,
+    doubts,
+    grown,
+    others,
+)
 from tests.test_use_cases import GOEDHUIS, LAZY, PCS, VERSIONS, WJR, R, change, everything
 
 EXAMPLE = PCS, 2  # the company and seed that docs/use-cases.md works through
@@ -94,6 +105,7 @@ BY_HAND = {
     "trade_customers": single.connected_by_hand,
     "fixed_assets": unburdened_by_hand("owned", "leasing firm"),
     "payments": single.payments_by_hand,
+    "acquisitions": single.acquisitions_by_hand,
 }
 
 
@@ -163,6 +175,7 @@ MISTAKES = {
         "takes rented items for owned ones": relabel("rented", "owned"),
     },
     "payments": single.MISTAKES["payments"],
+    "acquisitions": single.MISTAKES["acquisitions"],
 }
 
 
@@ -336,9 +349,10 @@ class TheReport(Base):
             "Stock": "TotalInventories",
             "Trade debtors": "TradeDebtorsTradeReceivables",
             "Fixed assets": "PropertyPlantEquipment",
+            "Owed by group companies": "AmountsOwedByGroupUndertakings",
         }
         expected = {
-            PCS: {"Cash at bank", "Trade debtors", "Fixed assets"},
+            PCS: {"Cash at bank", "Trade debtors", "Fixed assets", "Owed by group companies"},
             GOEDHUIS: {"Cash at bank", "Stock", "Fixed assets"},
         }
         for t in self.triplets(seeds=range(4)):
@@ -458,6 +472,17 @@ class ChecksTheClaims(Base):
             def every(change):
                 return lambda t: [change(t.cases[version]) for version in VERSIONS]
 
+            def prolong(version):
+                """Let the event about another claim go on over the reporting date."""
+
+                def damage(t):
+                    began, ended = EVENTS[other]
+                    events = t.cases[version].start["report"]["events"]
+                    events[:] = [row for row in events if row["event"] != ended]
+                    next(row for row in events if row["event"] == began)["date"] = "2000-01-01"
+
+                return damage
+
             damages = {
                 "another doubt": push("consistent", 2),
                 "another late doubt": push("consistent", 2, slice(3, 4)),
@@ -466,6 +491,8 @@ class ChecksTheClaims(Base):
                 "a doubt in the quiet report": push(QUIET, 2),
                 "one more remark": lambda t: say(t.cases["consistent"], harmless, telling),
                 "a remark in the quiet report": lambda t: say(t.cases[QUIET], harmless, telling),
+                "one more event that goes on": prolong("consistent"),
+                "an event that goes on in the quiet report": prolong(QUIET),
                 "an answer that leaves a claim out": every(lambda c: c.answer.pop(doubtful)),
                 "an answer about another claim": every(
                     lambda c: c.answer.update({other: c.answer.pop(doubtful)})
@@ -863,7 +890,7 @@ class Scale(Base):
                 counts.add(len(start["claims"]))
         self.assertEqual({name for name, _ in seen}, set(TOGETHER))
         self.assertEqual({sign for _, sign in seen}, set(SIGNS))
-        self.assertEqual(max(counts), 7)
+        self.assertEqual(max(counts), 8)
         self.assertGreaterEqual(min(counts), 3)
 
     def test_eligible_companies_in_the_sample(self):
@@ -917,7 +944,7 @@ class Scale(Base):
                     self.assertEqual(self.claims(g, company), names - left_out)
 
     def test_a_report_that_could_be_checked_in_full_is_left_out(self):
-        """Cash and debtors take 28 of the 30 days, so nobody would have to read the report."""
+        """Two slow claims and two quick ones fit in, so nobody would have to read the report."""
 
         def without(*tags):
             return lambda f, end: None if f["tag"].split(":")[-1] in tags else f
@@ -927,10 +954,11 @@ class Scale(Base):
         with self.assertRaisesRegex(Infeasible, "at least three claims"):
             generate(few, PCS, "open")
         enough = self.altered("enough", without("TradeDebtorsTradeReceivables"))
-        self.assertEqual(self.claims(enough, PCS), {"cash", "fixed_assets", "payments"})
+        left = {"cash", "fixed_assets", "payments", "acquisitions"}
+        self.assertEqual(self.claims(enough, PCS), left)
 
     def test_a_company_with_unclear_owners_is_not_asked_about_them(self):
-        """Nobody could tell which customers are connected, so the report leaves them out."""
+        """Nobody could tell which customers are connected or whether its parent is its parent."""
         with self.g.connect() as db:
             link = dict(db.execute("SELECT * FROM psc WHERE company=?", (PCS,)).fetchone())
         g = self.altered("undated", lambda f, end: f, psc=[{**link, "since": ""}])
@@ -1008,7 +1036,8 @@ class Guide(Base):
                 year += f", with {explained:+}% explained"
             quarter = f"×{signs.jumped(start, first):.1f} and ×{signs.jumped(start, second):.1f}"
             limit = f"{signs.of_the_limit(start, name):.0%}"
-            cells = f"`{name}`", year, quarter, limit, found.get(name, "fits")
+            event = signs.state(start, name)
+            cells = f"`{name}`", year, quarter, limit, event, found.get(name, "fits")
             self.assertIn("| " + " | ".join(cells) + " |", self.text)
         for name in found:
             if found[name] == "remark":
@@ -1021,6 +1050,8 @@ class Guide(Base):
         for twins in TWINS.values():
             for pair in twins:
                 self.assertIn("| " + " | ".join(pair) + " |", self.text)
+        for name, pair in EVENTS.items():
+            self.assertIn("| " + " | ".join([f"`{name}`", *pair]) + " |", self.text)
 
     def test_the_numbers_in_the_text_are_right(self):
         blind = len(signs.GUESSES) - len(signs.HALF_READ)

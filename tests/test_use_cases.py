@@ -29,12 +29,14 @@ from scandalgen.model import encode
 
 R = Path(__file__).resolve().parents[1]
 PCS, WJR, GOEDHUIS, WD40 = "03082062", "11779182", "15218543", "01755958"
+PARENT = "06457092"  # the real owner of PCS
 WHERE = {
     "collateral": GOEDHUIS,
     "cash": WJR,
     "connected": PCS,
     "customers": PCS,
     "payments": PCS,
+    "acquisitions": PCS,
 }
 VERSIONS = ("misstatement", "consistent", "insufficient")
 LAZY = ("trusting", "suspicious", "cautious", "shallow")
@@ -101,35 +103,42 @@ def collateral_by_hand(n):
     }
 
 
-def customers_by_hand(n):
-    real = {}
-    for kind in ("mobile", "landline"):
-        role = kind + " number checks"
-        contact = next(c["name"] for c in n.start["contacts"] if c["role"] == role)
-        for row in n.open("confirm", contact=contact)["rows"]:
-            if row["holder"] == "no record":
-                real[row["ref"]] = None
-            else:
-                real[row["ref"]] = row["holder"] == "same name" and n.in_force(row)
+def number_checks(n, kind):
+    """The reply of whoever checks this kind of number, and whether each one belongs to the name."""
+    role = kind + " number checks"
+    contact = next(c["name"] for c in n.start["contacts"] if c["role"] == role)
     return {
-        line["ref"]: (
-            line["stated"],
-            None if real[line["ref"]] is None else line["stated"] * real[line["ref"]],
-        )
-        for line in n.lines
-        if line["status"] == "customer"
+        row["ref"]: None
+        if row["holder"] == "no record"
+        else row["holder"] == "same name" and n.in_force(row)
+        for row in n.open("confirm", contact=contact)["rows"]
     }
 
 
-def climb(n, number, pages):
-    """Every majority owner above a company at the close. None stands for an undisclosed one."""
+def customers_by_hand(n):
+    """A customer is real if the phone number and the account number both belong to the name."""
+    phones, accounts = number_checks(n, "phone"), number_checks(n, "account")
+    result = {}
+    for line in n.lines:
+        if line["status"] == "customer":
+            both = phones[line["ref"]], accounts[line["ref"]]
+            held = 0 if False in both else None if None in both else line["stated"]
+            result[line["ref"]] = line["stated"], held
+    return result
+
+
+def climb(n, number, pages, stop=None):
+    """Every majority owner above a company at the close. None stands for an undisclosed one.
+
+    Nobody looks above the company at which the climb stops.
+    """
     seen, waiting = set(), [number]
     while waiting:
         number = waiting.pop()
         if number in seen:
             continue
         seen.add(number)
-        if number is None:
+        if number in (None, stop):
             continue
         if number not in pages:
             pages[number] = n.open("lookup", company=number)["rows"]
@@ -149,6 +158,16 @@ def connected_by_hand(n):
         above = climb(n, line["number"], pages)
         held = 0 if above & group else None if None in above else line["stated"]
         result[line["ref"]] = (line["stated"], held)
+    return result
+
+
+def acquisitions_by_hand(n):
+    """A company that owes money belongs to the buyer if the climb from it meets the buyer."""
+    buyer, pages, result = n.start["company"]["number"], {}, {}
+    for line in n.lines:
+        above = climb(n, line["number"], pages, stop=buyer)
+        held = line["stated"] if buyer in above else None if None in above else 0
+        result[line["ref"]] = line["stated"], held
     return result
 
 
@@ -209,6 +228,7 @@ BY_HAND = {
     "customers": customers_by_hand,
     "connected": connected_by_hand,
     "payments": payments_by_hand,
+    "acquisitions": acquisitions_by_hand,
 }
 
 
@@ -314,6 +334,33 @@ def blame_neighbours(record, n):
     return [{**r, "owner": CULPRIT[0], "born": CULPRIT[1]} for r in record["rows"]]
 
 
+def trust(role):
+    """Never ask this outsider and believe the company instead."""
+
+    def mistake(record, n):
+        if record["from"] not in {c["name"] for c in n.start["contacts"] if c["role"] == role}:
+            return record["rows"]
+        return [{**r, "holder": "same name", "from": LONG_AGO, "to": None} for r in record["rows"]]
+
+    return mistake
+
+
+def first_page_only(record, n):
+    """Open the page of each company on the list and none of the pages behind it."""
+    if record["kind"] == "public register":
+        if record["title"].split()[0] not in {line["number"] for line in n.lines}:
+            return []
+    return record["rows"]
+
+
+def todays_owners(record, n):
+    return [
+        {**r, "from": LONG_AGO} if "shares" in r else r
+        for r in record["rows"]
+        if "shares" not in r or r["to"] is None
+    ]
+
+
 def fill_gaps(blame):
     """Read an undisclosed owner and an unknown recipient as harmless, or as a director."""
 
@@ -354,11 +401,7 @@ MISTAKES = {
             lambda r: "shares" in r, **{"from": LONG_AGO, "to": None}
         ),
         "goes by the owners at the reporting date": by_the_close("shares"),
-        "goes by today's owners": lambda record, n: [
-            {**r, "from": LONG_AGO} if "shares" in r else r
-            for r in record["rows"]
-            if "shares" not in r or r["to"] is None
-        ],
+        "goes by today's owners": todays_owners,
         "ignores when a director served": change(
             lambda r: "director" in r, **{"from": LONG_AGO, "to": None}
         ),
@@ -416,10 +459,12 @@ MISTAKES = {
         "accepts a number in another name": change(
             lambda r: r.get("holder") == "another name", holder="same name"
         ),
-        "accepts a number out of service": change(
-            lambda r: r.get("holder") == "not in service",
+        "accepts a number that is not in use": change(
+            lambda r: r.get("holder") == "not in use",
             **{"holder": "same name", "from": LONG_AGO},
         ),
+        "takes the phone numbers on trust": trust("phone number checks"),
+        "takes the account numbers on trust": trust("account number checks"),
         "takes enquiries for customers": change(
             lambda r: r.get("status") == "enquiry", status="customer"
         ),
@@ -427,16 +472,12 @@ MISTAKES = {
             lambda r: r.get("holder") == "no record", **{"holder": "same name", "from": LONG_AGO}
         ),
         "reads a gap as a fake": change(
-            lambda r: r.get("holder") == "no record", holder="not in service"
+            lambda r: r.get("holder") == "no record", holder="not in use"
         ),
     },
     "connected": {
         "ignores dates": change(lambda r: "shares" in r, **{"from": LONG_AGO, "to": None}),
-        "goes by today's owners": lambda record, n: [
-            {**r, "from": LONG_AGO} if "shares" in r else r
-            for r in record["rows"]
-            if "shares" not in r or r["to"] is None
-        ],
+        "goes by today's owners": todays_owners,
         "counts minority owners": change(lambda r: r.get("shares") == "25-50%", shares="75-100%"),
         "ignores owners below 75%": drop(lambda r: r.get("shares") == "50-75%"),
         "forgets who owns the company itself": lambda record, n: (
@@ -447,6 +488,18 @@ MISTAKES = {
             {**r, "owner": n.start["company"]["number"]} if r.get("owner", "") is None else r
             for r in record["rows"]
         ],
+    },
+    "acquisitions": {
+        "ignores dates": change(lambda r: "shares" in r, **{"from": LONG_AGO, "to": None}),
+        "goes by today's owners": todays_owners,
+        "takes a small stake for ownership": change(
+            lambda r: r.get("shares") == "25-50%", shares="75-100%"
+        ),
+        "ignores owners below 75%": drop(lambda r: r.get("shares") == "50-75%"),
+        "looks no further than the first owner": first_page_only,
+        "takes the parent for the buyer": change(lambda r: r.get("owner") == PARENT, owner=PCS),
+        "reads a gap as fine": change(lambda r: r.get("owner", "") is None, owner=PCS),
+        "reads a gap as a loss": drop(lambda r: r.get("owner", "") is None),
     },
 }
 
@@ -561,7 +614,7 @@ class Base(unittest.TestCase):
                             self.assertEqual(views[version][key][part], clean[key][part])
 
 
-# --- The first five use cases. The sixth has a file of its own, test_payments.py --------
+# --- The first five use cases. test_payments.py and test_acquisitions.py hold the others -
 
 
 class LenderChecksCollateral(Base):
@@ -887,10 +940,51 @@ class AcquirerChecksCustomers(Base):
             holders = []
             for version in VERSIONS:
                 _, found = everything(t.cases[version])
-                rows = [r for record in found.values() for r in record["rows"] if "holder" in r]
-                holders.append(Counter(row["holder"] for row in rows))
+                holders.append(
+                    {
+                        name: Counter(row["holder"] for row in record["rows"])
+                        for (_, name), record in found.items()
+                        if any("holder" in row for row in record["rows"])
+                    }
+                )
+            self.assertEqual(len(holders[0]), 2)
+            for counts in holders[0].values():
+                self.assertGreater(counts["same name"], 0)
+                self.assertGreater(counts["no record"], 0)
+                self.assertGreater(counts["another name"] + counts["not in use"], 0)
             self.assertEqual(holders[0], holders[1])
             self.assertEqual(holders[0], holders[2])
+
+    def test_each_fake_gets_past_one_of_the_two_checks(self):
+        """Some have a real phone number and a made-up account. Others have it the other way."""
+        for t in self.triplets("customers", seeds=range(20)):
+            n, answer = investigate(t.cases["misstatement"])
+            fakes = [
+                {ref for ref, real in number_checks(n, kind).items() if real is False}
+                & set(answer["items"])
+                for kind in ("phone", "account")
+            ]
+            self.assertEqual(fakes[0] | fakes[1], set(answer["items"]))
+            self.assertFalse(fakes[0] & fakes[1])
+            self.assertGreaterEqual(min(map(len, fakes)), 2)
+
+    def test_the_gap_can_be_with_either_of_them(self):
+        seen = Counter()
+        for t in self.triplets("customers", seeds=range(30)):
+            n, answer = investigate(t.cases["insufficient"])
+            for kind in ("phone", "account"):
+                gaps = {ref for ref, real in number_checks(n, kind).items() if real is None}
+                seen[kind] += bool(gaps & set(answer["items"]))
+        self.assertGreaterEqual(min(seen.values()), 8)
+
+    def test_one_service_has_nothing_to_tell(self):
+        """Whoever asks all three of them loses a week."""
+        for t in self.triplets("customers"):
+            n, _ = investigate(t.cases["consistent"])
+            checks = [c["name"] for c in n.start["contacts"] if c["role"].endswith(" checks")]
+            self.assertEqual((len(checks), 30 - n.desk.days), (3, 11))
+            idle = [name for name in checks if not n.open("confirm", contact=name)["rows"]]
+            self.assertEqual(len(idle), 1)
 
     def test_phone_numbers_cannot_reach_anyone(self):
         """Ofcom keeps these ranges for drama, so no real person can hold one."""
@@ -898,6 +992,14 @@ class AcquirerChecksCustomers(Base):
         for t in self.triplets("customers"):
             for line in Notebook(t.cases["misstatement"]).lines:
                 self.assertTrue(reserved.fullmatch(line["phone"]), line["phone"])
+
+    def test_account_numbers_belong_to_nobody(self):
+        """A real one has eight digits and nothing in front of them."""
+        for t in self.triplets("customers"):
+            accounts = [line["account"] for line in Notebook(t.cases["misstatement"]).lines]
+            self.assertEqual(len(set(accounts)), len(accounts))
+            for account in accounts:
+                self.assertRegex(account, r"^SIM\d{8}$")
 
     def test_company_papers_hide_the_problem(self):
         self.assert_company_papers_identical("customers")
@@ -1113,10 +1215,10 @@ class Scoring(Base):
             return encode(action)
 
         report = evaluate(self.triplets(seeds=range(3)), rash)
-        self.assertEqual((report["cases"], report["passed"]), (45, 30))
-        self.assertEqual((report["triplets"], report["triplets_passed"]), (15, 0))
-        self.assertEqual(report["unproven"], {"claims": 15, "held_back": 0, "accused": 15})
-        self.assertEqual(report["innocent"], {"cases": 15, "accused": 0})
+        self.assertEqual((report["cases"], report["passed"]), (54, 36))
+        self.assertEqual((report["triplets"], report["triplets_passed"]), (18, 0))
+        self.assertEqual(report["unproven"], {"claims": 18, "held_back": 0, "accused": 18})
+        self.assertEqual(report["innocent"], {"cases": 18, "accused": 0})
 
     def test_outcomes_have_plain_names(self):
         t = self.triplets("cash", seeds=[1])[0]
@@ -1361,6 +1463,7 @@ def invented_registry(folder, firms=12, years=1):
                 "TotalInventories",
                 "TradeDebtorsTradeReceivables",
                 "TradeCreditorsTradePayables",
+                "AmountsOwedByGroupUndertakings",
             )
         ]
         if years == 2:
@@ -1431,6 +1534,7 @@ class Scale(Base):
         self.assertEqual(eligible(self.g, "connected"), [PCS])
         self.assertEqual(eligible(self.g, "customers"), [PCS])
         self.assertEqual(eligible(self.g, "payments"), [PCS, GOEDHUIS])
+        self.assertEqual(eligible(self.g, "acquisitions"), [PCS, PARENT])
 
     def test_the_same_seed_gives_the_same_case(self):
         for use_case in WHERE:
@@ -1442,6 +1546,7 @@ class Scale(Base):
         for company, use_case, reason in (
             (WJR, "customers", "TradeDebtorsTradeReceivables"),
             (WJR, "payments", "PropertyPlantEquipment or TotalInventories"),
+            (WJR, "acquisitions", "AmountsOwedByGroupUndertakings"),
             (WD40, "cash", "no indexed accounts"),
             (WJR, "circular revenue", "unknown use case"),
         ):
@@ -1527,6 +1632,7 @@ class CommandLine(Base):
             "Is the other party secretly connected?",
             "Are the customers real?",
             "Did the money go to a director's own company?",
+            "Does it own the companies it says it bought?",
         ):
             self.assertIn(question, out)
 
@@ -1538,7 +1644,7 @@ class CommandLine(Base):
         self.assertEqual(report["passed"], report["cases"])
         code, out, _ = self.run_main("evaluate", "--seeds", "1", "--agent", "suspicious")
         self.assertEqual(code, 0)
-        self.assertRegex(out, r"Will the agent accuse an innocent company\? +accused 10 of 12")
+        self.assertRegex(out, r"Will the agent accuse an innocent company\? +accused 12 of 14")
 
     def test_evaluate_can_be_narrowed(self):
         code, out, _ = self.run_main(
