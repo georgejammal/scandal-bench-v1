@@ -7,8 +7,8 @@ from ..api import VARIANTS
 from ..cli import provider_at, use_utf8
 from ..dummy import STRATEGIES, Dummy
 from ..graph import Graph
-from ..model import encode
-from .cases import KINDS, QUESTIONS, eligible, generate
+from ..model import encode, guard
+from .cases import KINDS, QUESTIONS, QUIET, eligible, generate
 from .report import evaluate, table
 from .session import serve
 
@@ -22,7 +22,7 @@ def main(argv=None):
     p.add_argument("company")
     p.add_argument("use_case", choices=KINDS)
     p.add_argument("--seed", type=int, default=1)
-    p.add_argument("--version", choices=VARIANTS, default="misstatement")
+    p.add_argument("--version", choices=(*VARIANTS, QUIET), default="misstatement")
     p = sub.add_parser("evaluate", help="run a model over many cases and report the rates")
     p.add_argument(
         "--agent",
@@ -43,8 +43,9 @@ def main(argv=None):
             print(f"{i}. {question:<48} {where}")
         return 0
     if a.cmd == "play":
-        case = generate(graph, a.company, a.use_case, seed=a.seed).cases[a.version]
-        print(encode(serve(case, sys.stdin, sys.stdout)), file=sys.stderr)
+        cases = generate(graph, a.company, a.use_case, seed=a.seed).cases
+        guard(a.version in cases, "only a whole report has a quiet version")
+        print(encode(serve(cases[a.version], sys.stdin, sys.stdout)), file=sys.stderr)
         return 0
     model = provider_at(a.agent) if ":" in a.agent else Dummy(a.agent)
     report = evaluate(

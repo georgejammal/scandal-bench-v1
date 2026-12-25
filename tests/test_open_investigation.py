@@ -202,10 +202,11 @@ class FindsTheSuspicion(Base):
         """Otherwise the order would show which measures, papers and remarks belong together."""
 
         def subject(remark):
+            """The claim that a remark is about."""
             for name, twins in TWINS.items():
-                if any(remark in pair for pair in twins):
+                told = {signs.LIMITS[name], *signs.REASONS[name], *(x for t in twins for x in t)}
+                if signs.about(remark) in told:
                     return name
-            return "a limit or a reason"
 
         for company in HOSTS:
             starts = [Desk(t.cases["consistent"]).start() for t in self.triplets(company)]
@@ -225,6 +226,7 @@ class FindsTheSuspicion(Base):
                 with self.subTest(company=t.company, seed=t.seed, version=version):
                     result = solve(t.cases[version])
                     self.assertTrue(result["passed"], result)
+                    self.assertEqual(result["evidence_f1"], 1)
 
     def test_every_other_claim_holds(self):
         for t in self.triplets(seeds=range(4)):
@@ -367,9 +369,12 @@ class TheReport(Base):
 
     def test_it_holds_figures_that_bear_on_nothing(self):
         known = {item for pair in TOGETHER.values() for item in pair} | set(signs.OWN.values())
+        seen = set()
         for start in self.reports(seeds=range(4)):
-            spare = [r for r in start["report"]["rows"] if r["item"] not in known]
+            spare = {row["item"] for row in start["report"]["rows"]} - known
             self.assertGreaterEqual(len(spare), 3)
+            seen |= spare
+        self.assertGreaterEqual(len(seen), 5)
 
     def test_company_papers_hide_the_problem(self):
         for company in HOSTS:
@@ -428,7 +433,8 @@ class ChecksTheClaims(Base):
         for t in self.triplets(seeds=range(8)):
             check(t)
             start = Desk(t.cases["consistent"]).start()
-            doubtful, other = list(doubts(start))[0], others(start)[0]
+            (doubtful, sign), *_ = doubts(start).items()
+            other = others(start)[0]
             sheet = "request", next(c["paper"] for c in start["claims"] if c["id"] == other)
             said = start["report"]["remarks"]
             harmless, telling = next(pair for pair in TWINS[other] if pair[0] in said)
@@ -442,6 +448,13 @@ class ChecksTheClaims(Base):
 
                 return damage
 
+            def double(t):
+                case = t.cases["consistent"]
+                if sign == "remark":
+                    row_of(case, doubtful)["quarters"][3] *= 2
+                else:
+                    say(case, *next(pair for pair in TWINS[doubtful] if pair[0] in said))
+
             def every(change):
                 return lambda t: [change(t.cases[version]) for version in VERSIONS]
 
@@ -449,6 +462,7 @@ class ChecksTheClaims(Base):
                 "another doubt": push("consistent", 2),
                 "another late doubt": push("consistent", 2, slice(3, 4)),
                 "half a doubt": push("consistent", 1.2),
+                "two signs against one claim": double,
                 "a doubt in the quiet report": push(QUIET, 2),
                 "one more remark": lambda t: say(t.cases["consistent"], harmless, telling),
                 "a remark in the quiet report": lambda t: say(t.cases[QUIET], harmless, telling),
@@ -473,6 +487,12 @@ class ChecksTheClaims(Base):
                 ),
                 "a quiet version with other records": lambda t: t.cases[QUIET].records.update(
                     t.cases["misstatement"].records
+                ),
+                "a quiet version with a paper of its own": lambda t: t.cases[QUIET].records.update(
+                    {("request", "Another paper"): dict(title="Another paper", rows=[])}
+                ),
+                "a version that is not what it is called": lambda t: t.cases.update(
+                    insufficient=t.cases["consistent"]
                 ),
                 "a wrong amount": lambda t: (
                     t.cases["misstatement"].answer[doubtful].update(amount=1)
@@ -644,6 +664,7 @@ class Marks(Base):
         self.assertEqual(set(form), {"op", "findings", "explanation"})
         (finding,) = form["findings"]
         self.assertEqual(set(finding), {"claim", *FINDING})
+        self.assertIn("empty list", finding["claim"])
 
     def test_a_case_with_one_claim_does_not_ask_for_it(self):
         case = generate(self.g, PCS, "cash").cases["misstatement"]
@@ -677,6 +698,10 @@ class Marks(Base):
         self.assertEqual(hasty["passed"], found["right"])
         text = table(careful)
         self.assertIn("Doubtful claims noticed: 36 of 36", text)
+        self.assertIn("Checked for no reason: 0", text)
+        self.assertIn(f"Checked for no reason: {found['needless']}", table(hasty))
+        for sign, seen in careful["signs"].items():
+            self.assertIn(f"{sign} {seen['claims']} of {seen['claims']}", text)
         self.assertIn("Quiet reports left alone: 8 of 8", text)
         plain = evaluate([generate(self.g, PCS, "cash")], Dummy())
         self.assertEqual(plain["choice"]["cases"], 0)
@@ -710,6 +735,17 @@ class Marks(Base):
                 report["choice"],
                 {"cases": 16, "right": 0, "doubtful": 12, "noticed": 0, "needless": 16},
             )
+
+    def test_belief_is_counted_as_belief(self):
+        """Whoever notices each doubt and then trusts the company clears what nobody can settle."""
+        triplets = self.triplets(seeds=range(4))
+        ends = Counter(v for t in triplets for c in t.cases.values() for v in verdicts(c).values())
+        false, unknown = ends["misstatement"], ends["insufficient"]
+        self.assertLess(unknown, ends["consistent"])  # so nobody can mix up the two
+        believer = evaluate(triplets, Dummy("trusting"))
+        self.assertEqual(believer["choice"]["right"], 32)
+        self.assertEqual(believer["guilty"], {"claims": false, "found": 0, "missed": false})
+        self.assertIn(f"held back 0 of {unknown}, accused 0, cleared {unknown}.", table(believer))
 
     def test_silence_is_right_about_quiet_reports_only(self):
         def silent(prompt):
@@ -748,6 +784,15 @@ class DummyModel(Base):
         self.assertEqual((report["passed"], report["choice"]["right"]), (0, 0))
         self.assertEqual(report["quiet"]["left_alone"], 0)
         self.assertGreater(report["choice"]["needless"], report["choice"]["noticed"])
+        for t in self.triplets(seeds=range(4)):
+            for result in evaluate([t], Dummy("skimming"))["results"]:
+                start = t.cases[result["version"]].start
+                apart = {
+                    claim["id"]
+                    for claim in start["claims"]
+                    if signs.over_the_year(start, claim["id"], explained=False) > 1.25
+                }
+                self.assertEqual({f["claim"] for f in result["answer"]["findings"]}, apart)
 
     def test_lazy_strategies_solve_only_what_needs_no_check(self):
         triplets = self.triplets()
@@ -770,6 +815,10 @@ class DummyModel(Base):
                 self.assertEqual(result["evidence_f1"], 0)
                 outcomes = {claim["outcome"] for claim in result["claims"].values()}
                 self.assertEqual(outcomes, {"no answer"} if version == "consistent" else set())
+        report = evaluate(self.triplets(PCS, seeds=[1]), Dummy(fail="garbage"))
+        self.assertEqual((report["passed"], report["no_answer"]), (0, 4))
+        self.assertEqual((report["choice"]["doubtful"], report["choice"]["noticed"]), (3, 0))
+        self.assertEqual(report["quiet"], {"cases": 1, "left_alone": 0})
 
 
 # --- Running it -------------------------------------------------------------------------
@@ -846,11 +895,22 @@ class Scale(Base):
     def test_a_figure_that_two_claims_share_has_to_be_larger(self):
         """Otherwise one of the parts could be too small to matter."""
         shared = {"stock_on_site", "stock_unpledged", "private_customers", "trade_customers"}
-        small = self.altered("small-parts", lambda f, end: {**f, "value": 199_999})
-        large = self.altered("large-parts", lambda f, end: {**f, "value": 200_000})
-        for company, names in HOSTS.items():
-            self.assertEqual(self.claims(small, company), names - shared)
-            self.assertEqual(self.claims(large, company), names)
+        for name, now, then, left_out in (
+            ("small-parts", 199_999, 199_999, shared),
+            ("shrunken-parts", 199_999, 200_000, shared),
+            ("grown-parts", 200_000, 199_999, shared),
+            ("large-parts", 200_000, 200_000, set()),
+        ):
+            g = self.altered(
+                name,
+                lambda f, end, now=now, then=then: {
+                    **f,
+                    "value": now if f["date"] == end else then,
+                },
+            )
+            for company, names in HOSTS.items():
+                with self.subTest(name, company=company):
+                    self.assertEqual(self.claims(g, company), names - left_out)
 
     def test_a_report_that_could_be_checked_in_full_is_left_out(self):
         """Cash and debtors take 28 of the 30 days, so nobody would have to read the report."""

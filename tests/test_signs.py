@@ -80,7 +80,7 @@ LIMITS = {
     "stock_unpledged": "The loan contracts let the company keep goods worth at most £# unpledged.",
     "private_customers": "No private customer may owe more than £#.",
     "trade_customers": "No trade customer may get a discount of more than #%.",
-    "fixed_assets": "The company told its insurer that its own equipment is worth at most £#.",
+    "fixed_assets": "The company may own equipment worth at most £# and has to lease the rest.",
     "payments": "The company may pay at most £# for one piece of equipment.",
 }
 
@@ -224,10 +224,15 @@ def jumped(start, item):
     return last * len(before) / sum(before)
 
 
+def about(remark):
+    """A remark without its number, as in the tables above."""
+    return re.sub(r"\d[\d,]*", "#", remark)
+
+
 def heard(start, sentence):
     """The number that a remark has in the place of #, or None if nobody made that remark."""
     for remark in start["report"]["remarks"]:
-        if re.sub(r"\d[\d,]*", "#", remark) == sentence:
+        if about(remark) == sentence:
             return int(re.search(r"\d[\d,]*", remark)[0].replace(",", ""))
     return None
 
@@ -297,20 +302,28 @@ def others(start):
 # --- Shared by the tests of whole reports -----------------------------------------------
 
 
+READ = {}  # openings that some test has already asked for. Nobody may change them
+
+
 class Base(single.Base):
     def triplets(self, *companies, seeds=SEEDS):
         return [generate(self.g, c, "open", seed=s) for c in companies or HOSTS for s in seeds]
 
-    def openings(self, seeds=SEEDS, version="consistent"):
-        return [Desk(t.cases[version], key=b"k").start() for t in self.triplets(seeds=seeds)]
+    def both(self, *companies, seeds=SEEDS):
+        """The doubtful opening and the quiet one of every case."""
+        for company in companies or HOSTS:
+            for seed in seeds:
+                if (company, seed) not in READ:
+                    cases = generate(self.g, company, "open", seed=seed).cases
+                    pair = [cases[version] for version in ("consistent", QUIET)]
+                    READ[company, seed] = [Desk(case, key=b"k").start() for case in pair]
+                yield READ[company, seed]
+
+    def openings(self, *companies, seeds=SEEDS):
+        return [doubtful for doubtful, _ in self.both(*companies, seeds=seeds)]
 
     def reports(self, seeds=SEEDS):
-        """Every doubtful report and every quiet one."""
-        return [
-            Desk(t.cases[version], key=b"k").start()
-            for t in self.triplets(seeds=seeds)
-            for version in ("consistent", QUIET)
-        ]
+        return [start for pair in self.both(seeds=seeds) for start in pair]
 
     def assert_report_agrees(self, case):
         """Whatever the report and the papers both speak about, they put at the same amount."""
@@ -388,12 +401,12 @@ class Base(single.Base):
 class Signs(Base):
     def test_a_report_speaks_against_none_one_or_two_claims(self):
         for company in HOSTS:
-            sizes = Counter()
-            for t in self.triplets(company, seeds=range(20)):
-                self.assertEqual(set(t.cases), {*DOUBTFUL, QUIET})
-                sizes[len(doubts(Desk(t.cases["consistent"]).start()))] += 1
-                self.assertEqual(doubts(Desk(t.cases[QUIET]).start()), {})
+            pairs = list(self.both(company, seeds=range(20)))
+            sizes = Counter(len(doubts(doubtful)) for doubtful, _ in pairs)
             self.assertEqual(sizes, {1: 10, 2: 10})
+            self.assertEqual([doubts(quiet) for _, quiet in pairs], [{}] * 20)
+        for t in self.triplets(seeds=[1, 2]):
+            self.assertEqual(set(t.cases), {*DOUBTFUL, QUIET})
 
     def test_a_claim_fits_or_clearly_does_not(self):
         """Nothing lies in between, and no claim shows two signs at once."""
@@ -429,8 +442,8 @@ class Signs(Base):
     def test_every_claim_can_show_every_sign(self):
         for company, names in HOSTS.items():
             alone, pairs, signs_together = set(), set(), set()
-            for t in self.triplets(company, seeds=range(80)):
-                found = doubts(Desk(t.cases["consistent"]).start())
+            for start in self.openings(company, seeds=range(80)):
+                found = doubts(start)
                 if len(found) == 1:
                     alone |= set(found.items())
                 else:
@@ -445,8 +458,8 @@ class Signs(Base):
         """The command line runs that many."""
         for company in HOSTS:
             seen = set()
-            for t in self.triplets(company, seeds=range(1, 6)):
-                seen |= set(doubts(Desk(t.cases["consistent"]).start()).values())
+            for start in self.openings(company, seeds=range(1, 6)):
+                seen |= set(doubts(start).values())
             self.assertEqual(seen, set(SIGNS))
 
     def test_the_figures_point_at_a_claim_that_says_too_much(self):
@@ -479,7 +492,7 @@ class Signs(Base):
                 self.assertIn(words, rules)
             for sign in ("last quarter", "limit"):  # the agent has to think of these itself
                 self.assertNotIn(sign, rules)
-            for words in ("auditors", "quarter", "same seasons"):
+            for words in ("auditors", "quarter", "same seasons", "nobody has followed them up"):
                 self.assertIn(words, start["report"]["text"])
 
 
@@ -504,9 +517,26 @@ class Lookalikes(Base):
                 self.assertNotEqual(reason(start, name), 1)
 
     def test_figures_jump_together_in_every_report(self):
+        """Up as often as down. Otherwise the rarer direction would point at a doubt."""
+        up = []
         for start in self.reports(seeds=range(20)):
-            jumps = [abs(leap(start, TOGETHER[name][0])) >= log(1.25) for name in others(start)]
-            self.assertGreaterEqual(sum(jumps), 1)
+            jumps = [leap(start, TOGETHER[name][0]) for name in others(start)]
+            far = [jump > 0 for jump in jumps if abs(jump) >= log(1.25)]
+            self.assertGreaterEqual(len(far), 1)
+            up += far
+        self.assertAlmostEqual(sum(up) / len(up), 0.5, delta=0.2)
+
+    def test_figures_that_bear_on_nothing_move_as_much_as_the_others(self):
+        """Otherwise a figure that jumped or changed would have to be about a claim."""
+        known = {item for pair in TOGETHER.values() for item in pair} | set(OWN.values())
+        for company in HOSTS:
+            changes, jumps = [], []
+            for start in self.openings(company, seeds=range(40)):
+                for item in set(table_of(start)) - known:
+                    changes.append(abs(moved(start, item)) >= log(1.25))
+                    jumps.append(abs(leap(start, item)) >= log(1.25))
+            for seen in (changes, jumps):
+                self.assertGreater(sum(seen) / len(seen), 0.3)
 
     def test_every_claim_has_one_limit_and_one_remark_of_its_own(self):
         """So their number says nothing. The same goes for the reasons."""
@@ -517,10 +547,19 @@ class Lookalikes(Base):
                 name = claim["id"]
                 twins = [text for pair in TWINS[name] for text in pair]
                 self.assertEqual(sum(text in remarks for text in twins), 1)
-                self.assertIsNotNone(heard(start, LIMITS[name]))
+                limit = str(heard(start, LIMITS[name]))
+                self.assertLessEqual(len(limit.rstrip("0")), 3)  # nobody sets a limit of £458,732
                 reasons += sum(heard(start, text) is not None for text in REASONS[name])
             self.assertEqual(reasons, 3)
             self.assertEqual(len(remarks), 2 * len(start["claims"]) + 3)
+
+    def test_harmless_limits_are_nearly_used_up(self):
+        """If they were all far away, a glance would do to see which one is broken."""
+        close = [
+            max(of_the_limit(start, name) for name in others(start)) > 0.6
+            for start in self.reports(seeds=range(40))
+        ]
+        self.assertGreater(sum(close) / len(close), 0.7)
 
     def test_a_reason_or_a_season_is_no_sign(self):
         """They come with doubtful claims exactly as often as with the others."""
@@ -538,18 +577,22 @@ class Lookalikes(Base):
 
     def test_a_quiet_report_differs_only_where_the_doubt_is(self):
         """Same company, same papers, same people to ask. Only the sign is gone."""
-        for t in self.triplets(seeds=range(20)):
-            start, quiet = (Desk(t.cases[v], key=b"k").start() for v in ("consistent", QUIET))
+        for start, quiet in self.both(seeds=range(40)):
             self.assertEqual({**start, "report": 0}, {**quiet, "report": 0})
             found = doubts(start)
             for one, two in zip(start["report"]["rows"], quiet["report"]["rows"]):
                 self.assertEqual(one["item"], two["item"])
                 if one != two:
                     self.assertIn(one["item"], [TOGETHER[name][1] for name in found])
-            pairs = zip(start["report"]["remarks"], quiet["report"]["remarks"])
-            changed = [(one, two) for one, two in pairs if one != two]
-            spoken = [sign for sign in found.values() if sign in ("limit", "remark")]
-            self.assertEqual(len(changed), len(spoken))
+            pairs = list(zip(start["report"]["remarks"], quiet["report"]["remarks"]))
+            for one, two in pairs:
+                if one != two and about(one) == about(two):  # a limit covers other figures now
+                    self.assertIn(about(one), [LIMITS[name] for name in found])
+            twins = {(two, one) for one, two in pairs if about(one) != about(two)}
+            told = [name for name, sign in found.items() if sign == "remark"]
+            self.assertEqual(len(twins), len(told))
+            self.assertLessEqual(twins, {pair for name in told for pair in TWINS[name]})
+        for t in self.triplets(seeds=range(4)):
             one, two = (everything(t.cases[version])[1] for version in ("consistent", QUIET))
             self.assertEqual(one, two)
 
@@ -701,10 +744,7 @@ class Tricks(Base):
             "total length": lambda s: len(encode(s["report"])),
         }
         for company in HOSTS:
-            starts = [
-                [Desk(t.cases[version], key=b"k").start() for version in ("consistent", QUIET)]
-                for t in self.triplets(company, seeds=range(60))
-            ]
+            starts = list(self.both(company, seeds=range(60)))
             for name, look in looks.items():
                 doubtful, quiet = ([look(start) for start in column] for column in zip(*starts))
                 wins = [(one > two) + (one == two) / 2 for one in doubtful for two in quiet]
@@ -745,15 +785,14 @@ class Remarks(Base):
         }
         self.assertGreaterEqual(said[0] * 2, said[1])
 
-    def test_every_kind_of_remark_turns_up(self):
+    def test_every_remark_turns_up(self):
         seen = set()
-        for start in self.reports(seeds=range(80)):
+        for start in self.openings(seeds=range(130)):
             seen |= set(start["report"]["remarks"])
         for name, twins in TWINS.items():
-            harmless, telling = (sum(text in seen for text in texts) for texts in zip(*twins))
-            with self.subTest(claim=name):
-                self.assertEqual(harmless, 3)
-                self.assertGreaterEqual(telling, 2)
+            for pair in twins:
+                with self.subTest(claim=name, remark=pair[0]):
+                    self.assertLessEqual(set(pair), seen)
 
     def test_each_remark_is_about_one_claim(self):
         """Every sentence names its own subject, so a reader knows which claim it bears on."""
@@ -786,6 +825,9 @@ class Figures(Base):
                 with self.subTest(item=row["item"]):
                     quarters, year = row["quarters"], row["this_year"]
                     self.assertEqual(len(quarters), 4)
+                    if min(quarters) > 1_000:  # a small number of machines may well stay the same
+                        self.assertEqual(len(set(quarters)), 4)
+                        self.assertLess(max(quarters[:3]) / min(quarters[:3]), 1.2)
                     if row["item"] in AT_THE_END:
                         self.assertEqual(quarters[-1], year)
                     elif row["item"] in ON_AVERAGE:
@@ -793,6 +835,24 @@ class Figures(Base):
                         self.assertAlmostEqual(sum(quarters) / 4, year, delta=near)
                     else:
                         self.assertEqual(sum(quarters), year)
+
+    def test_what_was_not_filed_rises_in_some_reports_and_falls_in_others(self):
+        for company, names in HOSTS.items():
+            seen = defaultdict(set)
+            for start in self.openings(company, seeds=range(40)):
+                rows = table_of(start)
+                for item in {TOGETHER[name][0] for name in names}:
+                    if rows[item]["source"] != "filed accounts":
+                        seen[item].add(grown(start, item) > 1)
+            self.assertGreaterEqual(len(seen), 3)
+            for item, rose in seen.items():
+                self.assertEqual(rose, {True, False}, item)
+
+    def test_there_is_always_more_stock_than_the_pledged_part(self):
+        """Two opposite seasons can break that. They do in the first draw for seed 251."""
+        for version in ("consistent", QUIET):
+            for t in self.triplets(GOEDHUIS, seeds=[251]):
+                self.assert_report_agrees(t.cases[version])
 
     def test_no_discount_is_out_of_this_world(self):
         for start in self.reports(seeds=range(60)):

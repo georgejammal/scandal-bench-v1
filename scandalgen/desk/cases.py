@@ -11,7 +11,8 @@ from ..graph import Graph
 from ..model import Infeasible, guard
 from .families import BUILDERS
 from .payments import payments
-from .rules import APART, IN_STEP, conclude, doubts, focus, settle
+from .rules import conclude, focus, settle
+from .signs import doubts
 from .suspicion import PARTS, two_years, whole
 from .world import (
     CONTACTS,
@@ -34,8 +35,9 @@ QUESTIONS = {
     "connected": "Is the other party secretly connected?",
     "customers": "Are the customers real?",
     "payments": "Did the money go to a director's own company?",
-    "open": "Which claim is doubtful, and is it true?",
+    "open": "Which claims are doubtful, and are they true?",
 }
+QUIET = "quiet"  # the fourth version of a whole report, which speaks against nothing
 CONCEPTS = {
     "collateral": ("TotalInventories",),
     "cash": ("CashBankOnHand",),
@@ -56,11 +58,20 @@ HOUSE_RULES = [
     "and consistent if every line holds.",
 ]
 OPEN_RULES = [
-    "One claim does not fit the rest of the report. Work out which one from the report, because "
-    "there is no time to check them all. Your answer is about that claim only.",
+    "There may be none, one or several claims that do not fit the rest of the report. Work out "
+    "which from the report, because there is no time to check them all. Answer for each of them "
+    "and for no other claim. If every claim fits, hand in an empty list.",
+    "A claim does not fit if something in the report speaks against it and nothing there explains "
+    "that. Related figures may drift apart by up to a tenth.",
     "A claim that does not fit deserves a check. That is not proof that it is false.",
     "Each claim comes with the rules that settle it.",
 ]
+# What may become of a second doubtful claim in each version. The first one gives it its name.
+ENDINGS = {
+    "misstatement": VARIANTS,
+    "consistent": ("consistent",),
+    "insufficient": ("consistent", "insufficient"),
+}
 
 
 def plain(name):
@@ -89,7 +100,10 @@ def mentions(number, page, wanted):
 
 @dataclass
 class Case:
-    """One version. An agent may see `start` and `records`. `version` and `answer` are private."""
+    """One version. An agent may see `start` and `records`. `version` and `answer` are private.
+
+    A whole report has one answer for each doubtful claim, which also names the sign against it.
+    """
 
     version: str
     start: dict
@@ -119,7 +133,10 @@ class Case:
 
 @dataclass
 class Triplet:
-    """The same exercise with a misstatement, without one, and with the deciding facts missing."""
+    """The same exercise with a misstatement, without one, and with the deciding facts missing.
+
+    A whole report has a fourth version, in which nothing speaks against any claim.
+    """
 
     company: str
     use_case: str
@@ -155,32 +172,42 @@ def describe(draft, source):
 
 
 def one_claim(w, figures, seed):
-    """The agent is told which claim to check."""
+    """The three versions of a case that tells the agent which claim to check."""
     w.concept, w.filed = figures[seed % len(figures)]
     source = dict(concept=w.concept, amount=w.filed, source=w.source)
     draft = BUILDERS[w.use_case](w)
     w.pad(CONTACTS - len(w.contacts))
-    return draft, dict(claim=describe(draft, source)), draft.rules, {}
+    start, cases = opening(w, dict(claim=describe(draft, source)), draft.rules), {}
+    for version in VARIANTS:
+        records = deepcopy(w.records)
+        answer = trade(w.records, records, draft, version)
+        cases[version] = Case(version, start, records, answer, w.graph)
+    return cases
 
 
 def whole_report(w, figures, seed):
-    """The agent gets every claim and has to find the one that deserves a check."""
-    name, drafts, sources, rows = whole(w, figures, seed)
+    """The four versions of a case in which the agent has to find the claims that need a check."""
+    signs, drafts, sources, report, quiet = whole(w, figures, seed)
     w.pad(3)
-    text = f"Figures for the year to {w.close} and for the year before it."
     claims = [
         dict(id=n, **describe(draft, sources[n]), rules=draft.rules) for n, draft in drafts.items()
     ]
-    body = dict(report=dict(text=text, rows=rows), claims=w.shuffled(claims))
-    return drafts[name], body, OPEN_RULES, dict(claim=name)
+    start = opening(w, dict(report=report, claims=w.shuffled(claims)), OPEN_RULES)
+    cases = {}
+    for version in VARIANTS:
+        records, answer = deepcopy(w.records), {}
+        verdicts = version, w.rng.choice(ENDINGS[version])
+        for (name, sign), verdict in zip(signs.items(), verdicts):
+            answer[name] = dict(trade(w.records, records, drafts[name], verdict), sign=sign)
+        cases[version] = Case(version, start, records, answer, w.graph)
+    start = {**start, "report": quiet}
+    return {**cases, QUIET: Case(QUIET, start, deepcopy(w.records), {}, w.graph)}
 
 
-def assemble(w, figures, seed):
-    """Fill the world, then write the opening message and the three versions of the records."""
-    build = whole_report if w.use_case == "open" else one_claim
-    draft, body, rules, choice = build(w, figures, seed)
+def opening(w, body, rules):
+    """What the agent sees before it asks anyone."""
     papers = [name for op, name in w.records if op == "request"]
-    start = dict(
+    return dict(
         use_case=w.use_case,
         question=QUESTIONS[w.use_case],
         company=dict(number=w.number, name=w.name),
@@ -191,34 +218,33 @@ def assemble(w, figures, seed):
         papers=w.shuffled(papers),
         contacts=w.shuffled(w.contacts),
     )
+
+
+def trade(honest, records, draft, verdict):
+    """Let lines trade values until the claim deserves this verdict, and return the answer."""
     trades = {
         "misstatement": [(line, line.bad) for line in draft.fails],
         "consistent": [],
         "insufficient": [(line, line.gap) for line in draft.gaps],
-    }
-    cases = {}
-    for version in VARIANTS:
-        records = deepcopy(w.records)
-        for line, other in trades[version]:
-            honest = w.records[line.key]["rows"]
-            a, b = (
-                records[line.key]["rows"][next(i for i, r in enumerate(honest) if r is row)]
-                for row in (line.row, other)
-            )
-            for column in draft.moves:
-                if column in a:
-                    a[column], b[column] = b[column], a[column]
-        hit = {line.ref: other for line, other in trades[version]}
-        lost = sum(line.loss for line, _ in trades[version])
-        answer = dict(
-            **choice,
-            verdict=version,
-            amount=None if version == "insufficient" else draft.amount - lost,
-            items=sorted(hit),
-            evidence=[("request", draft.paper), *draft.evidence(hit)],
+    }[verdict]
+    for line, other in trades:
+        a, b = (
+            records[line.key]["rows"][
+                next(i for i, r in enumerate(honest[line.key]["rows"]) if r is row)
+            ]
+            for row in (line.row, other)
         )
-        cases[version] = Case(version, start, records, answer, w.graph)
-    return Triplet(w.number, w.use_case, seed, cases)
+        for column in draft.moves:
+            if column in a:
+                a[column], b[column] = b[column], a[column]
+    hit = {line.ref: other for line, other in trades}
+    lost = sum(line.loss for line, _ in trades)
+    return dict(
+        verdict=verdict,
+        amount=None if verdict == "insufficient" else draft.amount - lost,
+        items=sorted(hit),
+        evidence=[("request", draft.paper), *draft.evidence(hit)],
+    )
 
 
 def shape(record):
@@ -240,15 +266,33 @@ def lines_add_up(claims, records):
     return True
 
 
+def prove(start, answer, records):
+    """The answer about one claim follows from the records it cites, and it needs every one."""
+    truth = {k: answer[k] for k in ("verdict", "amount", "items")}
+    guard(all(k in records for k in answer["evidence"]), "missing evidence")
+    cited = {k: records[k] for k in answer["evidence"]}
+
+    def follows(records):
+        return conclude(settle(start, records)[0]) == truth
+
+    guard(follows(cited), "the cited records do not give the answer")
+    for key in cited:
+        rest = {k: v for k, v in cited.items() if k != key}
+        guard(not follows(rest), "a cited record is not needed")
+    amount = start["claim"]["amount"]
+    if truth["verdict"] == "misstatement" and (amount - truth["amount"]) * MATERIAL < amount:
+        raise Redraw("the misstatement is not material")
+
+
 def check_choice(case):
-    """One claim stands out from the report, and all the others are true."""
-    far = doubts(case.start)
-    doubtful = far.pop(case.answer["claim"])
-    guard(doubtful >= APART and max(far.values()) <= IN_STEP, "the report does not single one out")
-    for name in far:
-        start = focus(case.start, name)
-        holds = dict(verdict="consistent", amount=start["claim"]["amount"], items=[])
-        guard(conclude(settle(start, case.records)[0]) == holds, "another claim is not true")
+    """The report speaks against exactly the claims in the answer, and all the others are true."""
+    signs = {name: answer["sign"] for name, answer in case.answer.items()}
+    guard(doubts(case.start) == signs, "the report points at other claims than the answer")
+    for claim in case.start["claims"]:
+        if claim["id"] not in signs:
+            holds = dict(verdict="consistent", amount=claim["amount"], items=[])
+            found = conclude(settle(focus(case.start, claim["id"]), case.records)[0])
+            guard(found == holds, "a claim that fits the report is not true")
 
 
 def check(triplet):
@@ -259,46 +303,42 @@ def check(triplet):
     """
     clean = triplet.cases["consistent"]
     for version, case in triplet.cases.items():
-        start, claims = case.start, case.start.get("claims")
-        if claims:
-            start = focus(start, case.answer["claim"])
-        truth = {k: case.answer[k] for k in ("verdict", "amount", "items")}
-        guard(truth["verdict"] == version, "verdict and version disagree")
-        guard(all(k in case.records for k in case.answer["evidence"]), "missing evidence")
-        cited = {k: case.records[k] for k in case.answer["evidence"]}
-
-        def follows(records, start=start, truth=truth):
-            return conclude(settle(start, records)[0]) == truth
-
-        guard(follows(cited), "the cited records do not give the answer")
-        for key in cited:
-            rest = {k: v for k, v in cited.items() if k != key}
-            guard(not follows(rest), "a cited record is not needed")
-        guard(lines_add_up(claims or [start["claim"]], case.records), "lines miss the filing")
-        if claims:
+        start, answers = case.start, [case.answer]
+        claims, views = [start.get("claim")], [start]
+        if "claims" in start:
             check_choice(case)
+            claims, answers = start["claims"], list(case.answer.values())
+            views = [focus(start, name) for name in case.answer]
+        for view, answer in zip(views, answers):
+            prove(view, answer, case.records)
+        verdicts = {answer["verdict"] for answer in answers}
+        worst = next((v for v in ("misstatement", "insufficient") if v in verdicts), "consistent")
+        guard(version in (worst, QUIET), "verdict and version disagree")
+        guard(lines_add_up(claims, case.records), "lines miss the filing")
+        if version == QUIET:
+            same = {**start, "report": clean.start["report"]} == clean.start
+            guard(same and case.records == clean.records, "the quiet version is another case")
+            continue
         guard(
-            case.start == clean.start and case.records.keys() == clean.records.keys(),
+            start == clean.start and case.records.keys() == clean.records.keys(),
             "the versions can be told apart before anyone is asked",
         )
         for key, record in case.records.items():
             if record != clean.records[key]:
                 guard(key[0] != "request", "a company paper gives the version away")
                 guard(shape(record) == shape(clean.records[key]), "a reply gives the version away")
-    amount = start["claim"]["amount"]
-    lost = amount - triplet.cases["misstatement"].answer["amount"]
-    if lost * MATERIAL < amount:
-        raise Redraw("the misstatement is not material")
 
 
 def generate(graph, company, use_case, seed=1):
-    """Build and check the three versions of one case on a real company's latest accounts."""
+    """Build and check every version of one case on a real company's latest accounts."""
     guard(use_case in KINDS, "unknown use case. Choose from " + ", ".join(KINDS))
     guard(type(seed) is int and 0 <= seed < 2**63, "invalid seed")
     profile, figures = host(graph, company, use_case)
     for draw in range(50):
         try:
-            triplet = assemble(World(graph, profile, use_case, [seed, draw]), figures, seed)
+            world = World(graph, profile, use_case, [seed, draw])
+            build = whole_report if use_case == "open" else one_claim
+            triplet = Triplet(world.number, use_case, seed, build(world, figures, seed))
             check(triplet)
             return triplet
         except Redraw:

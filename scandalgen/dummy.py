@@ -8,8 +8,9 @@ nothing about how a real model would do.
 import json
 import re
 
-from .desk.rules import UNREAD, Shelf, climb, conclude, doubts, focus, settle
+from .desk.rules import UNREAD, Shelf, climb, conclude, focus, settle
 from .desk.session import FIELD
+from .desk.signs import doubts, skim
 from .model import encode, guard
 from .planner import offline
 
@@ -20,6 +21,7 @@ STRATEGIES = {
     "cautious": "asks the same people as careful, then gives up if any record has a gap",
     "shallow": "asks one outsider, or looks one step up the ownership chain, and stops",
     "hasty": "checks as well as careful, but goes for the largest claim without reading the report",
+    "skimming": "checks as well as careful, but only compares each year of a report with the last",
 }
 FAILURES = (None, "once", "garbage", "decline", "timeout")
 GAPS = ("not available", "no record", "not confirmed", "not disclosed")
@@ -91,19 +93,14 @@ class Dummy:
     # The investigator
 
     def pick(self, start):
-        """The claim to check. All but the hasty one look for the claim that does not fit."""
+        """The claims to check. Most strategies look for every claim that does not fit."""
         if self.strategy == "hasty":
-            return max(start["claims"], key=lambda claim: claim["amount"])["id"]
-        found = doubts(start)
-        return max(found, key=found.get)
+            return [max(start["claims"], key=lambda claim: claim["amount"])["id"]]
+        return skim(start) if self.strategy == "skimming" else list(doubts(start))
 
     def investigate(self, history):
         """Choose the next action from the messages alone. Nothing is remembered between calls."""
         start, records, refused = history[0], {}, set()
-        choice = {}
-        if "claims" in start:
-            choice["claim"] = self.pick(start)
-            start = focus(start, choice["claim"])
         for action, reply in zip(history[1::2], history[2::2]):
             if isinstance(action, dict):
                 key = action["op"], action[FIELD[action["op"]]]
@@ -113,21 +110,24 @@ class Dummy:
                     records[key] = {"rows": reply["found"]}
                 else:
                     refused.add(key)
-        lines, shelf = settle(start, records)
-        wanted = shelf.needs
-        if self.strategy == "trusting":
-            wanted = [("request", title) for title in start["papers"]]
-        elif self.strategy == "shallow":
-            wanted = [k for k in wanted if self.one_step(k, start, records)]
-        for op, name in wanted:
-            if (op, name) not in records and (op, name) not in refused:
-                return {"op": op, FIELD[op]: name}
-        cited = list(records) if self.strategy == "trusting" else shelf.used
+        whole = "claims" in start
+        findings = []
+        for view in [focus(start, name) for name in self.pick(start)] if whole else [start]:
+            lines, shelf = settle(view, records)
+            wanted = shelf.needs
+            if self.strategy == "trusting":
+                wanted = [("request", title) for title in start["papers"]]
+            elif self.strategy == "shallow":
+                wanted = [k for k in wanted if self.one_step(k, view, records)]
+            for op, name in wanted:
+                if (op, name) not in records and (op, name) not in refused:
+                    return {"op": op, FIELD[op]: name}
+            finding = self.judge(view, records, lines)
+            finding["evidence"] = [records[key]["id"] for key in shelf.used]
+            findings.append({"claim": view["use_case"], **finding} if whole else finding)
         return dict(
             op="submit",
-            **choice,
-            **self.judge(start, records, lines),
-            evidence=[records[key]["id"] for key in cited],
+            **(dict(findings=findings) if whole else findings[0]),
             explanation=f"The dummy model {STRATEGIES[self.strategy]}.",
         )
 
@@ -166,12 +166,17 @@ class Dummy:
         return conclude(lines) or dict(verdict="insufficient", amount=None, items=[])
 
     def trail(self, start, records):
-        """Every outside row that mentions a line, directly or on the way up from it."""
+        """Every outside row that mentions a line, directly or on the way up from it.
+
+        Other rows belong to another claim of the same report.
+        """
         sheet = records["request", start["claim"]["paper"]]["rows"]
         trail = {line["ref"]: [] for line in sheet}
         first = {line["ref"]: line.get("number") for line in sheet}
         for (op, _), record in records.items():
             for row in record["rows"] if op == "confirm" else ():
+                if row["ref"] not in trail:
+                    continue
                 trail[row["ref"]].append(row)
                 if "paid_to" in row:
                     first[row["ref"]] = Shelf(records).find(row["paid_to"], row["address"])

@@ -8,21 +8,6 @@ that record yet. The two are kept apart because only the first is a finding.
 MAJORITY = ("50-75%", "75-100%")
 UNREAD = "unread"
 
-# The two measures behind each claim of a whole report. Normally they rise and fall together.
-PAIRS = {
-    "cash": ("Cash at bank", "Interest received from banks"),
-    "stock_on_site": ("Stock", "Fees paid to warehouses"),
-    "stock_unpledged": ("Stock pledged to lenders", "Interest paid on loans against stock"),
-    "private_customers": ("Owed by private customers", "Parcels delivered to private customers"),
-    "trade_customers": (
-        "Average discount for private customers",
-        "Average discount for trade customers",
-    ),
-    "fixed_assets": ("Items rented from leasing firms", "Rent paid to leasing firms"),
-    "payments": ("Average list price of equipment bought", "Average price paid for equipment"),
-}
-IN_STEP, APART = 1.1, 1.4  # up to where two measures agree, and from where on they raise a doubt
-
 # Lines that the company lists but keeps out of its claim.
 ASIDE = {
     "customers": ("enquiry",),
@@ -216,21 +201,6 @@ def focus(start, name):
     """Turn one claim of a whole report into the opening of a case about that claim alone."""
     claim = next(claim for claim in start["claims"] if claim["id"] == name)
     return {**start, "use_case": name, "claim": claim}
-
-
-def doubts(start):
-    """How far the two measures behind each claim have come apart in a year. 1 is not at all."""
-    rows = {row["item"]: row for row in start["report"]["rows"]}
-
-    def growth(item):
-        return rows[item]["this_year"] / rows[item]["last_year"]
-
-    ratios = {}
-    for claim in start["claims"]:
-        first, second = PAIRS[claim["id"]]
-        ratio = growth(first) / growth(second)
-        ratios[claim["id"]] = max(ratio, 1 / ratio)
-    return ratios
 
 
 def claimed(line, use_case):

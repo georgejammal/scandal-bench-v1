@@ -1,24 +1,29 @@
-"""A whole company report in which one claim does not fit the rest.
+"""A whole company report that speaks against none, one or two of its claims.
 
-Two measures stand behind every claim. They normally rise and fall together, and for one claim they
-have come apart. That happens whether the claim is false, true or impossible to settle. So it says
-where to look and never what is true. The other measures move just as far, but in step.
+Two measures stand behind every claim. They normally rise and fall together, and where they do not,
+a remark in the auditors' file explains why. A quiet report and a doubtful one are written from the
+same draws and differ only in the signs against the doubtful claims. Those are there whether a claim
+is false, true or impossible to settle. So they say where to look and never what is true.
 """
 
 from collections.abc import Callable
-from math import exp, log
+from itertools import permutations, product
+from math import ceil, exp, floor, log
+from random import Random
 from typing import NamedTuple
 
 from ..model import Infeasible, guard
 from .families import cash, connected, customers, fixed_assets, stock
 from .payments import payments
-from .rules import PAIRS
+from .signs import CLUES, SIGNS, USED, say
 from .world import SMALLEST, Redraw, World, filed, group_pages
 
-CLAIMS = 3  # with fewer there is hardly anything to choose from
+SLOW = 3  # claims that need outsiders, so that nobody has the time to check them all
+QUICK = ("trade_customers",)  # the public register settles these at once
 A_YEAR = 350, 380  # days between two closes that can be compared
-DRIFT = log(1.5), log(2.1)  # how far the doubtful pair comes apart
-TRIES = 60  # draws for each pair of places that the doubtful claim could take
+DRIFT = log(1.5), log(1.9)  # how far a sign, a season or a stated reason moves a figure
+LOOKALIKES = 3  # claims whose figures part for a stated reason, and claims that have a season
+STEP = 307  # shares no factor with the size of any deck, so that every card gets its turn
 
 
 class First(NamedTuple):
@@ -27,6 +32,7 @@ class First(NamedTuple):
     now: float
     low: float
     high: float
+    line: int = 0  # the largest line of the claim, if a limit applies to each of them
 
 
 class Second(NamedTuple):
@@ -43,8 +49,8 @@ SECOND = {
     "cash": Second("£", "£", 0.02, 0.04, -1),
     "stock_on_site": Second("£", "£", 0.01, 0.02, -1),
     "stock_unpledged": Second("£", "£", 0.05, 0.08, 1),
-    "private_customers": Second("£", "parcels", 0.004, 0.011, -1),
-    "trade_customers": Second("%", "%", 0.9, 1.3, 1),
+    "private_customers": Second("£", "parcels", 0.01, 0.03, -1),
+    "trade_customers": Second("%", "%", 1.2, 1.5, 1),
     "fixed_assets": Second("items", "£", 1500, 6000, 1),
     "payments": Second("£", "£", 0.9, 1.05, 1),
 }
@@ -55,6 +61,19 @@ UNRELATED = {
     "Training days": ("days", 20, 200),
     "Business travel": ("£", 5_000, 50_000),
 }
+# The year ends with the last quarter of a balance. It averages these, and it adds up the rest.
+BALANCES = (
+    "Cash at bank",
+    "Stock",
+    "Trade debtors",
+    "Fixed assets",
+    "Stock pledged to lenders",
+    "Owed by private customers",
+    "Owed by trade customers",
+    "Items rented from leasing firms",
+    "Staff",
+)
+AVERAGES = (*CLUES["trade_customers"][:2], *CLUES["payments"][:2])
 
 
 # The claims that rest on each filed figure. `then` is what last year's accounts showed.
@@ -78,10 +97,11 @@ def debtors(w: World, then):
     w.filed = total * w.rng.randint(35, 65) // 100
     private = customers(w, "private customers")
     w.filed = total - w.filed
-    discount = round(w.rng.uniform(7, 16), 1)
+    discount = round(w.rng.uniform(4, 8), 2)
+    owed = max(row["stated"] for row in w.records["request", private.paper]["rows"])
     return {
-        "private_customers": (private, First(private.amount, then * 0.25, then * 0.75)),
-        "trade_customers": (connected(w), First(discount, 6, 18)),
+        "private_customers": (private, First(private.amount, then * 0.25, then * 0.75, owed)),
+        "trade_customers": (connected(w), First(discount, 4, 8)),
     }
 
 
@@ -129,80 +149,161 @@ def two_years(graph, profile):
             group_pages(graph, profile["company"]["number"], filing["period"])
         except Infeasible:  # nobody could tell which customers are connected
             del found["TradeDebtorsTradeReceivables"]
+    slow = [name for concept in found for name in PARTS[concept].claims if name not in QUICK]
     guard(
-        sum(len(PARTS[concept].claims) for concept in found) >= CLAIMS,
-        "a whole report needs at least three claims, and the accounts of "
-        f"{profile['company']['name']} show too few figures for this year and the last",
+        len(slow) >= SLOW,
+        "a whole report needs at least three claims that only outsiders can settle, and the "
+        f"accounts of {profile['company']['name']} show too few figures for this year and the last",
     )
     return found
 
 
 def tidy(value, unit):
-    return round(value, 1) if unit == "%" else round(value)
+    return round(value, 2) if unit == "%" else round(value)
 
 
-def draw(rng, name, first, doubtful):
-    """Both measures behind a claim, each last year and this year. Only a doubt parts them."""
-    second = SECOND[name]
-    then = tidy(rng.uniform(first.low, first.high), second.unit)
-    rate, push = rng.uniform(second.low, second.high), rng.uniform(0.97, 1.03)
-    if doubtful:
-        push *= exp(second.side * rng.uniform(*DRIFT))
-    before, after = then * rate, first.now * rate * push
-    return then, first.now, tidy(before, second.other), tidy(after, second.other)
+def rounded(value, way):
+    """A whole number with at most three digits before the zeros."""
+    step = 10 ** max(0, len(str(int(value))) - 3)
+    return way(value / step) * step
 
 
-def places(pairs, name):
-    """Where a pair ranks by the change in its second measure and by the larger of its changes."""
-    second, larger = {}, {}
-    for key, (then, now, before, after) in pairs.items():
-        second[key] = log(after / before)
-        larger[key] = max(abs(log(now / then)), abs(second[key]))
-    return tuple(sorted(rank.values()).index(rank[name]) for rank in (second, larger))
+def seasons(rng, strong):
+    """How large each quarter is. A strong season makes the last one stand out."""
+    last = exp(rng.choice((-1, 1)) * rng.uniform(*DRIFT)) if strong else rng.uniform(0.95, 1.05)
+    return [*(rng.uniform(0.96, 1.04) for _ in range(3)), last]
 
 
-def fill(w, firsts, doubtful):
-    """Draw what is not filed. The doubtful pair must not stand out by the size of its changes.
+def spread(item, unit, then, now, sizes, source="internal report"):
+    """One row of the report, with the year spread over quarters of these sizes."""
+    if item in BALANCES:
+        early = [tidy(now * size / sizes[3], unit) for size in sizes[:3]]
+        last = now
+    else:
+        total = now * 4 if item in AVERAGES else now
+        early = [tidy(total * size / sum(sizes), unit) for size in sizes[:3]]
+        last = tidy(total - sum(early), unit)
+    years = dict(last_year=then, this_year=now, quarters=[*early, last])
+    return dict(item=item, unit=unit, **years, source=source)
 
-    So its places among the others are drawn beforehand, and the numbers have to follow.
-    """
-    ranks = range(len(firsts))
-    for wanted in w.shuffled([(i, j) for i in ranks for j in ranks]):
-        for _ in range(TRIES):
-            pairs = {n: draw(w.rng, n, first, n == doubtful) for n, first in firsts.items()}
-            if places(pairs, doubtful) == wanted:
-                return pairs
-    raise Redraw("no report hides the doubtful claim well enough")
+
+def columns(row):
+    return [row["last_year"], row["this_year"], *row["quarters"]]
+
+
+class Story:
+    """Everything that is drawn for one claim. It can be told with a sign against it or without."""
+
+    def __init__(self, rng, name, first, explained):
+        self.clues, self.second = CLUES[name], SECOND[name]
+        self.used, self.line = USED[name], first.line
+        self.rate = rng.uniform(self.second.low, self.second.high)
+        self.year = rng.uniform(0.97, 1.03)  # related figures never move in perfect step
+        self.quarters = [rng.uniform(0.98, 1.02) for _ in range(4)]
+        self.reason, self.change = [], 1
+        if explained:
+            more = rng.randint(0, 1)
+            percent = rng.randint(50, 90) if more else rng.randint(34, 47)
+            self.reason = [say(self.clues.more if more else self.clues.less, percent)]
+            self.change = 1 + (percent if more else -percent) / 100
+        self.remarks = rng.choice(self.clues.remarks)
+        self.room = rng.uniform(1.15, 1.7)  # between a limit and the most that it has to cover
+        self.far = exp(rng.uniform(*DRIFT))  # how strongly a sign speaks against the claim
+
+    def follow(self, first, sign):
+        """The row of the second measure, given the one of the first."""
+        unit, push = self.second.other, self.far**self.second.side
+        then = first["last_year"] * self.rate / (push if sign == "apart" else 1)
+        now = first["this_year"] * self.rate * self.change * self.year
+        sizes = [size * drift for size, drift in zip(first["quarters"], self.quarters)]
+        if sign == "late":
+            sizes[3] *= push
+        return spread(self.clues.second, unit, tidy(then, unit), tidy(now, unit), sizes)
+
+    def tell(self, rows, lines, sign):
+        """What the auditors noted about the claim: a limit, a remark and maybe a reason."""
+        last_year, this_year, *quarters = (
+            self.used(lambda item: columns(rows[item])[i], lines) for i in range(6)
+        )
+        limit = rounded(max(self.line, last_year, this_year, *quarters) * self.room, ceil)
+        if sign == "limit":
+            limit = rounded(this_year / self.far, floor)
+        return [say(self.clues.limit, limit), self.remarks[sign == "remark"], *self.reason]
+
+
+def turn(names, seed):
+    """The claims that a report speaks against, each with its sign. All combinations take turns."""
+    count = 2 - seed % 2
+    deck = [
+        dict(zip(claims, signs))
+        for claims in permutations(names, count)
+        for signs in product(SIGNS, repeat=count)
+    ]
+    return deck[seed // 2 * STEP % len(deck)]
+
+
+def steady(w: World, figures, firsts):
+    """The rows that stay the same whatever the report speaks against, by item."""
+    rng, rows, seasonal = w.rng, {}, w.rng.sample(list(firsts), LOOKALIKES)
+    listed = {PARTS[concept].item: figure for concept, figure in figures.items()}
+
+    def add(item, unit, now, then, strong=None):
+        if strong is None:
+            strong = rng.random() < LOOKALIKES / len(firsts)
+        source = "filed accounts" if item in listed else "internal report"
+        rows[item] = spread(item, unit, then, now, seasons(rng, strong), source)
+
+    for name, first in firsts.items():
+        unit = SECOND[name].unit
+        then = tidy(rng.uniform(first.low, first.high), unit)
+        add(CLUES[name].first, unit, first.now, then, name in seasonal)
+    for item, (now, then) in listed.items():
+        if item not in rows:
+            add(item, "£", now, then)
+    if "Trade debtors" in listed:
+        total, private = rows["Trade debtors"], rows["Owed by private customers"]
+        now, then = (total[year] - private[year] for year in ("this_year", "last_year"))
+        add("Owed by trade customers", "£", now, then)
+        parts = private["quarters"], rows["Owed by trade customers"]["quarters"]
+        total["quarters"] = [sum(quarter) for quarter in zip(*parts)]
+    if "Stock" in listed:
+        both = zip(columns(rows["Stock"]), columns(rows["Stock pledged to lenders"]))
+        if any(pledged >= stock for stock, pledged in both):
+            raise Redraw("more stock is pledged than there is")
+    for item in rng.sample(sorted(UNRELATED), 3):
+        unit, low, high = UNRELATED[item]
+        then = rng.randint(low, high)
+        add(item, unit, round(then * exp(rng.uniform(-0.8, 0.8))), then)
+    return rows
 
 
 def whole(w: World, figures, seed):
-    """Build every claim and the report around them. The claims take turns at being doubtful."""
-    drafts, firsts, sources, rows = {}, {}, {}, []
-
-    def row(item, unit, then, now, source="internal report"):
-        rows.append(dict(item=item, unit=unit, last_year=then, this_year=now, source=source))
-
+    """Build every claim and write two reports around them, a doubtful one and a quiet one."""
+    drafts, firsts, sources = {}, {}, {}
     for concept, (now, then) in figures.items():
         w.concept, w.filed = concept, now
-        row(PARTS[concept].item, "£", then, now, "filed accounts")
         for name, (draft, first) in PARTS[concept].build(w, then).items():
             drafts[name], firsts[name] = draft, first
             sources[name] = dict(concept=concept, amount=now, source=w.source)
-    doubtful = list(drafts)[seed % len(drafts)]
+    explained = w.rng.sample(list(drafts), LOOKALIKES)
+    stories = {n: Story(w.rng, n, first, n in explained) for n, first in firsts.items()}
+    rows, order = steady(w, figures, firsts), w.rng.getrandbits(32)
+    text = (
+        f"Figures for the year to {w.close}, for its four quarters and for the year before it. "
+        "Both years had the same seasons. The remarks are from the auditors' file, and nobody has "
+        "followed them up."
+    )
 
-    listed = [part.item for part in PARTS.values()]
-    pairs = fill(w, firsts, doubtful)
-    for name, (then, now, before, after) in pairs.items():
-        first, second = PAIRS[name]
-        if first not in listed:
-            row(first, SECOND[name].unit, then, now)
-        row(second, SECOND[name].other, before, after)
-    if "private_customers" in pairs:
-        now, then = figures["TradeDebtorsTradeReceivables"]
-        private = pairs["private_customers"]
-        row("Owed by trade customers", "£", then - private[0], now - private[1])
-    for item in w.rng.sample(sorted(UNRELATED), 3):
-        unit, low, high = UNRELATED[item]
-        then = w.rng.randint(low, high)
-        row(item, unit, then, round(then * exp(w.rng.uniform(-0.8, 0.8))))
-    return doubtful, drafts, sources, w.shuffled(rows)
+    def report(signs):
+        """The same draws make the same report, apart from the signs."""
+        full, remarks = dict(rows), []
+        for name, story in stories.items():
+            row = story.follow(rows[story.clues.first], signs.get(name))
+            full[row["item"]] = row
+        for name, story in stories.items():
+            remarks += story.tell(full, drafts[name].covered, signs.get(name))
+        mixed = [Random(order).sample(part, len(part)) for part in (list(full.values()), remarks)]
+        return dict(text=text, rows=mixed[0], remarks=mixed[1])
+
+    signs = turn(list(drafts), seed)
+    return signs, drafts, sources, report(signs), report({})
