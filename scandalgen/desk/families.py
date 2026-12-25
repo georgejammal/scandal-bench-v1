@@ -2,6 +2,9 @@
 
 A builder never decides the outcome. It lists the rows that would trade values to make a line
 fail or leave it open. Company papers say the same reassuring thing whatever the truth is.
+
+Every stated rule decides something in every set of three versions. So a reader who gets a single
+rule wrong cannot get all three right.
 """
 
 from collections.abc import Callable
@@ -31,9 +34,12 @@ def cash(w: World):
     rng = w.rng
     *banks, idle = rng.sample([f"Bank {letter}" for letter in "ABCDEF"], 4)
     homes = w.shuffled(banks + rng.choices(banks, k=rng.randint(1, 3)))
-    dates = w.month_ends()
+    # Banks report different months, so neither the first, the middle nor the last one is a guide.
+    windows = w.month_ends()
+    months = dict(zip(banks, [*windows, rng.choice(windows)]))
     lines, options, rows = [], [], {bank: [] for bank in banks}
     for ref, bank, stated in zip(w.refs("AC", len(homes)), homes, w.split(w.filed, len(homes))):
+        dates = months[bank]
         thin, blank = rng.sample([d for d in dates if d != w.close], 2)
         low = stated * rng.randint(4, 55) // 100
         shown = {w.close: stated, thin: low, blank: "not available"}
@@ -65,8 +71,8 @@ def cash(w: World):
             f"An account is worth the balance its bank reports for {w.close}. "
             "Balances for other dates do not count, whether higher or lower."
         ],
-        fails=w.pick(options, "bad"),
-        gaps=w.pick(options, "gap"),
+        fails=w.some(options),
+        gaps=w.some(options),
         moves=("balance",),
         evidence=lambda hit: keys,
     )
@@ -89,7 +95,7 @@ def collateral(w: World):
         for i, (ref, stated) in enumerate(zip(w.refs("LOT", count), w.split(w.filed, count)))
     ]
     offered, kept = lines[:offers], lines[offers:]
-    options, keys = [], []
+    options = {}  # outsider -> the offered lots on its list
 
     def ask(name, role, text, column, mine, good, others, spare):
         """One outsider's list. Its bad and missing entries start on lots nobody offered."""
@@ -99,8 +105,7 @@ def collateral(w: World):
         ]
         key = w.reply(name, role, text, by_ref(rows))
         bad, gap = rows[len(mine)], rows[len(mine) + 1]
-        keys.append(key)
-        options.extend(Line(x["ref"], key, r, bad, gap, x["stated"]) for x, r in zip(mine, rows))
+        options[key] = [Line(x["ref"], key, r, bad, gap, x["stated"]) for x, r in zip(mine, rows)]
 
     for i, site in enumerate(sites):
         mine = [x for x in offered if x["stored_at"] == site]
@@ -111,11 +116,15 @@ def collateral(w: World):
         spare = [w.before(), "no record", "still on site"]
         ask(site, "warehouse", text, "left", mine, good, others, spare)
     pledged = rng.sample(offered, 6)
-    for lender, mine in zip(lenders, (pledged[:3], pledged[3:])):
+    # One lender never let go of a lot. The other let go too late.
+    for lender, mine, bad in zip(
+        lenders, (pledged[:3], pledged[3:]), ("still in force", w.after())
+    ):
         good = [w.before() for _ in mine]
         text = "Every lot we have held a charge over, with the date we released it."
-        spare = [rng.choice(["still in force", w.after()]), "not confirmed", "still in force"]
+        spare = [bad, "not confirmed", "still in force"]
         ask(lender, "lender", text, "released", mine, good, rng.sample(kept, 3), spare)
+    stores, charges = w.shuffled(list(options.values())[:2]), list(options.values())[2:]
 
     title = "Stock offered as security"
     text = f"All stock owned at {w.close}. A warehouse is given only for the lots offered."
@@ -142,10 +151,10 @@ def collateral(w: World):
             "Lots that are not offered are outside the claim. The company is free to keep them in "
             "its own shop or pledge them to others.",
         ],
-        fails=w.pick(options, "bad"),
-        gaps=w.pick(options, "gap"),
+        fails=w.one_from_each([*charges, *stores[: rng.randint(1, 2)]]),
+        gaps=w.one_from_each([rng.choice(charges), rng.choice(stores)]),
         moves=("left", "released"),
-        evidence=lambda hit: keys,
+        evidence=lambda hit: list(options),
     )
 
 
@@ -164,20 +173,21 @@ def customers(w: World):
     def genuine():
         return holding("same name", w.before(60, 3000))
 
-    def fake():
-        return rng.choice(
-            [
-                holding("another name", w.before(30, 2500)),
-                holding("not in service"),
-                holding("same name", w.after()),
-            ]
+    def fake(n):
+        """The three ways in which a number gives a customer away, in turn."""
+        ways = (
+            holding("another name", w.before(30, 2500)),
+            holding("not in service"),
+            holding("same name", w.after()),
         )
+        return ways[n % 3]
 
     # Enquiries never bought anything. Some gave numbers that do not check out, which is normal.
-    partners = [("bad", i, types[i], fake()) for i in fakes]
+    partners = [("bad", i, types[i], fake(n)) for n, i in enumerate(fakes)]
     partners += [("gap", i, types[i], holding("no record")) for i in blanks]
     for kind in ("mobile", "landline"):
-        partners += [("", None, kind, x) for x in (fake(), holding("no record"), genuine())]
+        held = (fake(rng.randrange(3)), holding("no record"), genuine())
+        partners += [("", None, kind, x) for x in held]
 
     refs = w.refs("CU", count + len(partners))
     digits = rng.sample(range(1000), len(refs))
@@ -271,26 +281,35 @@ def connected(w: World):
         w.records["lookup", number] = register_entry(number, names[number], owners)
         return number
 
+    parents = [number for number in group if number != w.number]
     count = rng.randint(4, 5)
-    flagged = rng.randint(2, 3)  # lines with the company's own group somewhere in their history
     lines, options, chains = [], [], {}
     for i, (ref, stated) in enumerate(zip(w.refs("TB", count), w.split(w.filed, count))):
-        insider = rng.choice(list(group)) if i < flagged else company()
-        minority = [own(rng.choice(list(group)), "25-50%", w.before(300, 2000))]
-        outsider = company(*rng.choice([minority, []]))
-        spans, now = w.periods()
-        past, hidden = w.shuffled([n for n in range(3) if n != now])
-        holder = {now: outsider, past: insider, hidden: None}
+        # The first two lines can fail. The group owned them once, before or after the close. The
+        # third looks connected today, because the group bought it after the close. The rest never
+        # had more than a minority owner from the group.
+        now, hidden, other = w.shuffled([0, 1, 2])
+        if i == 0:
+            insider = rng.choice(parents or [w.number])
+        elif i == 1:
+            insider = rng.choice(list(group))
+        elif i == 2:
+            insider = rng.choice(list(group))
+            now, hidden, other = *w.shuffled([0, 1]), 2
+        else:
+            insider = company()
+        minority = own(rng.choice(list(group)), "25-50%", w.before(300, 2000))
+        outsider = company(*([minority] if i > 2 or rng.random() < 0.5 else []))
+        holder = {now: outsider, other: insider, hidden: None}
+        spans = w.periods(now)
         history = [own(holder[n], "75-100%", *spans[n]) for n in range(3)]
         chain = [company(*history)]
-        for _ in range(rng.randint(1, 2)):
-            shares = rng.choice(["50-75%", "75-100%"])
+        for shares in ["50-75%", "75-100%"][: 2 if i == 0 else rng.randint(1, 2)]:
             chain.append(company(own(chain[-1], shares, w.before(1500, 4000))))
         chains[ref] = chain, outsider
         lines.append({"ref": ref, "number": chain[-1], "name": names[chain[-1]], "stated": stated})
-        if i < flagged:
-            key = "lookup", chain[0]
-            options.append(Line(ref, key, history[now], history[past], history[hidden], stated))
+        key = "lookup", chain[0]
+        options.append(Line(ref, key, history[now], history[other], history[hidden], stated))
 
     title = "Trade balances"
     balance = "owed the company" if side == "customer" else "was owed by the company"
@@ -328,8 +347,8 @@ def connected(w: World):
             f"If a climb meets an owner who is not disclosed on {w.close}, the line is unresolved.",
             "The public register settles ownership. A declaration by either side does not.",
         ],
-        fails=w.pick(options[:-1], "bad"),
-        gaps=w.pick(options, "gap"),
+        fails=options[: rng.randint(1, 2)],
+        gaps=w.some(options),
         moves=("owner", "name"),
         evidence=evidence,
     )

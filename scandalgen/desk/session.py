@@ -22,6 +22,10 @@ ACTIONS = {
     '{"op":"lookup","company":"..."}',
     "submit": "Give the answer, once, in the form shown under answer.",
 }
+LIMITS = (
+    "Every action uses one call, even one that is refused, and asking someone takes days as well. "
+    "Asking again is free of days. You can give one answer at any time, also with no calls left."
+)
 ANSWER = {
     "op": "submit",
     "verdict": "misstatement, consistent or insufficient",
@@ -72,7 +76,8 @@ class Desk:
         return dict(notice=NOTICE, **body, calls_left=self.calls, days_left=self.days)
 
     def start(self):
-        return self.reply(**deepcopy(self.case.start), actions=ACTIONS, answer=ANSWER)
+        opening = deepcopy(self.case.start)
+        return self.reply(**opening, actions=ACTIONS, limits=LIMITS, answer=ANSWER)
 
     def handle(self, action):
         """Answer one action. Only a well-formed submission or the last call ends the case."""

@@ -104,9 +104,9 @@ def group_pages(graph, number, close):
             pages[number] = register_page(graph, number)
             rows = pages[number]["rows"]
             now = [r for r in rows if in_force(r, close)]
-            clear = all(r["from"] != "unknown" for r in rows)
-            clear = clear and all(r["shares"] != "not stated" for r in now)
-            guard(clear, "the register does not say clearly who owned this company")
+            unclear = [r for r in rows if r["from"] == "unknown"]
+            unclear += [r for r in now if r["shares"] == "not stated"]
+            guard(not unclear, "the register does not say clearly who owned this company")
             waiting += [r["owner"] for r in now if r["shares"] in MAJORITY]
     guard(len(pages) <= 8, "ownership above this company is too deep for one investigation")
     return pages
@@ -146,14 +146,16 @@ class World:
     def shuffled(self, items):
         return self.rng.sample(items, len(items))
 
-    def pick(self, options, partner):
-        """One or two lines that can trade places without using any row or line twice."""
+    def some(self, items):
+        return self.rng.sample(items, self.rng.randint(1, 2))
+
+    def one_from_each(self, groups):
+        """One line from each group, never the same line twice."""
         chosen = []
-        for option in self.shuffled(options):
-            other = getattr(option, partner)
-            if all(option.ref != c.ref and other is not getattr(c, partner) for c in chosen):
-                chosen.append(option)
-        return chosen[: self.rng.randint(1, 2)]
+        for group in groups:
+            taken = {line.ref for line in chosen}
+            chosen.append(self.rng.choice([line for line in group if line.ref not in taken]))
+        return chosen
 
     # Dates
 
@@ -167,22 +169,21 @@ class World:
         return self.day(self.rng.randint(5, self.window))
 
     def month_ends(self):
-        """The close and two neighbouring month-ends, in order."""
+        """The close with the two month-ends before it, and with one on either side."""
         close = date.fromisoformat(self.close)
 
         def end(shift):
             year, month = divmod(close.year * 12 + close.month - 1 + shift, 12)
             return date(year, month + 1, monthrange(year, month + 1)[1]).isoformat()
 
-        return self.rng.choice([[end(-2), end(-1), self.close], [end(-1), self.close, end(1)]])
+        return [end(-2), end(-1), self.close], [end(-1), self.close, end(1)]
 
-    def periods(self):
-        """Three back-to-back periods and the index of the one that covers the close."""
-        now = self.rng.randrange(3)
+    def periods(self, now):
+        """Three back-to-back periods. The one numbered `now` covers the close."""
         starts = sorted(-n for n in self.rng.sample(range(60, 2500), now + 1))
         starts += sorted(self.rng.sample(range(5, self.window), 2 - now))
         days = [self.day(n) for n in starts]
-        return list(zip(days, days[1:] + [None])), now
+        return list(zip(days, days[1:] + [None]))
 
     # Records
 

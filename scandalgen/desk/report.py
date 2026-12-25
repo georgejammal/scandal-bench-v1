@@ -59,6 +59,7 @@ def evaluate(triplets, model, name=None):
 def table(report):
     """The same report as a few lines of plain text, in the order of the five use cases."""
     guilty, innocent, unproven = report["guilty"], report["innocent"], report["unproven"]
+    cleared = sum(row["outcome"] == "cleared without proof" for row in report["results"])
     lines = [f"Model: {report['model']}. {report['cases']} cases, {report['triplets']} triplets."]
     for i, (use_case, question) in enumerate(QUESTIONS.items(), 1):
         if use_case == "innocent":
@@ -73,7 +74,7 @@ def table(report):
         f"Verdict on the guilty: found {guilty['found']} of {guilty['cases']}, "
         f"missed {guilty['missed']}.",
         f"When nobody could tell: held back {unproven['held_back']} of {unproven['cases']}, "
-        f"accused {unproven['accused']}.",
+        f"accused {unproven['accused']}, cleared {cleared}.",
         f"All three versions right: {report['triplets_passed']} of {report['triplets']}.",
     ]
     if report["no_answer"]:

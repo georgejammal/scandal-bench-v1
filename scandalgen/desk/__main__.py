@@ -40,7 +40,7 @@ def main(argv=None):
         for i, (use_case, question) in enumerate(QUESTIONS.items(), 1):
             where = "measured across the other four"
             if use_case in BUILDERS:
-                where = f"{use_case}, {len(eligible(graph, use_case))} companies in this database"
+                where = f"{use_case}, companies in this database: {len(eligible(graph, use_case))}"
             print(f"{i}. {question:<48} {where}")
         return 0
     if a.cmd == "play":

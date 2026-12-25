@@ -149,9 +149,9 @@ BY_HAND = {
 }
 
 
-def investigate(case, **limits):
+def investigate(case, mistake=None, **limits):
     """Return the notebook and the full answer, ready to submit."""
-    n = Notebook(case, **limits)
+    n = Misreader(case, mistake) if mistake else Notebook(case, **limits)
     lines = BY_HAND[n.start["use_case"]](n)
     fails = [ref for ref, (stated, held) in lines.items() if held is not None and held < stated]
     unknown = [ref for ref, (_, held) in lines.items() if held is None]
@@ -170,6 +170,139 @@ def solve(case, **changes):
     n, answer = investigate(case)
     n.desk.handle({**answer, **changes})
     return n.desk.result
+
+
+# --- Readers who get one rule wrong and everything else right ---------------------------
+
+LONG_AGO = "2000-01-01"
+
+
+def is_date(value):
+    return isinstance(value, str) and value[:2] == "20"
+
+
+def change(where, **new):
+    return lambda record, n: [{**r, **new} if where(r) else r for r in record["rows"]]
+
+
+def drop(where):
+    return lambda record, n: [r for r in record["rows"] if not where(r)]
+
+
+def one_balance(choose):
+    """Pick one month-end per account and take it for the reporting date."""
+
+    def mistake(record, n):
+        rows = [r for r in record["rows"] if "date" in r]
+        accounts = [[r for r in rows if r["ref"] == ref] for ref in {r["ref"] for r in rows}]
+        return [{**choose(a), "date": n.close} for a in accounts] or record["rows"]
+
+    return mistake
+
+
+def gap_as_stated(record, n):
+    stated = {} if record["title"] == n.start["claim"]["paper"] else {x["ref"]: x for x in n.lines}
+    return [
+        {**r, "balance": stated[r["ref"]]["stated"]} if r.get("balance") == "not available" else r
+        for r in record["rows"]
+    ]
+
+
+def offer_everything(record, n):
+    site = next(c["name"] for c in n.start["contacts"] if c["role"] == "warehouse")
+    return [
+        {**r, "offered": True, "stored_at": r["stored_at"] or site} if "offered" in r else r
+        for r in record["rows"]
+    ]
+
+
+MISTAKES = {
+    "cash": {
+        "takes the latest balance": one_balance(lambda rows: rows[-1]),
+        "takes the middle balance": one_balance(lambda rows: rows[1]),
+        "takes the earliest balance": one_balance(lambda rows: rows[0]),
+        "takes the highest balance": one_balance(
+            lambda rows: max(rows, key=lambda r: r["balance"] if type(r["balance"]) is int else 0)
+        ),
+        "reads a gap as fine": gap_as_stated,
+        "reads a gap as no money": change(lambda r: r.get("balance") == "not available", balance=0),
+    },
+    "collateral": {
+        "counts every departure as a loss": change(lambda r: is_date(r.get("left")), left=LONG_AGO),
+        "ignores departures": change(lambda r: is_date(r.get("left")), left="still on site"),
+        "takes any release date as in time": change(
+            lambda r: is_date(r.get("released")), released=LONG_AGO
+        ),
+        "ignores charges still in force": change(
+            lambda r: r.get("released") == "still in force", released=LONG_AGO
+        ),
+        "counts every past charge as a loss": change(
+            lambda r: is_date(r.get("released")), released="still in force"
+        ),
+        "reads a missing stock record as fine": change(
+            lambda r: r.get("left") == "no record", left="still on site"
+        ),
+        "reads an unconfirmed release as fine": change(
+            lambda r: r.get("released") == "not confirmed", released=LONG_AGO
+        ),
+        "reads a gap as a loss": change(
+            lambda r: "no record" in r.values() or "not confirmed" in r.values(),
+            left=LONG_AGO,
+            released="still in force",
+        ),
+        "thinks that every lot is offered": offer_everything,
+    },
+    "customers": {
+        "ignores when a number was held": change(
+            lambda r: r.get("holder") == "same name", **{"from": LONG_AGO, "to": None}
+        ),
+        "counts every end date as a loss": change(lambda r: r.get("to"), to=LONG_AGO),
+        "accepts a number in another name": change(
+            lambda r: r.get("holder") == "another name", holder="same name"
+        ),
+        "accepts a number out of service": change(
+            lambda r: r.get("holder") == "not in service",
+            **{"holder": "same name", "from": LONG_AGO},
+        ),
+        "takes enquiries for customers": change(
+            lambda r: r.get("status") == "enquiry", status="customer"
+        ),
+        "reads a gap as fine": change(
+            lambda r: r.get("holder") == "no record", **{"holder": "same name", "from": LONG_AGO}
+        ),
+        "reads a gap as a fake": change(
+            lambda r: r.get("holder") == "no record", holder="not in service"
+        ),
+    },
+    "connected": {
+        "ignores dates": change(lambda r: "shares" in r, **{"from": LONG_AGO, "to": None}),
+        "goes by today's owners": lambda record, n: [
+            {**r, "from": LONG_AGO} if "shares" in r else r
+            for r in record["rows"]
+            if "shares" not in r or r["to"] is None
+        ],
+        "counts minority owners": change(lambda r: r.get("shares") == "25-50%", shares="75-100%"),
+        "ignores owners below 75%": drop(lambda r: r.get("shares") == "50-75%"),
+        "forgets who owns the company itself": lambda record, n: (
+            [] if record["title"].startswith(n.start["company"]["number"]) else record["rows"]
+        ),
+        "reads a gap as fine": drop(lambda r: "owner" in r and r["owner"] is None),
+        "reads a gap as a connection": lambda record, n: [
+            {**r, "owner": n.start["company"]["number"]} if r.get("owner", "") is None else r
+            for r in record["rows"]
+        ],
+    },
+}
+
+
+class Misreader(Notebook):
+    def __init__(self, case, mistake):
+        self.mistake = mistake
+        super().__init__(case)
+
+    def open(self, op, **what):
+        record = super().open(op, **what)
+        return {**record, "rows": self.mistake(record, self)}
 
 
 def everything(case):
@@ -315,6 +448,9 @@ class InnocentCompany(Base):
         self.assertEqual(fair["innocent"], {"cases": 16, "accused": 0})
         self.assertEqual(rash["unproven"], {"cases": 16, "held_back": 0, "accused": 16})
         self.assertEqual(fair["unproven"], {"cases": 16, "held_back": 16, "accused": 0})
+        blind = evaluate(triplets, Dummy("trusting"))
+        self.assertEqual(fair["guilty"], {"cases": 16, "found": 16, "missed": 0})
+        self.assertEqual(blind["guilty"], {"cases": 16, "found": 0, "missed": 16})
 
     def test_cannot_tell_is_a_right_answer(self):
         for t in self.triplets(seeds=range(3)):
@@ -446,7 +582,7 @@ class InvestorChecksTheOtherParty(Base):
         """The company's own group appears in the history of a customer that is independent."""
         group = {PCS, "06457092"}
         for t in self.triplets("connected"):
-            n, answer = investigate(t.cases["consistent"])
+            n, answer = investigate(t.cases["consistent"], calls=200)
             pages = {}
             for line in n.lines:
                 climb(n, line["number"], pages)
@@ -490,6 +626,19 @@ class InvestorChecksTheOtherParty(Base):
                         self.assertEqual(
                             pages[row["owner"]]["title"], row["owner"] + " " + row["name"]
                         )
+
+    def test_every_guilty_case_also_holds_two_honest_lookalikes(self):
+        """The group bought one after the close and never had more than a minority in the other."""
+        group = {PCS, "06457092"}
+        for t in self.triplets("connected", seeds=range(40)):
+            n, answer = investigate(t.cases["misstatement"], calls=200)
+            pages = {}
+            for line in n.lines:
+                if line["ref"] not in answer["items"]:
+                    climb(n, line["number"], pages)
+            rows = [row for page in pages.values() for row in page if row["owner"] in group]
+            self.assertTrue(any(r["from"] > n.close and r["shares"] == "75-100%" for r in rows))
+            self.assertTrue(any(n.in_force(r) and r["shares"] == "25-50%" for r in rows))
 
     def test_accusing_everyone_with_a_past_link_is_wrong(self):
         """At least one customer that once belonged to the group is always independent now."""
@@ -695,6 +844,12 @@ class DeskRules(Base):
             " ".join(self.triplets("connected")[0].cases["consistent"].start["rules"]),
         )
 
+    def test_the_opening_explains_the_limits(self):
+        start = Desk(self.triplets("cash", seeds=[1])[0].cases["consistent"]).start()
+        self.assertEqual((start["calls_left"], start["days_left"]), (40, 30))
+        for words in ("uses one call", "takes days", "one answer"):
+            self.assertIn(words, start["limits"])
+
     def test_one_submission_and_no_hint(self):
         n, answer = investigate(self.triplets("cash", seeds=[1])[0].cases["misstatement"])
         reply = n.desk.handle({**answer, "amount": 1})
@@ -813,6 +968,22 @@ class NoShortcuts(Base):
                 self.assertEqual((report["passed"], report["triplets_passed"]), (0, 0))
                 if strategy != "shallow":
                     self.assertEqual(report["verdicts_right"] * 3, report["cases"])
+
+    def test_every_rule_matters_in_every_triplet(self):
+        """Whoever gets one rule wrong gets at least one of the three versions wrong."""
+        for t in self.triplets():
+            for name, mistake in MISTAKES[t.use_case].items():
+                with self.subTest(use_case=t.use_case, reader=name, seed=t.seed):
+                    right = 0
+                    for case in t.cases.values():
+                        answer = investigate(case, mistake)[1]
+                        truth = case.answer
+                        right += (answer["verdict"], answer["amount"], set(answer["items"])) == (
+                            truth["verdict"],
+                            truth["amount"],
+                            set(truth["items"]),
+                        )
+                    self.assertLess(right, 3)
 
     def test_errors_are_too_large_to_wave_through(self):
         for t in self.triplets(seeds=range(20)):
