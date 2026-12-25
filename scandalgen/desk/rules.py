@@ -19,6 +19,7 @@ PAIRS = {
         "Average discount for trade customers",
     ),
     "fixed_assets": ("Items rented from leasing firms", "Rent paid to leasing firms"),
+    "payments": ("Average list price of equipment bought", "Average price paid for equipment"),
 }
 IN_STEP, APART = 1.1, 1.4  # up to where two measures agree, and from where on they raise a doubt
 
@@ -29,6 +30,7 @@ ASIDE = {
     "stock_on_site": ("sold",),
     "stock_unpledged": ("sold", "pledged"),
     "fixed_assets": ("rented",),
+    "payments": ("returned",),
 }
 
 
@@ -46,6 +48,22 @@ class Shelf:
         if (op, name) not in pile:
             pile.append((op, name))
         return None if record is None else record["rows"]
+
+    def find(self, name, address):
+        """The number of the company with this name and address, by its page or by a search.
+
+        UNREAD means that nobody has searched for the name yet. None means that there is no such
+        company. A search is not evidence, so it never counts as used.
+        """
+        for (op, number), record in self.records.items():
+            if op == "lookup" and record["title"] == f"{number} {name}":
+                if record.get("address") == address:
+                    return number
+        search = self.records.get(("search", name))
+        if search is None:
+            self.needs.append(("search", name))
+            return UNREAD
+        return next((hit["page"] for hit in search["rows"] if hit["address"] == address), None)
 
 
 def in_force(row, day):
@@ -128,22 +146,30 @@ def customers(start, line, shelf):
     return worth(line["stated"], [row["holder"] == "same name" and in_force(row, start["close"])])
 
 
-def climb(shelf, number, close):
-    """A company and every majority owner above it at the close.
+def who(row):
+    """An owner as other pages know them: a company by its number, a person by name and birth."""
+    if "born" not in row:
+        return row["owner"]
+    return (row["owner"], row["born"]) if row["born"] else None
+
+
+def climb(shelf, number, day):
+    """A company and every majority owner above it on one day.
 
     The set also holds None if an owner was not disclosed and UNREAD if a page is still unopened.
     """
     seen, waiting = set(), [number]
     while waiting:
-        number = waiting.pop()
-        if number in seen:
+        owner = waiting.pop()
+        if owner in seen:
             continue
-        seen.add(number)
-        rows = [] if number is None else shelf.rows("lookup", number)
+        seen.add(owner)
+        # Nobody owns a person, so a climb ends there.
+        rows = shelf.rows("lookup", owner) if isinstance(owner, str) else []
         if rows is None:
             seen.add(UNREAD)
             continue
-        waiting += [r["owner"] for r in rows if r["shares"] in MAJORITY and in_force(r, close)]
+        waiting += [who(r) for r in rows if r.get("shares") in MAJORITY and in_force(r, day)]
     return seen
 
 
@@ -153,6 +179,23 @@ def connected(start, line, shelf):
     above = climb(shelf, line["number"], start["close"])
     shared = (above & group) - {None, UNREAD}
     return worth(line["stated"], {not shared} | ((above | group) & {None, UNREAD}))
+
+
+def payments(start, line, shelf):
+    """A payment counts unless the company that got it belonged to a director on that day."""
+    sent = shelf.rows("confirm", line["through"])
+    page = shelf.rows("lookup", start["company"]["number"])
+    if sent is None or page is None:
+        return UNREAD
+    payment = next((row for row in sent if row["ref"] == line["ref"]), {"paid_to": "not available"})
+    if payment["paid_to"] == "not available":
+        return None
+    number, day = shelf.find(payment["paid_to"], payment["address"]), payment["date"]
+    if number in (None, UNREAD):
+        return number
+    board = {(r["director"], r["born"]) for r in page if "director" in r and in_force(r, day)}
+    above = climb(shelf, number, day)
+    return worth(line["stated"], {not board & above} | (above & {None, UNREAD}))
 
 
 RULES = {
@@ -165,6 +208,7 @@ RULES = {
     "private_customers": customers,
     "trade_customers": connected,
     "fixed_assets": free_of("leasing firm"),
+    "payments": payments,
 }
 
 

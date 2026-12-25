@@ -15,12 +15,14 @@ from .score import grade
 CALLS, DAYS = 40, 30
 OPEN_DAYS = 20  # one claim can take 16 days, and any two that need outsiders take more than 20
 COST = {"request": 1, "confirm": 5, "lookup": 0}
-FIELD = {"request": "paper", "confirm": "contact", "lookup": "company"}
+FIELD = {"request": "paper", "confirm": "contact", "lookup": "company", "search": "name"}
 ACTIONS = {
     "request": 'Ask the company for a paper by title. 1 day. {"op":"request","paper":"..."}',
     "confirm": 'Ask an outside contact directly. 5 days. {"op":"confirm","contact":"..."}',
     "lookup": "Open a company's page on the public register by number. No days. "
     '{"op":"lookup","company":"..."}',
+    "search": "List the register pages that name a person, a company or an address. Give the full "
+    'name or address. No days. The list itself proves nothing. {"op":"search","name":"..."}',
     "submit": "Give the answer, once, in the form shown under answer.",
 }
 LIMITS = (
@@ -105,14 +107,14 @@ class Desk:
             if self.calls == 0:
                 self.close(None)
                 return self.reply(error="no calls left. The case is closed without an answer")
-            record = self.open(action)
+            found = self.open(action)
         except ValidationError as exc:
             fields = sorted({str(e["loc"][0]) if e["loc"] else "answer" for e in exc.errors()})
             return self.refuse("answer not accepted. Check " + ", ".join(fields))
         except Infeasible as exc:
             return self.refuse(str(exc))
         self.calls -= 1
-        return self.reply(record=record)
+        return self.reply(**found)
 
     def refuse(self, reason):
         if self.calls == 0:
@@ -123,10 +125,13 @@ class Desk:
     def open(self, action):
         guard(isinstance(action, dict), "send one JSON object")
         op = action.get("op")
-        guard(isinstance(op, str) and op in COST, "unknown op. See actions")
+        guard(isinstance(op, str) and op in FIELD, "unknown op. See actions")
         guard(set(action) == {"op", FIELD[op]}, f"{op} needs exactly op and {FIELD[op]}")
         name = action[FIELD[op]]
         guard(isinstance(name, str) and 0 < len(name) <= 200, f"{FIELD[op]} must be a short text")
+        guard(name.encode("utf-8", "ignore").decode() == name, "that text holds a broken character")
+        if op == "search":
+            return dict(found=self.case.search(name))
         key, record = self.case.find(op, name)
         if key not in self.opened.values():
             guard(self.days >= COST[op], "not enough working days left for that")
@@ -134,7 +139,7 @@ class Desk:
         # An id depends only on the session key and the record, never on what the record is for.
         code = hashlib.blake2b(encode(key).encode(), digest_size=6, key=self.key).hexdigest()
         self.opened["R-" + code] = key
-        return dict(id="R-" + code, **deepcopy(record))
+        return dict(record=dict(id="R-" + code, **deepcopy(record)))
 
     def close(self, answer):
         calls, days = self.limits

@@ -7,13 +7,18 @@ back to the board.
 
 import json
 import re
-from collections import Counter
+from collections import Counter, defaultdict
+from datetime import date, timedelta
 from pathlib import Path
+from random import Random
+from types import SimpleNamespace
 from typing import NamedTuple
 
 from scandalgen import Infeasible
 from scandalgen.demo import create
 from scandalgen.desk import Desk, generate
+from scandalgen.desk.payments import Cast
+from scandalgen.desk.rules import UNREAD, Shelf, settle
 from scandalgen.model import encode
 from tests import test_use_cases as single
 from tests.test_use_cases import GOEDHUIS, PCS, SEEDS, VERSIONS, WJR, R, everything
@@ -87,6 +92,11 @@ class Money:
     def holders(self, number, day, bands):
         rows = self.pages[number]["rows"]
         return [row for row in rows if row.get("shares") in bands and there(row, day)]
+
+    def turns(self, trail):
+        """Everyone who ever held the majority of the last company on the way."""
+        rows = self.pages[trail.pages[-1]]["rows"]
+        return [row for row in rows if row["shares"] in MAJORITY]
 
     def in_office(self, person, day):
         return any(person_in(row) == person and there(row, day) for row in self.board)
@@ -197,6 +207,33 @@ class FollowsTheMoney(Base):
             seen.update(trail.payment["paid_to"] == "not available" for trail in gaps)
         self.assertGreaterEqual(min(seen[True], seen[False]), 8)
 
+    def test_the_rule_tells_two_companies_of_one_name_apart(self):
+        """By the address, whichever page was opened first. Without a page it stays open."""
+        for m in self.cases("consistent"):
+            (trail,) = [x for x in m.paid if x.elsewhere]
+            name, address = trail.payment["paid_to"], trail.payment["address"]
+            twins = [(key, r) for key, r in m.case.records.items() if name_of(r) == name]
+            self.assertEqual(len(twins), 2)
+            for pages in (dict(twins), dict(twins[::-1])):
+                self.assertEqual(Shelf(pages).find(name, address), trail.pages[0])
+                self.assertIs(Shelf(pages).find(name, "somewhere else"), UNREAD)
+                self.assertIs(Shelf(pages).find("Somebody else", address), UNREAD)
+            hits = m.search(name)
+            self.assertEqual(
+                Shelf({("search", name): {"rows": hits}}).find(name, address), trail.pages[0]
+            )
+            records = {k: r for k, r in m.case.records.items() if k != ("lookup", trail.pages[0])}
+            records["search", name] = {"rows": [h for h in hits if h["page"] != trail.pages[0]]}
+            self.assertIsNone(settle(m.case.start, records)[0][trail.line["ref"]][1])
+
+    def test_one_payment_service_has_nothing_to_tell(self):
+        """Whoever asks all of them loses a week."""
+        for m in self.cases("consistent"):
+            services = {c["name"] for c in m.start["contacts"] if c["role"] == "payment service"}
+            idle = services - {trail.line["through"] for trail in m.paid}
+            self.assertEqual((len(services), len(idle)), (3, 1))
+            self.assertEqual(m.found["contact", idle.pop()]["rows"], [])
+
     def test_only_a_search_leads_from_the_payment_to_the_register(self):
         """Papers and replies give names and addresses, as real ones do, and no numbers."""
         for m in self.cases("misstatement"):
@@ -210,6 +247,103 @@ class FollowsTheMoney(Base):
                 desk = single.investigate(t.cases[version])[0].desk
                 self.assertLessEqual(40 - desk.calls, 30)
                 self.assertEqual(30 - desk.days, 11)
+
+
+class NoHints(Base):
+    """What a list or a page looks like must not say what only its content should say."""
+
+    def test_every_payment_ends_at_a_page_of_the_same_form(self):
+        """Three owners in turn, whether or not a director is the one that matters."""
+        for version in VERSIONS:
+            for m in self.cases(version):
+                with self.subTest(version=version, seed=m.seed):
+                    ends = [trail for trail in m.paid if trail.pages]
+                    self.assertEqual({len(m.turns(trail)) for trail in ends}, {3})
+
+    def test_a_director_on_a_page_is_no_sign(self):
+        """As many honest companies as guilty ones have belonged to a director at some time."""
+        for t in self.triplets("payments", seeds=range(20)):
+            guilty, honest = (Money(t, version) for version in ("misstatement", "consistent"))
+            counts = []
+            for m in (guilty, honest):
+                board = set(map(person_in, m.board))
+                counts.append(sum(any(person_in(r) in board for r in m.turns(x)) for x in m.paid))
+            self.assertEqual(*counts)
+
+    def test_lists_are_in_order_of_reference_or_date(self):
+        """So the first line is nothing special."""
+        for m in self.cases("misstatement"):
+            for (kind, _), record in m.found.items():
+                for part in ("owner", "director") if kind == "page" else ("ref",):
+                    order = "from" if kind == "page" else "ref"
+                    listed = [row[order] for row in record["rows"] if part in row]
+                    self.assertEqual(listed, sorted(listed))
+
+    def test_the_services_report_the_same_payments_in_every_version(self):
+        """Under another reference. A date stays with the company that was paid on that day."""
+        for t in self.triplets("payments"):
+            reports = []
+            for m in (Money(t, version) for version in VERSIONS):
+                payments = [trail.payment for trail in m.paid + m.returned]
+                reports.append(Counter((p["date"], p["paid_to"], p["address"]) for p in payments))
+            self.assertEqual(reports[0], reports[1])
+            self.assertEqual(reports[0], reports[2])
+
+    def test_the_order_of_two_payments_says_nothing(self):
+        """A supplier was paid twice and one payment came back, sometimes the first of the two."""
+        for version in ("misstatement", "consistent"):
+            first = []
+            for m in self.cases(version, seeds=range(80)):
+                (paid,) = [trail for trail in m.paid if trail.elsewhere]
+                (back,) = [x for x in m.returned if x.payment["paid_to"] == paid.payment["paid_to"]]
+                first.append(paid.payment["date"] < back.payment["date"])
+            self.assertAlmostEqual(sum(first) / len(first), 0.5, delta=0.15)
+
+    def test_a_company_behind_a_company_is_no_sign(self):
+        """Some honest suppliers belong to a group as well. Some were paid twice as well."""
+        for version in ("misstatement", "consistent"):
+            for m in self.cases(version, seeds=range(20)):
+                with self.subTest(version=version, seed=m.seed):
+                    honest = [trail for trail in m.paid if not m.guilty(trail)]
+                    self.assertTrue([trail for trail in honest if len(trail.pages) > 1])
+                    known = [x for x in m.returned if x.payment["paid_to"] != "not available"]
+                    self.assertEqual(len({trail.line["supplier"] for trail in known}), 2)
+
+    def test_cases_do_not_follow_one_pattern(self):
+        seen = defaultdict(set)
+        for m in self.cases("misstatement", seeds=range(40)):
+            close, fails = m.start["close"], [trail for trail in m.paid if m.guilty(trail)]
+            seen["payments"].add(len(m.paid))
+            seen["guilty payments"].add(len(fails))
+            seen["services that made them"].add(len({trail.line["through"] for trail in fails}))
+            seen["companies on the longest way"].add(max(len(trail.pages) for trail in fails))
+            for trail in m.paid:
+                terms = [row for row in m.board if person_in(row) == trail.owner]
+                if terms and trail not in fails:
+                    seen["guests served"].add(
+                        "later" if terms[0]["from"] > trail.payment["date"] else "earlier"
+                    )
+            for trail in fails:
+                turns = m.turns(trail)
+                (now,) = [row for row in turns if there(row, trail.payment["date"])]
+                seen["place among the owners"].add(turns.index(now))
+                seen["shares"].add(now["shares"])
+                seen["still a director at the close"].add(m.in_office(trail.owner, close))
+                if trail.elsewhere:
+                    seen["still the owner at the close"].add(there(now, close))
+        for what, least in {
+            "payments": {6, 7, 8},
+            "guilty payments": {2, 3, 4},
+            "services that made them": {1, 2},
+            "companies on the longest way": {2, 3},
+            "guests served": {"earlier", "later"},
+            "place among the owners": {0, 1, 2},
+            "shares": set(MAJORITY),
+            "still a director at the close": {True, False},
+            "still the owner at the close": {True, False},
+        }.items():
+            with self.subTest(what=what):
+                self.assertLessEqual(least, seen[what])
 
 
 class People(Base):
@@ -274,6 +408,12 @@ class People(Base):
                     held = m.holders(number, day, ("25-50%", *MAJORITY))
                     self.assertLess(sum(int(r["shares"].split("-")[0]) for r in held), 100)
 
+    def test_everyone_on_the_board_at_the_close_made_a_declaration(self):
+        for m in self.cases("consistent"):
+            (paper,) = [r for r in m.found.values() if r["title"].startswith("Directors' decl")]
+            serving = {row["director"] for row in m.board if there(row, m.start["close"])}
+            self.assertEqual({row["director"] for row in paper["rows"]}, serving)
+
     def test_every_name_leads_to_the_register(self):
         for m in self.cases("consistent"):
             known = {name_of(page) for page in m.pages.values()}
@@ -281,11 +421,21 @@ class People(Base):
                 self.assertIn(trail.line["supplier"], known)
                 self.assertIn(trail.payment["paid_to"], known | {"not available"})
 
-    def test_payments_were_made_before_the_accounts_ended(self):
-        for m in self.cases("consistent"):
+    def test_payments_were_made_in_the_year_of_the_accounts(self):
+        for m in self.cases("consistent", seeds=range(20)):
             days = [trail.payment["date"] for trail in m.paid + m.returned]
-            self.assertLess(max(days), m.start["close"])
+            close = m.start["close"]
+            year = (date.fromisoformat(close) - timedelta(days=365)).isoformat()
+            self.assertLess(max(days), close)
+            self.assertGreater(min(days), year)
             self.assertGreater(len(set(days)), 3)
+
+    def test_an_invented_number_is_never_used_twice(self):
+        """Another part of the same case may have invented companies already."""
+        taken = {("lookup", f"SIM{n:05d}"): {} for n in range(0, 10**5, 2)}
+        cast = Cast(SimpleNamespace(rng=Random(1), records=dict(taken)))
+        numbers = [cast.company([]).number for _ in range(20)]
+        self.assertEqual(len({("lookup", n) for n in numbers} - taken.keys()), 20)
 
 
 # --- Searching the register by name -----------------------------------------------------
@@ -339,13 +489,16 @@ class Search(Base):
 
     def test_real_companies_are_found_in_every_kind_of_case(self):
         expected = [(PCS, FIRM, "owner", OWNER), (PARENT, OWNER, "company", OWNER)]
+        invented = set()
         for t in self.triplets(seeds=[1]):
             desk = Desk(t.cases["consistent"])
             for name in (OWNER, OWNER.lower()):
                 with self.subTest(use_case=t.use_case, name=name):
                     hits = desk.handle({"op": "search", "name": name})["found"]
                     found = [(h["page"], h["company"], h["role"], h["name"]) for h in hits]
-                    self.assertEqual(found, expected)
+                    self.assertEqual([h for h in found if h[0][:3] != "SIM"], expected)
+                    invented |= {t.use_case for h in found if h[0][:3] == "SIM"}
+        self.assertEqual(invented, {"connected"})  # where the real group owns invented companies
 
     def test_it_is_the_same_in_every_version(self):
         """Otherwise a search would tell what only the dates on the pages should tell."""
@@ -376,10 +529,11 @@ class Search(Base):
     def test_it_takes_a_call_and_no_days(self):
         (m,) = self.cases("misstatement", seeds=[1])
         desk = Desk(m.case)
-        for i, name in enumerate(("Nobody Of That Name", FIRM), 1):
+        # The company has a page of its own and is the real owner of another company.
+        for calls, (name, pages) in enumerate((("Nobody Of That Name", 0), (FIRM, 2)), 1):
             reply = desk.handle({"op": "search", "name": name})
-            self.assertEqual((reply["calls_left"], reply["days_left"]), (40 - i, 30))
-            self.assertEqual(len(reply["found"]), i - 1)
+            self.assertEqual((reply["calls_left"], reply["days_left"]), (40 - calls, 30))
+            self.assertEqual(len(reply["found"]), pages)
 
     def test_part_of_a_name_or_a_trick_finds_nothing(self):
         (m,) = self.cases("misstatement", seeds=[1])
@@ -395,21 +549,65 @@ class Search(Base):
                 self.assertEqual(reply["calls_left"], 39)
                 self.assertIsNone(desk.result)
 
-    def test_a_name_on_countless_pages_is_refused(self):
-        """A holding company may own thousands. That would drown the agent and the bill."""
+    def test_the_order_of_owners_on_a_page_does_not_show(self):
+        """It depends on the version. Two people of one name would give it away."""
+        (m,) = self.cases("consistent", seeds=[1])
+        key = "lookup", m.paid[0].pages[-1]
+        page, answers = m.case.records[key], []
+        people = [{**r, "owner": "A. Bluehat (simulated)"} for r in page["rows"] if r.get("born")]
+        for rows in (people, people[::-1]):
+            m.case.records[key] = {**page, "rows": rows}
+            answers.append(m.search("A. Bluehat"))
+        self.assertGreater(len(answers[0]), 1)
+        self.assertEqual(answers[0], answers[1])
+
+    def grown(self, name, firms, notices=1):
+        """The sample register with more companies in it, all owned by the owner of PCS."""
         data = json.loads((R / "data/demo.json").read_text(encoding="utf-8"))
         firm = next(c for c in data["company"] if c["number"] == PCS)
         link = next(p for p in data["psc"] if p["company"] == PCS)
-        for i in range(150):
+        for i, firm_name in enumerate(firms):
             number = f"98{i:06d}"
-            data["company"].append({**firm, "number": number, "name": f"TEST FIRM {i}"})
-            data["psc"].append({**link, "company": number, "origin": f"test#{i}"})
-        path = Path(self.d.name) / "large-group.json"
+            data["company"].append({**firm, "number": number, "name": firm_name})
+            for n in range(notices):
+                data["psc"].append({**link, "company": number, "origin": f"test#{i}-{n}"})
+        path = Path(self.d.name) / f"{name}.json"
         path.write_text(encode(data), encoding="utf-8")
-        case = generate(create(path.with_suffix(".sqlite"), path), WJR, "cash").cases["consistent"]
-        reply = Desk(case).handle({"op": "search", "name": OWNER})
-        self.assertIn("too many", reply["error"])
-        self.assertLess(len(encode(reply)), 1000)
+        return create(path.with_suffix(".sqlite"), path)
+
+    def test_a_name_on_countless_pages_is_refused(self):
+        """A holding company may own thousands. That would drown the agent and the bill."""
+        for firms, refused in ((98, False), (99, True), (150, True)):
+            g = self.grown(f"group-{firms}", [f"TEST FIRM {i}" for i in range(firms)])
+            desk = Desk(generate(g, WJR, "cash").cases["consistent"])
+            reply = desk.handle({"op": "search", "name": OWNER})
+            if refused:
+                self.assertIn("too many", reply["error"])
+                self.assertLess(len(encode(reply)), 1000)
+            else:  # with the owner's own page and the one of PCS, that makes the full hundred
+                self.assertEqual(len(reply["found"]), 100)
+
+    def test_a_page_is_listed_once_for_each_name(self):
+        """The real register can hold several notices about one owner."""
+        g = self.grown("notices", ["TEST FIRM"], notices=3)
+        desk = Desk(generate(g, WJR, "cash").cases["consistent"])
+        page = desk.handle({"op": "lookup", "company": "98000000"})["record"]
+        self.assertEqual([row["name"] for row in page["rows"]], [OWNER] * 3)
+        pages = [hit["page"] for hit in desk.handle({"op": "search", "name": OWNER})["found"]]
+        self.assertEqual(pages, sorted([PCS, PARENT, "98000000"]))
+
+    def test_a_name_is_found_however_it_is_typed(self):
+        g = self.grown("accents", ["CAF\u00c9 ZO\u00cb LIMITED", "TWO  SPACES LIMITED"])
+        case = generate(g, WJR, "cash").cases["consistent"]
+        for name, page in (
+            ("CAF\u00c9 ZO\u00cb LIMITED", "98000000"),
+            ("Caf\u00e9 Zo\u00eb Limited", "98000000"),
+            (" caf\u00e9 zo\u00eb limited  ", "98000000"),
+            ("Two  Spaces Limited", "98000001"),
+        ):
+            with self.subTest(name=name):
+                hits = Desk(case).handle({"op": "search", "name": name})["found"]
+                self.assertEqual([(h["page"], h["role"]) for h in hits], [(page, "company")])
 
     def test_a_lookup_by_an_invented_name_asks_for_the_number(self):
         (m,) = self.cases("misstatement", seeds=[1])

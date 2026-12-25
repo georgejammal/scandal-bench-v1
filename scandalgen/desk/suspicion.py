@@ -11,6 +11,7 @@ from typing import NamedTuple
 
 from ..model import Infeasible, guard
 from .families import cash, connected, customers, fixed_assets, stock
+from .payments import payments
 from .rules import PAIRS
 from .world import SMALLEST, Redraw, World, filed, group_pages
 
@@ -45,6 +46,7 @@ SECOND = {
     "private_customers": Second("£", "parcels", 0.004, 0.011, -1),
     "trade_customers": Second("%", "%", 0.9, 1.3, 1),
     "fixed_assets": Second("items", "£", 1500, 6000, 1),
+    "payments": Second("£", "£", 0.9, 1.05, 1),
 }
 UNRELATED = {
     "Staff": ("people", 20, 200),
@@ -84,10 +86,15 @@ def debtors(w: World, then):
 
 
 def equipment(w: World, then):
+    """Somebody else may still own the equipment, or a director may have got the money for it."""
     draft = fixed_assets(w)
     register = w.records["request", draft.paper]["rows"]
     rented = sum(row["status"] == "rented" for row in register)
-    return {"fixed_assets": (draft, First(rented, 4, 20))}
+    price = w.rng.randint(800, 4000)
+    return {
+        "fixed_assets": (draft, First(rented, 4, 20)),
+        "payments": (payments(w), First(price, 800, 4000)),
+    }
 
 
 class Part(NamedTuple):
@@ -104,7 +111,9 @@ PARTS = {
     "TradeDebtorsTradeReceivables": Part(
         "Trade debtors", SHARED, ("private_customers", "trade_customers"), debtors
     ),
-    "PropertyPlantEquipment": Part("Fixed assets", SMALLEST, ("fixed_assets",), equipment),
+    "PropertyPlantEquipment": Part(
+        "Fixed assets", SMALLEST, ("fixed_assets", "payments"), equipment
+    ),
 }
 
 

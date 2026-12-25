@@ -57,11 +57,13 @@ def owner(number, name, shares, since, until=None):
     return {"owner": number, "name": name, "shares": shares, "from": since, "to": until}
 
 
-def register_entry(number, name, rows):
-    text = (
-        "Owners that are UK companies. Other owners are not shown. "
-        "No end date means that the holding continues."
-    )
+CORPORATE = (
+    "Owners that are UK companies. Other owners are not shown. "
+    "No end date means that the holding continues."
+)
+
+
+def register_entry(number, name, rows, text=CORPORATE):
     return record("Public register", "public register", f"{number} {name}", text, rows)
 
 
@@ -98,6 +100,18 @@ def register_page(graph, number):
             for r in rows
         ],
     )
+
+
+def pages_naming(graph, name, most):
+    """The page of every real company with this name and of every company that it has owned."""
+    with graph.connect() as db:
+        rows = db.execute(
+            """SELECT number FROM company WHERE name=:name COLLATE NOCASE UNION
+            SELECT child FROM company JOIN link ON parent=number
+            WHERE name=:name COLLATE NOCASE LIMIT :most""",
+            {"name": name.upper(), "most": most},  # the register is in capitals, accents included
+        ).fetchall()
+    return {number: register_page(graph, number) for (number,) in rows}
 
 
 def group_pages(graph, number, close):
@@ -197,10 +211,10 @@ class World:
 
         return [end(-2), end(-1), self.close], [end(-1), self.close, end(1)]
 
-    def periods(self, now):
-        """Three back-to-back periods. The one numbered `now` covers the close."""
-        starts = sorted(-n for n in self.rng.sample(range(60, 2500), now + 1))
-        starts += sorted(self.rng.sample(range(5, self.window), 2 - now))
+    def periods(self, now, first=0, last=0):
+        """Three back-to-back periods. The one numbered `now` covers both days, or the close."""
+        starts = sorted(first - n for n in self.rng.sample(range(60, 2500), now + 1))
+        starts += sorted(last + n for n in self.rng.sample(range(5, self.window), 2 - now))
         days = [self.day(n) for n in starts]
         return list(zip(days, days[1:] + [None]))
 

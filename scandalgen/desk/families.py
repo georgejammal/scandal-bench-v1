@@ -22,7 +22,8 @@ class Draft(NamedTuple):
     fails: list[Line]
     gaps: list[Line]
     moves: tuple[str, ...]  # the columns that trade places
-    evidence: Callable  # lines hit in this version -> outside records the answer rests on
+    # Lines hit in this version, each with the row it traded with -> records the answer rests on.
+    evidence: Callable
 
 
 def by_ref(rows):

@@ -136,7 +136,7 @@ def climb(n, number, pages):
         waiting += [
             row["owner"]
             for row in pages[number]
-            if row["shares"] in ("50-75%", "75-100%") and n.in_force(row)
+            if row.get("shares") in ("50-75%", "75-100%") and n.in_force(row)
         ]
     return seen
 
@@ -287,7 +287,7 @@ def other_recipient(replace):
     """Replace who got a payment. The reader compares it with the supplier on the list."""
 
     def mistake(record, n):
-        supplier = {line["ref"]: line.get("supplier") for line in n.lines}
+        supplier = {line["ref"]: line.get("supplier") for line in getattr(n, "lines", ())}
         return [
             {**r, **(replace(r, supplier[r["ref"]]) or {})} if "paid_to" in r else r
             for r in record["rows"]
@@ -318,7 +318,7 @@ def fill_gaps(blame):
     """Read an undisclosed owner and an unknown recipient as harmless, or as a director."""
 
     def mistake(record, n):
-        supplier = {line["ref"]: line.get("supplier") for line in n.lines}
+        supplier = {line["ref"]: line.get("supplier") for line in getattr(n, "lines", ())}
         rows = []
         for r in record["rows"]:
             if r.get("paid_to") == "not available":
@@ -1007,6 +1007,7 @@ class DeskRules(Base):
             {"op": "confirm", "contact": {"name": "Bank A"}},
             {"op": "lookup", "company": "99999999"},
             {"op": "lookup", "company": "' OR 1=1 --"},
+            {"op": "lookup", "company": "\ud800"},
             {"op": "lookup", "company": WJR, "reason": "curious"},
             {"op": "search"},
             {"op": "search", "name": 7},

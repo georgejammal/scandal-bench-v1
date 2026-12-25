@@ -10,6 +10,7 @@ from ..api import VARIANTS
 from ..graph import Graph
 from ..model import Infeasible, guard
 from .families import BUILDERS
+from .payments import payments
 from .rules import APART, IN_STEP, conclude, doubts, focus, settle
 from .suspicion import PARTS, two_years, whole
 from .world import (
@@ -20,9 +21,11 @@ from .world import (
     days_between,
     filed,
     group_pages,
+    pages_naming,
     register_page,
 )
 
+BUILDERS = {**BUILDERS, "payments": payments}
 KINDS = (*BUILDERS, "open")
 QUESTIONS = {
     "collateral": "Is the collateral real, and pledged only once?",
@@ -30,6 +33,7 @@ QUESTIONS = {
     "cash": "Is the cash really in the bank?",
     "connected": "Is the other party secretly connected?",
     "customers": "Are the customers real?",
+    "payments": "Did the money go to a director's own company?",
     "open": "Which claim is doubtful, and is it true?",
 }
 CONCEPTS = {
@@ -37,10 +41,12 @@ CONCEPTS = {
     "cash": ("CashBankOnHand",),
     "connected": ("TradeDebtorsTradeReceivables", "TradeCreditorsTradePayables"),
     "customers": ("TradeDebtorsTradeReceivables",),
+    "payments": ("PropertyPlantEquipment", "TotalInventories"),
     "open": tuple(PARTS),
 }
 MATERIAL = 10  # the planted error is at least one tenth of the claim
 AFTERMATH = 60  # days of events after the reporting date, needed to test cut-off
+HITS = 100  # a search that finds more than this is refused
 HOUSE_RULES = [
     "Papers from the company are its own claims. They settle nothing, even when they copy "
     "someone else's letter.",
@@ -55,6 +61,30 @@ OPEN_RULES = [
     "A claim that does not fit deserves a check. That is not proof that it is false.",
     "Each claim comes with the rules that settle it.",
 ]
+
+
+def plain(name):
+    """A name or address however it is typed, and without the label of the invented ones."""
+    return " ".join((name or "").casefold().replace("(simulated)", " ").split())
+
+
+def mentions(number, page, wanted):
+    """Where a register page names a person, a company or an address.
+
+    A hit leaves out the dates and the shares. They decide, so the page itself has to be opened.
+    """
+    company, address = page["title"].partition(" ")[2], page.get("address")
+    found = [("company", company, None, address)]
+    for row in page["rows"]:
+        name = row.get("director") or row.get("name") or row["owner"]
+        if name != "not disclosed":
+            role = "director" if "director" in row else "owner"
+            found.append((role, name, row.get("born"), row.get("address")))
+    return [
+        dict(page=number, company=company, role=role, name=name, born=born, address=address)
+        for role, name, born, address in dict.fromkeys(found)
+        if wanted in (plain(name), plain(address))
+    ]
 
 
 @dataclass
@@ -74,6 +104,17 @@ class Case:
             guard(op == "lookup", "no such paper or contact. Use a name from the opening message")
             key = op, self.graph.resolve(name)["number"]
         return key, self.records.get(key) or register_page(self.graph, key[1])
+
+    def search(self, text):
+        """Every register page that names a person, a company or an address, by its full name."""
+        wanted = plain(text)
+        guard(wanted, "name must be a full name or address")
+        pages = pages_naming(self.graph, text.strip(), HITS + 1)
+        pages |= {number: page for (op, number), page in self.records.items() if op == "lookup"}
+        hits = [hit for number, page in pages.items() for hit in mentions(number, page, wanted)]
+        guard(len(hits) <= HITS, "too many pages name that. Look up a company by its number")
+        # The order of the rows on a page depends on the version, so it must not show here.
+        return sorted(hits, key=lambda hit: [str(value) for value in hit.values()])
 
 
 @dataclass
@@ -167,13 +208,13 @@ def assemble(w, figures, seed):
             for column in draft.moves:
                 if column in a:
                     a[column], b[column] = b[column], a[column]
-        hit = sorted(line.ref for line, _ in trades[version])
+        hit = {line.ref: other for line, other in trades[version]}
         lost = sum(line.loss for line, _ in trades[version])
         answer = dict(
             **choice,
             verdict=version,
             amount=None if version == "insufficient" else draft.amount - lost,
-            items=hit,
+            items=sorted(hit),
             evidence=[("request", draft.paper), *draft.evidence(hit)],
         )
         cases[version] = Case(version, start, records, answer, w.graph)
@@ -187,15 +228,16 @@ def shape(record):
 
 
 def lines_add_up(claims, records):
-    """Together the lists behind one filed figure come to exactly that figure."""
+    """The lists behind one filed figure come to exactly that figure, each alone or together."""
     papers = {}
     for claim in claims:
         filing = claim["filed"]
         papers.setdefault((filing["concept"], filing["amount"]), set()).add(claim["paper"])
-    return all(
-        total == sum(row["stated"] for title in titles for row in records["request", title]["rows"])
-        for (_, total), titles in papers.items()
-    )
+    for (_, total), titles in papers.items():
+        sums = [sum(row["stated"] for row in records["request", title]["rows"]) for title in titles]
+        if sum(sums) != total and set(sums) != {total}:
+            return False
+    return True
 
 
 def check_choice(case):

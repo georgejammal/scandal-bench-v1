@@ -22,7 +22,7 @@ STRATEGIES = {
     "hasty": "checks as well as careful, but goes for the largest claim without reading the report",
 }
 FAILURES = (None, "once", "garbage", "decline", "timeout")
-GAPS = ("not available", "no record", "not confirmed")
+GAPS = ("not available", "no record", "not confirmed", "not disclosed")
 
 
 def words(text):
@@ -30,7 +30,10 @@ def words(text):
 
 
 def odd(row, stated, group):
-    """Anything a nervous reader could hold against a line, whether or not the rules care."""
+    """Anything a nervous reader could hold against a line, whether or not the rules care.
+
+    The group holds the company, its owners and the names of its directors.
+    """
     return (
         row.get("balance", stated) != stated
         or row.get("left", "still on site") != "still on site"
@@ -106,6 +109,8 @@ class Dummy:
                 key = action["op"], action[FIELD[action["op"]]]
                 if "record" in reply:
                     records[key] = reply["record"]
+                elif "found" in reply:
+                    records[key] = {"rows": reply["found"]}
                 else:
                     refused.add(key)
         lines, shelf = settle(start, records)
@@ -139,7 +144,10 @@ class Dummy:
         if self.strategy == "trusting":
             return dict(verdict="consistent", amount=claim, items=[])
         if self.strategy == "suspicious":
-            group = climb(Shelf(records), start["company"]["number"], start["close"])
+            number = start["company"]["number"]
+            page = records.get(("lookup", number), {"rows": []})
+            group = climb(Shelf(records), number, start["close"])
+            group |= {row["director"] for row in page["rows"] if "director" in row}
             trail = self.trail(start, records)
             accused = [k for k, (s, _) in lines.items() if any(odd(r, s, group) for r in trail[k])]
             if accused:
@@ -161,13 +169,15 @@ class Dummy:
         """Every outside row that mentions a line, directly or on the way up from it."""
         sheet = records["request", start["claim"]["paper"]]["rows"]
         trail = {line["ref"]: [] for line in sheet}
+        first = {line["ref"]: line.get("number") for line in sheet}
         for (op, _), record in records.items():
             for row in record["rows"] if op == "confirm" else ():
                 trail[row["ref"]].append(row)
-        for line in sheet:
-            if "number" in line:
-                for number in climb(Shelf(records), line["number"], start["close"]):
-                    trail[line["ref"]] += records.get(("lookup", number), {"rows": []})["rows"]
+                if "paid_to" in row:
+                    first[row["ref"]] = Shelf(records).find(row["paid_to"], row["address"])
+        for ref, company in first.items():
+            for number in climb(Shelf(records), company, start["close"]) if company else ():
+                trail[ref] += records.get(("lookup", number), {"rows": []})["rows"]
         return trail
 
 
