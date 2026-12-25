@@ -20,7 +20,7 @@ python3.11 -m venv .venv
 .venv/bin/python -m scandalgen --db runs/first-look/demo.sqlite verify runs/first-look/03082062
 ```
 
-Expect 452 tests to pass. Nine of them click through a web page and are skipped without Chrome or Edge. The portable run builds a small database and reproduces three example triplets with saved planning choices. It needs no API key or bulk download. Choose a fresh output directory for each run. Open [docs/review.html](docs/review.html) locally to explore the evidence and reveal each solution.
+Expect 453 tests to pass. Nine of them click through a web page and are skipped without Chrome or Edge. The portable run builds a small database and reproduces three example triplets with saved planning choices. It needs no API key or bulk download. Choose a fresh output directory for each run. Open [docs/review.html](docs/review.html) locally to explore the evidence and reveal each solution.
 
 ## Investigate a company whose papers may be false
 

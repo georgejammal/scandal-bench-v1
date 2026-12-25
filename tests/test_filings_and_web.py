@@ -828,6 +828,26 @@ class Guide(Base):
         for page in pages:
             self.assert_row(page["site"], page["date"], page["text"])
 
+    def test_the_newspaper_in_the_example_tells_half_of_the_truth(self):
+        case = generate(self.g, PCS, "payments", seed=1).cases["consistent"]
+        story = next(page["text"] for page in web_of(case, "Bramblemoor") if in_a_newspaper(page))
+        self.assertIn("owns Bramblemoor Supplies (simulated)", story)
+        opened, paid, board = {}, {}, set()
+        for (op, _), record in case.records.items():
+            if op == "confirm":
+                paid |= {row["ref"]: (row["paid_to"], row["date"]) for row in record["rows"]}
+            if op == "lookup":
+                opened[record["title"].partition(" ")[2]] = record["rows"]
+                board |= {
+                    (row["director"], row["born"]) for row in record["rows"] if "director" in row
+                }
+        (owner,) = opened["Bramblemoor Supplies (simulated)"]
+        *_, last = opened[owner["name"]]
+        self.assertIn((last["owner"], last["born"]), board)
+        self.assertEqual(paid["PY-209"], ("Bramblemoor Supplies (simulated)", "2026-02-19"))
+        self.assertEqual(last["from"], "2026-04-22")
+        self.assertIn("A director did buy that one, but two months after the payment.", self.text)
+
     def test_every_kind_of_case_is_in_the_guide(self):
         self.assertEqual(set(RUMOURS), set(WHERE))
         for words in ("Every case has a pretend web", "nothing goes online"):

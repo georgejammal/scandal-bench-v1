@@ -19,7 +19,7 @@ Use case 2 has no cases of its own. It is the share of innocent companies that t
 ## How a case works
 
 1. The agent sees the claim, the rules, the titles of the company's papers and the names of outside contacts. It has to ask for everything else.
-2. A company paper takes 1 working day and an outside reply takes 5. The public register takes no time, and neither does a search for a name or an address in it. The same goes for a [pretend web](#what-the-web-says). There are 40 calls and 30 days.
+2. Every question takes one call. A company paper also takes 1 working day, and an outside reply takes 5. The public register takes no days, and neither does a search for a name or an address in it or a search of a [pretend web](#what-the-web-says). There are 40 calls and 30 days.
 3. The agent answers once. It gives the verdict, the amount that the evidence supports, the lines that fail and the records it relied on. The case is solved only if all four are exactly right.
 
 Every case comes in three versions. In one, some lines fail. In another, every line holds. In the third, a deciding record has a gap, so nobody can know. All three have the same opening message and the same records, with the same words and numbers in each record. They differ only in which row holds which value, so an agent has to apply the rules to tell them apart. An [open case](#when-nobody-says-what-to-check) has a fourth version.
@@ -110,10 +110,10 @@ A page is a hint and never proof, so nobody can cite it. In the `payments` case 
 | Fableton Courier, newspaper (simulated) | 2026-02-15 | This is about Bramblewick & Sons (simulated). It moved to a larger office. |
 
 - **The first page is a rumour.** It is right in the version with a misstatement and wrong in the consistent one. All three versions have the same pages, so only the register can tell.
-- **The second page is a hint.** P. Goldbuckle is a director of PCS, so it is worth looking up who owned Bramblewick on the day of the payment. Opening an office does not make anybody an owner.
+- **The second page is a hint.** P. Goldbuckle was a director of PCS then, so it is worth looking up who owned Bramblewick on the day of the payment. Opening an office does not make anybody an owner.
 - **The third page is about another firm** whose name begins with the same word.
 
-A search for PCS itself finds two more accusations. A newspaper says the same about Bramblemoor Supplies, and no version says that a director owned that one. The last page is about another company called PCS. An agent that believes the web gets all three versions wrong.
+A search for PCS itself finds two more accusations. A newspaper says the same about Bramblemoor Supplies. A director did buy that one, but two months after the payment. The last page is about another company of the same name, as its number shows. An agent that believes the web gets all three versions wrong.
 
 ## When nobody says what to check
 
@@ -155,7 +155,7 @@ The report also comes with the titles of four filings. They are the annual repor
 | `cash` | Interest received from banks | 17,865 | 17,865 | about another company | fits |
 | `trade_customers` | Average discount for trade customers | 7.59 | 7.59 | taken back by the newspaper | fits |
 
-- **`fixed_assets`.** The report says that PCS paid leasing firms £69,991 last year. A year ago the company filed £106,826, and no correction mentions it. So it may rent more than it now admits, and some of that may be what it calls its own.
+- **`fixed_assets`.** The report says that PCS paid leasing firms £69,991 last year. The annual report for that year said £106,826, and no correction mentions it. So PCS may rent more than it now admits, and some of that may be what it calls its own.
 - **`acquisitions`.** The Testwick Post writes that a rival says it has bought one of the group companies. The page is about PCS itself, and the paper has not taken it back. So it is worth looking up who owns those companies.
 - **The other four.** The price paid for equipment is lower than in the old filing too, but the company has corrected that one. There is a bad story about each of the four, and none of them counts.
 
