@@ -54,6 +54,11 @@ def blank(row):
     return any(v in GAPS for v in row.values()) or ("owner" in row and row["owner"] is None)
 
 
+def listed(start, records):
+    """The company's own list behind the claim, or nothing if nobody has opened it."""
+    return records.get(("request", start["claim"]["paper"]), {"rows": []})["rows"]
+
+
 class Dummy:
     """Use wherever a model goes: `F(..., provider=Dummy())` or `play(case, Dummy())`."""
 
@@ -192,8 +197,7 @@ class Dummy:
 
     def accused(self, start, records):
         """Every line that some page on the web speaks about."""
-        said = " ".join(page["text"] for page in hits(records))
-        sheet = records.get(("request", start["claim"]["paper"]), {"rows": []})["rows"]
+        said, sheet = " ".join(page["text"] for page in hits(records)), listed(start, records)
         names = {line["ref"]: [line.get(c) for c in ("ref", "name", "supplier")] for line in sheet}
         return {ref for ref, known in names.items() if any(name and name in said for name in known)}
 
@@ -202,7 +206,7 @@ class Dummy:
 
         Other rows belong to another claim of the same report.
         """
-        sheet = records["request", start["claim"]["paper"]]["rows"]
+        sheet = listed(start, records)
         trail = {line["ref"]: [] for line in sheet}
         first = {line["ref"]: line.get("number") for line in sheet}
         for (op, _), record in records.items():

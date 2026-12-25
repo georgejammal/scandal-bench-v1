@@ -38,24 +38,27 @@ SMALL_TALK = (
     "The company held a chess evening for its neighbours, and a child won it.",
     "The company's oldest lift broke down, and everybody took the stairs for a week.",
 )
-IN_MOST_NAMES = {"simulated", "limited", "ltd", "plc", "llp"}
+# A search leaves out what is in nearly every name, in most questions or on every page.
+IDLE = """a about an and any are at been being by company did do does for from had has have how in
+is it its limited llp ltd number of on or plc s simulated that the there this to was were what when
+where which who whose why with""".split()
 
 
 def words(text):
-    return set(re.findall(r"\w+", text.casefold())) - IN_MOST_NAMES
+    return set(re.findall(r"\w+", text.casefold())).difference(IDLE)
 
 
 def browse(pages, query):
-    """The pages that hold at least half of the words, the best match first, then the newest."""
+    """Every page that holds one of the words, the best match first and then the newest page."""
     wanted = words(query)
-    guard(wanted, "query needs a word that tells one page from another")
+    guard(wanted, "query holds no word to look for")
 
-    def share(page):
-        return len(wanted & words(" ".join(page.values()))) / len(wanted)
+    def match(page):
+        return len(wanted & words(" ".join(page.values())))
 
-    good = sorted((page for page in pages if share(page) >= 0.5), key=lambda page: page["text"])
-    good.sort(key=lambda page: (share(page), page["date"]), reverse=True)
-    return [dict(page) for page in good]
+    found = sorted(filter(match, pages), key=lambda page: page["text"])
+    found.sort(key=lambda page: (match(page), page["date"]), reverse=True)
+    return [dict(page) for page in found]
 
 
 def hits(read):
@@ -110,25 +113,26 @@ def gossip(w, draft):
     is. The third page is about another company.
     """
     editor, rng = Editor(w), w.rng
-    lines = [x for x in w.records["request", draft.paper]["rows"] if claimed(x, w.use_case)]
-    # If a payment went astray, the page of the supplier on the list has nothing to do with it.
+    rows = w.records["request", draft.paper]["rows"]
+    lines = {row["ref"]: row for row in rows if claimed(row, w.use_case)}
+    can_fail = {line.ref for line in draft.fails}
+    # If a payment went astray, that says nothing about the supplier on the list.
     kind = draft.fails[-1].key[0]
-    weak = {line.ref for line in draft.fails if line.key[0] == kind}
-    fine = [x for x in lines if x["ref"] not in {line.ref for line in draft.fails}]
-    *pair, third = rng.sample(fine, 2)
-    pair = w.shuffled([*pair, rng.choice([x for x in lines if x["ref"] in weak])])
-    pages = []
-    for way, line in zip((STANDS, RUMOUR, NAMESAKE), [*pair, third]):
-        pages += editor.tell(editor.slot(way), GOSSIP[w.use_case].format(**line))
+    weak = rng.choice([line.ref for line in draft.fails if line.key[0] == kind])
+    fine, other = rng.sample([ref for ref in lines if ref not in can_fail], 2)
+    accused = [lines[ref] for ref in (*w.shuffled([fine, weak]), other)]
+    stories = [
+        (way, GOSSIP[w.use_case].format(**line), None)
+        for way, line in zip((STANDS, RUMOUR, NAMESAKE), accused)
+    ]
     if w.use_case == "payments":
         # The forum's supplier has a page of its own, and so has a firm with a similar name.
-        name = pair[1]["supplier"]
+        supplier = accused[1]["supplier"]
         board = [x["director"] for x in w.records["lookup", w.number]["rows"] if "director" in x]
-        opened = f"{rng.choice(board)} opened its new office."
-        pages += editor.tell(editor.slot(STANDS), opened, name)
-        namesake = f"{name.split()[0]} & Sons (simulated)"
-        pages += editor.tell(editor.slot(STANDS), "It moved to a larger office.", namesake)
-    return pages
+        stories.append((STANDS, f"{rng.choice(board)} opened its new office.", supplier))
+        similar = f"{supplier.split()[0]} & Sons (simulated)"
+        stories.append((STANDS, "It moved to a larger office.", similar))
+    return [page for way, *what in stories for page in editor.tell(editor.slot(way), *what)]
 
 
 class Press:

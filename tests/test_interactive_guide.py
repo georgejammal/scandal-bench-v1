@@ -224,6 +224,11 @@ class Page(Base):
         self.assertIn("are invented and say nothing about the real company", opening)
         self.assertIn(f"£{self.start['claim']['amount']:,} on 31 May 2026", opening)
 
+    def test_it_says_what_it_leaves_out(self):
+        """An agent can do two things that this page has no button for."""
+        self.assertEqual({"search", "web"} - set(self.start["actions"]), set())
+        self.assertIn("An agent can also search the register and a small pretend web.", self.text)
+
     def test_the_documents_point_to_it(self):
         self.assertIn("(docs/interactive-guide.html)", (R / "README.md").read_text("utf-8"))
         self.assertIn("(interactive-guide.html)", (R / "docs/use-cases.md").read_text("utf-8"))

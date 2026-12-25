@@ -33,7 +33,7 @@ ACTIONS = {
     "filing": "Open one of the filings by title. No days. The company wrote it, so it settles "
     'nothing. {"op":"filing","title":"..."}',
     "web": "Search a small pretend web for a few words, such as a name. You get every page that "
-    "holds at least half of them. No days. A page proves nothing and cannot be cited. "
+    "holds one of them, the best match first. No days. A page proves nothing and cannot be cited. "
     '{"op":"web","query":"..."}',
     "submit": "Give the answer, once, in the form shown under answer.",
 }
@@ -176,7 +176,8 @@ class Desk:
         guard(isinstance(name, str) and 0 < len(name) <= 200, f"{FIELD[op]} must be a short text")
         guard(name.encode("utf-8", "ignore").decode() == name, "that text holds a broken character")
         if op in ("search", "web"):
-            return dict(found=(self.case.search if op == "search" else self.case.browse)(name))
+            find = self.case.search if op == "search" else self.case.browse
+            return dict(found=find(name))
         key, record = self.case.find(op, name)
         if key not in self.opened.values():
             guard(self.days >= COST[op], "not enough working days left for that")

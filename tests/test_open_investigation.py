@@ -512,6 +512,11 @@ class ChecksTheClaims(Base):
                     rows = case.records["filing", title]["rows"]
                     rows[:] = [row for row in rows if "should_be" not in row]
 
+            def swap(case):
+                """Let the last two figures in an annual report trade places."""
+                one, two = case.records["filing", titles[0]]["rows"][-2:]
+                one["figure"], two["figure"] = two["figure"], one["figure"]
+
             damages = {
                 "a figure that was never filed": every(refile),
                 "half a difference to a filing": every(lambda c: refile(c, 1.2)),
@@ -522,8 +527,12 @@ class ChecksTheClaims(Base):
                     .records["filing", titles[0]]
                     .update(text="Please read this.")
                 ),
+                "two filed figures in other places": lambda t: swap(t.cases["misstatement"]),
                 "a quiet version without a filing": lambda t: t.cases[QUIET].records.pop(
                     ("filing", titles[0])
+                ),
+                "a quiet version with a shorter filing": lambda t: (
+                    t.cases[QUIET].records["filing", titles[0]]["rows"].pop()
                 ),
                 "one more report in the paper": every(publish),
                 "a report in the quiet version": lambda t: publish(t.cases[QUIET]),

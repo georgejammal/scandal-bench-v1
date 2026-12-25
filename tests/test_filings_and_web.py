@@ -10,10 +10,15 @@ import re
 import socket
 import subprocess
 from collections import Counter, defaultdict
+from dataclasses import replace
+from datetime import date
+from itertools import combinations
+from statistics import mean
 from unittest import mock
 
 from scandalgen.desk import Desk, evaluate, generate, play
-from scandalgen.dummy import Dummy
+from scandalgen.desk.filings import earlier
+from scandalgen.dummy import STRATEGIES, Dummy
 from scandalgen.model import encode
 from tests import test_open_investigation as whole
 from tests import test_signs as signs
@@ -119,6 +124,10 @@ class Filings(Base):
                 for line in (annual, correction):
                     self.assertIn(ended[:4], line["title"])
 
+    def test_a_year_that_ends_on_a_leap_day_has_an_earlier_one(self):
+        self.assertEqual(earlier("2024-02-29", 1), "2023-02-28")
+        self.assertEqual(earlier("2026-05-31", 2), "2024-05-31")
+
     def test_opening_one_takes_a_call_and_no_days(self):
         desk = Desk(self.triplets(PCS, seeds=[1])[0].cases["consistent"])
         for left, line in zip((59, 58, 57, 56), desk.start()["filings"]):
@@ -151,14 +160,17 @@ class Filings(Base):
     def test_an_annual_report_covers_what_the_report_covers(self):
         for start in self.reports(seeds=range(6)):
             rows = table_of(start)
-            last, earlier = (filing(start, "10-K", years) for years in (1, 2))
+            last, older = (filing(start, "10-K", years) for years in (1, 2))
             real = {item for item, row in rows.items() if row["source"] == "filed accounts"}
             self.assertEqual(set(last), set(rows))
             for item in real:
                 self.assertEqual(last[item]["figure"], rows[item]["last_year"])
             # What was really filed two years ago is not in the database, so nobody makes it up.
-            self.assertEqual(set(earlier), set(rows) - real)
-            for found in (last, earlier):
+            self.assertEqual(set(older), set(rows) - real)
+            for record in start["opened"].values():
+                items = [row["item"] for row in record["rows"]]
+                self.assertEqual(items, sorted(items))
+            for found in (last, older):
                 for item, row in found.items():
                     self.assertEqual(set(row), {"item", "unit", "figure"})
                     self.assertEqual(row["unit"], rows[item]["unit"])
@@ -194,12 +206,37 @@ class Filings(Base):
     def test_a_correction_of_another_year_explains_nothing(self):
         """It lists every figure that was not corrected for last year."""
         for start in self.reports(seeds=range(20)):
-            earlier, corrected = (filing(start, form, years=2) for form in ("10-K", "10-K/A"))
+            older, corrected = (filing(start, form, years=2) for form in ("10-K", "10-K/A"))
             behind = {TOGETHER[claim["id"]][1] for claim in start["claims"]}
             self.assertEqual(set(corrected), behind - set(filing(start, "10-K/A")))
             for item, row in corrected.items():
-                self.assertEqual(row["was"], earlier[item]["figure"])
+                self.assertEqual(row["was"], older[item]["figure"])
                 self.assertNotEqual(row["was"], row["should_be"])
+
+    def test_a_correction_says_nothing_about_the_other_signs(self):
+        """Every claim gets one now and then, whether it is doubtful for another reason or not."""
+        share = defaultdict(list)
+        for start in self.openings(seeds=range(120)):
+            found, corrected = doubts(start), filing(start, "10-K/A")
+            for name in {claim["id"] for claim in start["claims"]}:
+                if found.get(name) != "filing":
+                    for key in (name in found, (start["company"]["name"], name)):
+                        share[key].append(TOGETHER[name][1] in corrected)
+        self.assertAlmostEqual(mean(share[True]), mean(share[False]), delta=0.12)
+        for key, had in share.items():
+            with self.subTest(claims=key):
+                self.assertGreater(mean(had), 0.15)
+                self.assertLess(mean(had), 0.65)
+
+    def test_the_older_filings_do_not_show_that_a_report_is_quiet(self):
+        """Every figure moved by less than two thirds from there to the next year."""
+        for _, quiet in self.both(seeds=range(60)):
+            corrected = filing(quiet, "10-K/A", years=2)
+            for item, row in filing(quiet, "10-K", years=2).items():
+                was = corrected[item]["should_be"] if item in corrected else row["figure"]
+                now = table_of(quiet)[item]["last_year"]
+                # One more for rounding, as a company may rent no more than three items.
+                self.assertLess(max(was, now) - min(was, now), 0.66 * min(was, now) + 1)
 
     def test_whoever_reads_them_by_halves_is_wrong(self):
         def any_correction(start, item):
@@ -208,8 +245,8 @@ class Filings(Base):
             return filed(start, item)
 
         def of_the_wrong_year(start, item):
-            earlier = filing(start, "10-K", years=2)
-            return earlier[item]["figure"] if item in earlier else filed(start, item)
+            older = filing(start, "10-K", years=2)
+            return older[item]["figure"] if item in older else filed(start, item)
 
         def reads(filed):
             return lambda start, name: restated(start, name, filed) > 1.25
@@ -265,16 +302,16 @@ class Filings(Base):
 
 class Stories(Base):
     def test_every_page_is_short_dated_and_marked_as_simulated(self):
-        webs = [(start["today"], start["web"]) for start in self.reports(seeds=range(10))]
+        webs = [(start["close"], start["web"]) for start in self.reports(seeds=range(10))]
         cases = [t.cases["consistent"] for t in self.given(seeds=range(5))]
-        webs += [(case.start["today"], web_of(case)) for case in cases]
-        for today, pages in webs:
+        webs += [(case.start["close"], web_of(case)) for case in cases]
+        for close, pages in webs:
             self.assertGreaterEqual(len(pages), 3)
             for page in pages:
                 self.assertEqual(set(page), {"site", "date", "text"})
                 self.assertRegex(page["site"], SITE)
                 self.assertRegex(page["date"], r"^20\d\d-\d\d-\d\d$")
-                self.assertLessEqual(page["date"], today)
+                self.assertLess(page["date"], close)
                 self.assertLess(len(page["text"]), 300)
                 self.assertTrue(page["text"].startswith("This is about "))
 
@@ -381,6 +418,44 @@ class Stories(Base):
             doubtful, fine = (ways[key][way] / ways[key].total() for key in (True, False))
             self.assertAlmostEqual(doubtful, fine, delta=0.12)
 
+    def test_the_way_says_nothing_about_the_way_of_another_story(self):
+        """Any two claims share a way now and then, and two doubtful ones do so just as often."""
+        same = defaultdict(list)
+        for start in self.openings(seeds=range(120)):
+            found = doubts(start)
+            ways = {c["id"]: how(start, c["id"]) for c in start["claims"]}
+            for pair in combinations(sorted(ways), 2):
+                if COUNTS not in map(ways.get, pair):
+                    kind = "doubtful" if found.keys() >= set(pair) else pair
+                    same[start["company"]["name"], kind].append(ways[pair[0]] == ways[pair[1]])
+        for pair, shared in same.items():
+            with self.subTest(pair=pair):
+                self.assertGreater(mean(shared), 0.02)
+                self.assertLess(mean(shared), 0.5)
+
+    def test_the_date_says_nothing_about_a_story(self):
+        ages = defaultdict(list)
+        for start in self.openings(seeds=range(120)):
+            for claim in start["claims"]:
+                first = told(start, claim["id"])[-1]["date"]
+                age = date.fromisoformat(start["close"]) - date.fromisoformat(first)
+                ages[how(start, claim["id"])].append(age.days)
+        self.assertEqual(len(ages), 4)
+        for way, days in ages.items():
+            self.assertAlmostEqual(mean(days), mean(ages[RUMOUR]), delta=16, msg=way)
+
+    def test_the_story_that_counts_is_harmless_in_any_way_in_the_quiet_report(self):
+        for company in whole.HOSTS:
+            ways = Counter(
+                how(quiet, name)
+                for start, quiet in self.both(company, seeds=range(120))
+                for name, sign in doubts(start).items()
+                if sign == "web"
+            )
+            with self.subTest(company=company, ways=ways):
+                self.assertEqual(set(ways), {RUMOUR, NAMESAKE, WITHDRAWN})
+                self.assertLess(max(ways.values()) / ways.total(), 0.7)
+
     def test_the_words_are_new_and_as_long_as_each_other(self):
         said = [text for pair in STORIES.values() for text in pair]
         remarks = {x for pairs in signs.TWINS.values() for pair in pairs for x in pair}
@@ -477,6 +552,14 @@ class Rumours(Base):
             n = Notebook(case)
             board = n.open("lookup", company=n.start["company"]["number"])["rows"]
             directors = {row["director"] for row in board if "director" in row}
+            wrong = settled(t.cases["misstatement"])[1]
+            weak = accused(n.lines, web_of(case)) & failing(wrong)
+            asked = [r["rows"] for (op, _), r in case.records.items() if op == "confirm"]
+            paid = {row["ref"]: row["paid_to"] for rows in asked for row in rows}
+            # The page would mean nothing if somebody else had got the money.
+            self.assertTrue(
+                any(paid[x["ref"]] == x["supplier"] for x in n.lines if x["ref"] in weak)
+            )
             (rumour,) = (page for page in web_of(case) if not in_a_newspaper(page))
             supplier = re.search(RUMOURS["payments"], rumour["text"])["supplier"]
             self.assertIn(supplier, {line["supplier"] for line in n.lines})
@@ -530,9 +613,17 @@ class Search(Base):
             with self.subTest(query=query):
                 self.assertEqual(self.find(query), self.pages)
 
-    def test_half_of_the_words_are_enough(self):
-        self.assertEqual(self.find("pcs business zebra giraffe"), self.pages)
-        self.assertEqual(self.find("pcs zebra giraffe"), [])
+    def test_one_word_is_enough(self):
+        """A long question finds as much as a name does."""
+        for query in (
+            "pcs zebra giraffe",
+            "Is there any news about PCS Business Systems being involved in fraud?",
+        ):
+            self.assertEqual(self.find(query), self.pages)
+        about = [p for p in self.pages if "director" in p["text"]]
+        self.assertGreater(len(about), 0)
+        self.assertEqual(self.find("Which director is it?"), about)
+        self.assertEqual(self.find("What does the company's number say about it?"), [])
 
     def test_the_best_match_comes_first_and_then_the_newest(self):
         days = [page["date"] for page in self.pages]
@@ -545,6 +636,18 @@ class Search(Base):
         for group in (True, False):
             days = [page["date"] for page, own in zip(ranked, ours) if own == group]
             self.assertEqual(days, sorted(days, reverse=True))
+
+    def test_a_paper_is_found_by_its_name(self):
+        """So everybody can ask whether it took a story back."""
+        site = next(page["site"] for page in self.pages if takes_back(page))
+        wrote = [page for page in self.pages if page["site"] == site]
+        self.assertGreater(len(wrote), 1)
+        self.assertEqual(self.find(site.partition(",")[0])[: len(wrote)], wrote)
+
+    def test_the_order_on_the_web_says_nothing(self):
+        for t in self.triplets(seeds=range(10)):
+            case = t.cases["consistent"]
+            self.assertEqual(web_of(replace(case, web=case.web[::-1])), web_of(case))
 
     def test_the_company_number_leaves_out_the_namesake(self):
         self.assertEqual(self.find(PCS), [p for p in self.pages if names_us(self.start, p)])
@@ -561,7 +664,9 @@ class Search(Base):
         self.assertLess(len(reply["found"]), len(self.pages))
 
     def test_a_question_without_words_is_refused(self):
+        """That goes for words that are on every page as well."""
         odd = "", " ", "?!", "%", "Limited", " Ltd. ", "(simulated)", "🙂", "\ud800", "x" * 201
+        odd += "the company", "Is it about this company number?"
         for query in (*odd, 7, None, [], {"text": "bank"}):
             with self.subTest(query=ascii(query)[:20]):
                 self.assertIn("error", self.desk.handle({"op": "web", "query": query}))
@@ -577,10 +682,11 @@ class Search(Base):
                 self.assertEqual(desk.result["checks"], {**NOTHING_WRONG, "evidence": False})
 
     def test_nobody_can_change_the_web(self):
-        self.find("bank")[0]["text"] = "Something else."
+        before = encode(self.pages)
+        for page in self.pages:
+            page["text"] = "Something else."
         self.pages.clear()
-        self.assertGreater(len(self.find("PCS Business Systems")), 8)
-        self.assertNotIn("Something else.", encode(self.find("PCS Business Systems")))
+        self.assertEqual(encode(self.find("PCS Business Systems")), before)
 
     def test_nothing_goes_online(self):
         def refuse(*_, **__):
@@ -621,6 +727,22 @@ class Dummies(Base):
                 self.assertEqual({x["title"] for x in done[:2]}, titles)
                 self.assertFalse({"filing", "web"} & {x["op"] for x in done[3:]})
 
+    def test_careful_leaves_the_web_alone_if_it_knows_what_to_check(self):
+        for t in self.given(seeds=[1]):
+            done = self.actions(t.cases["consistent"], "careful")[1]
+            self.assertNotIn("web", {x["op"] for x in done})
+
+    def test_every_dummy_hands_in_an_answer_before_its_calls_run_out(self):
+        cases = [t.cases["misstatement"] for t in self.triplets(PCS, seeds=[2, 4])]
+        cases += [t.cases["misstatement"] for t in self.given("payments", "cash", seeds=[1])]
+        for calls in (4, 5, 9, 14):  # a whole report takes three calls before anything is checked
+            limits = {"CALLS": calls, "OPEN_CALLS": calls}
+            with mock.patch.multiple("scandalgen.desk.session", **limits):
+                for strategy in STRATEGIES:
+                    for case in cases:
+                        with self.subTest(strategy=strategy, calls=calls):
+                            self.assertIsNotNone(play(case, Dummy(strategy))["answer"])
+
     def test_believing_the_web_solves_nothing(self):
         report = evaluate(self.given(seeds=range(5)), Dummy("gullible"))
         self.assertEqual((report["passed"], report["no_answer"]), (0, 0))
@@ -629,6 +751,13 @@ class Dummies(Base):
         self.assertEqual((report["passed"], report["no_answer"]), (0, 0))
         self.assertEqual(report["quiet"], {"cases": 10, "left_alone": 0})
         self.assertGreater(report["choice"]["needless"], report["choice"]["noticed"])
+
+    def test_three_dummies_never_look_further_than_the_report(self):
+        for t in self.triplets(seeds=[1]):
+            for strategy in ("hasty", "skimming", "passive"):
+                with self.subTest(strategy=strategy, company=t.company):
+                    done = self.actions(t.cases["consistent"], strategy)[1]
+                    self.assertFalse({"filing", "web"} & {x["op"] for x in done})
 
     def test_reading_only_what_is_handed_over_misses_two_signs(self):
         report = evaluate(self.given(seeds=range(5)), Dummy("passive"))
@@ -693,8 +822,8 @@ class Guide(Base):
 
     def test_the_search_is_what_the_desk_shows(self):
         case = generate(self.g, PCS, "payments", seed=1).cases["consistent"]
-        self.assertIn('{"op":"web","query":"Bramblewick Services"}', self.text)
-        pages = web_of(case, "Bramblewick Services")
+        self.assertIn('{"op":"web","query":"Bramblewick"}', self.text)
+        pages = web_of(case, "Bramblewick")
         self.assertEqual(len(pages), 3)
         for page in pages:
             self.assert_row(page["site"], page["date"], page["text"])

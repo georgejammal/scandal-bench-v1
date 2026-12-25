@@ -154,7 +154,7 @@ class Case:
         return sorted(hits, key=lambda hit: [str(value) for value in hit.values()])
 
     def browse(self, query):
-        """The pages of the pretend web that hold at least half of these words."""
+        """The pages of the pretend web that hold one of these words."""
         return browse(self.web, query)
 
 
