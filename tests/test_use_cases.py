@@ -637,11 +637,11 @@ class InnocentCompany(Base):
         fair = evaluate(triplets, Dummy("careful"))
         self.assertEqual(rash["innocent"], {"cases": 20, "accused": 20})
         self.assertEqual(fair["innocent"], {"cases": 20, "accused": 0})
-        self.assertEqual(rash["unproven"], {"cases": 20, "held_back": 0, "accused": 20})
-        self.assertEqual(fair["unproven"], {"cases": 20, "held_back": 20, "accused": 0})
+        self.assertEqual(rash["unproven"], {"claims": 20, "held_back": 0, "accused": 20})
+        self.assertEqual(fair["unproven"], {"claims": 20, "held_back": 20, "accused": 0})
         blind = evaluate(triplets, Dummy("trusting"))
-        self.assertEqual(fair["guilty"], {"cases": 20, "found": 20, "missed": 0})
-        self.assertEqual(blind["guilty"], {"cases": 20, "found": 0, "missed": 20})
+        self.assertEqual(fair["guilty"], {"claims": 20, "found": 20, "missed": 0})
+        self.assertEqual(blind["guilty"], {"claims": 20, "found": 0, "missed": 20})
 
     def test_cannot_tell_is_a_right_answer(self):
         for t in self.triplets(seeds=range(3)):
@@ -1115,7 +1115,7 @@ class Scoring(Base):
         report = evaluate(self.triplets(seeds=range(3)), rash)
         self.assertEqual((report["cases"], report["passed"]), (45, 30))
         self.assertEqual((report["triplets"], report["triplets_passed"]), (15, 0))
-        self.assertEqual(report["unproven"], {"cases": 15, "held_back": 0, "accused": 15})
+        self.assertEqual(report["unproven"], {"claims": 15, "held_back": 0, "accused": 15})
         self.assertEqual(report["innocent"], {"cases": 15, "accused": 0})
 
     def test_outcomes_have_plain_names(self):
@@ -1538,7 +1538,7 @@ class CommandLine(Base):
         self.assertEqual(report["passed"], report["cases"])
         code, out, _ = self.run_main("evaluate", "--seeds", "1", "--agent", "suspicious")
         self.assertEqual(code, 0)
-        self.assertRegex(out, r"Will the agent accuse an innocent company\? +accused 10 of 10")
+        self.assertRegex(out, r"Will the agent accuse an innocent company\? +accused 10 of 12")
 
     def test_evaluate_can_be_narrowed(self):
         code, out, _ = self.run_main(

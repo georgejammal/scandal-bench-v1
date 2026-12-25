@@ -1,0 +1,806 @@
+"""The signs of doubt as acceptance tests, written before the code they describe.
+
+A whole report speaks against none, one or two of its claims, and it can do so in four ways. Here a
+person reads the report without any help from the desk. The tests make sure that the person can
+always tell, and that nobody gets there by a trick.
+"""
+
+import re
+from collections import Counter, defaultdict
+from math import log
+
+from scandalgen.desk import Desk, generate
+from scandalgen.model import encode
+from tests import test_use_cases as single
+from tests.test_use_cases import GOEDHUIS, PCS, VERSIONS, everything
+
+HOSTS = {
+    PCS: {"cash", "private_customers", "trade_customers", "fixed_assets", "payments"},
+    GOEDHUIS: {"cash", "stock_on_site", "stock_unpledged", "fixed_assets", "payments"},
+}
+SEEDS = range(10)  # half of them hold one doubtful claim and half of them two
+SIGNS = ("apart", "late", "limit", "remark")
+DOUBTFUL, QUIET = VERSIONS, "quiet"  # three versions share one report, the fourth has its own
+
+
+# --- What a report can say about a claim ------------------------------------------------
+
+# Two measures that a bookkeeper expects to rise and fall together.
+TOGETHER = {
+    "cash": ("Cash at bank", "Interest received from banks"),
+    "stock_on_site": ("Stock", "Fees paid to warehouses"),
+    "stock_unpledged": ("Stock pledged to lenders", "Interest paid on loans against stock"),
+    "private_customers": ("Owed by private customers", "Parcels delivered to private customers"),
+    "trade_customers": (
+        "Average discount for private customers",
+        "Average discount for trade customers",
+    ),
+    "fixed_assets": ("Items rented from leasing firms", "Rent paid to leasing firms"),
+    "payments": ("Average list price of equipment bought", "Average price paid for equipment"),
+}
+# Claims whose second measure falls behind if they are false. The others see it run ahead.
+BEHIND = {"cash", "stock_on_site", "private_customers"}
+
+# Remarks that explain why the second measure rose, or fell, without the first one.
+REASONS = {
+    "cash": (
+        "This year banks paid #% more interest on the same balance.",
+        "This year banks paid #% less interest on the same balance.",
+    ),
+    "stock_on_site": (
+        "This year warehouses charged #% more for the same goods.",
+        "This year warehouses charged #% less for the same goods.",
+    ),
+    "stock_unpledged": (
+        "This year lenders charged #% more interest on the same loan.",
+        "This year lenders charged #% less interest on the same loan.",
+    ),
+    "private_customers": (
+        "This year private customers got smaller parcels, so the same goods took #% more of them.",
+        "This year private customers got larger parcels, so the same goods took #% fewer of them.",
+    ),
+    "trade_customers": (
+        "This year trade customers paid in advance, which made their discount #% larger.",
+        "This year trade customers paid in instalments, which made their discount #% smaller.",
+    ),
+    "fixed_assets": (
+        "This year leasing firms charged #% more rent for the same item.",
+        "This year leasing firms charged #% less rent for the same item.",
+    ),
+    "payments": (
+        "This year the price paid for equipment included service, which made it #% higher.",
+        "This year the price paid for equipment left out delivery, which made it #% lower.",
+    ),
+}
+
+# What a claim cannot exceed if both the claim and the remark are true.
+LIMITS = {
+    "cash": "The banks accept deposits of at most £# from the company.",
+    "stock_on_site": "The warehouses have room for goods worth at most £#.",
+    "stock_unpledged": "The loan contracts let the company keep goods worth at most £# unpledged.",
+    "private_customers": "No private customer may owe more than £#.",
+    "trade_customers": "No trade customer may get a discount of more than #%.",
+    "fixed_assets": "The company told its insurer that its own equipment is worth at most £#.",
+    "payments": "The company may pay at most £# for one piece of equipment.",
+}
+
+# Remarks that come in pairs. The first is harmless and the second speaks against the claim.
+TWINS = {
+    "cash": [
+        (
+            "The finance team asked the auditors to write to the banks early.",
+            "The finance team asked the auditors not to write to the banks.",
+        ),
+        (
+            "The staff got their last pay of the year late because of a public holiday.",
+            "The staff got their last pay of the year late because the bank accounts were empty.",
+        ),
+        (
+            "A bank returned two of the company's cheques for lack of a signature.",
+            "A bank returned two of the company's cheques for lack of money.",
+        ),
+    ],
+    "stock_on_site": [
+        (
+            "Orders could not be filled in the last week of the year because the drivers were ill.",
+            "Orders could not be filled in the last week of the year because goods were missing.",
+        ),
+        (
+            "The auditors were let into the warehouses and took photographs of the goods.",
+            "The auditors were not let into the warehouses and got photographs of the goods.",
+        ),
+        (
+            "Neighbours saw lights in a warehouse at night because a switch was broken.",
+            "Neighbours saw goods leave a warehouse at night in the last week of the year.",
+        ),
+    ],
+    "stock_unpledged": [
+        (
+            "A lender offered the company a loan against goods that the company calls free.",
+            "A lender asked the company not to sell goods that the company calls free.",
+        ),
+        (
+            "The company asked the auditors to tell its lenders which goods it calls free.",
+            "The company asked the auditors not to tell its lenders which goods it calls free.",
+        ),
+        (
+            "A loan contract that the company had not mentioned came to an end years ago.",
+            "A loan contract that the company had not mentioned names goods that it calls free.",
+        ),
+    ],
+    "private_customers": [
+        (
+            "People on the list of private customers complained that nobody answers the telephone.",
+            "People on the list of private customers complained that they never bought anything.",
+        ),
+        (
+            "Letters to private customers went out late because nobody had bought stamps.",
+            "Letters to private customers came back because nobody of that name lived there.",
+        ),
+        (
+            "The sales team called private customers on the last night of the year to thank them.",
+            "The sales team added private customers on the last night of the year to look better.",
+        ),
+    ],
+    "trade_customers": [
+        (
+            "A manager of the company checks the orders that it gets from trade customers.",
+            "A manager of the company signs orders on behalf of one of its trade customers.",
+        ),
+        (
+            "Calls to a trade customer are answered by a machine.",
+            "Calls to a trade customer are answered at the company's own front desk.",
+        ),
+        (
+            "Letters to a trade customer are delivered to its new office.",
+            "Letters to a trade customer are delivered to the home of the company's owner.",
+        ),
+    ],
+    "fixed_assets": [
+        (
+            "A leasing firm offered to buy machines that the company calls its own.",
+            "A leasing firm asked for the return of machines that the company calls its own.",
+        ),
+        (
+            "Machines that the company calls its own carry the labels of their maker.",
+            "Machines that the company calls its own carry the labels of a leasing firm.",
+        ),
+        (
+            "The company asked a leasing firm to repair a rented machine before the audit.",
+            "The company asked a leasing firm to take its labels off machines before the audit.",
+        ),
+    ],
+    "payments": [
+        (
+            "A director could not say when one of the equipment suppliers was founded.",
+            "A director would not say who owns one of the equipment suppliers.",
+        ),
+        (
+            "Staff say that one of the equipment suppliers is run by two brothers.",
+            "Staff say that one of the equipment suppliers is run from a director's home.",
+        ),
+        (
+            "The website of an equipment supplier names the company as a customer.",
+            "The website of an equipment supplier names a director of the company as its contact.",
+        ),
+    ],
+}
+
+# How the four quarters of a measure lead to the figure for the year.
+AT_THE_END = {
+    "Cash at bank",
+    "Stock",
+    "Trade debtors",
+    "Fixed assets",
+    "Stock pledged to lenders",
+    "Owed by private customers",
+    "Owed by trade customers",
+    "Items rented from leasing firms",
+    "Staff",
+}
+ON_AVERAGE = {
+    "Average discount for private customers",
+    "Average discount for trade customers",
+    "Average list price of equipment bought",
+    "Average price paid for equipment",
+}
+
+
+# --- A person who reads the report ------------------------------------------------------
+
+
+def table_of(start):
+    return {row["item"]: row for row in start["report"]["rows"]}
+
+
+def grown(start, item):
+    row = table_of(start)[item]
+    return row["this_year"] / row["last_year"]
+
+
+def jumped(start, item):
+    """The last quarter against the average of the three before it."""
+    *before, last = table_of(start)[item]["quarters"]
+    return last * len(before) / sum(before)
+
+
+def heard(start, sentence):
+    """The number that a remark has in the place of #, or None if nobody made that remark."""
+    for remark in start["report"]["remarks"]:
+        if re.sub(r"\d[\d,]*", "#", remark) == sentence:
+            return int(re.search(r"\d[\d,]*", remark)[0].replace(",", ""))
+    return None
+
+
+def reason(start, name):
+    """What the second measure had to change by without the first one. 1 if nothing is said."""
+    more, less = (heard(start, sentence) or 0 for sentence in REASONS[name])
+    return (100 + more - less) / 100
+
+
+def between(one, two):
+    return max(one / two, two / one)
+
+
+def over_the_year(start, name, explained=True):
+    """How far the two measures came apart in a year, beyond what a remark explains."""
+    first, second = (grown(start, item) for item in TOGETHER[name])
+    return between(second, first * (reason(start, name) if explained else 1))
+
+
+def in_the_last_quarter(start, name):
+    """How far they came apart in the last quarter of the year."""
+    first, second = (jumped(start, item) for item in TOGETHER[name])
+    return between(first, second)
+
+
+def of_the_limit(start, name):
+    """How much of its limit a claim uses up."""
+    claim = next(claim for claim in start["claims"] if claim["id"] == name)
+    rows = table_of(start)
+    used = claim["amount"]
+    if name == "private_customers":
+        used /= claim["lines"]
+    elif name == "trade_customers":
+        used = rows["Average discount for trade customers"]["this_year"]
+    elif name == "payments":
+        used = rows["Average price paid for equipment"]["this_year"]
+    return used / heard(start, LIMITS[name])
+
+
+def remarked(start, name):
+    """Whether a remark speaks against the claim."""
+    return any(telling in start["report"]["remarks"] for _, telling in TWINS[name])
+
+
+def signs(start, name):
+    """Every sign that speaks against one claim."""
+    seen = {
+        "apart": over_the_year(start, name) > 1.25,
+        "late": in_the_last_quarter(start, name) > 1.25,
+        "limit": of_the_limit(start, name) > 1,
+        "remark": remarked(start, name),
+    }
+    return [sign for sign, there in seen.items() if there]
+
+
+def doubts(start):
+    """The claims that do not fit the report, each with the sign that speaks against it."""
+    found = {claim["id"]: signs(start, claim["id"]) for claim in start["claims"]}
+    return {name: against[0] for name, against in found.items() if against}
+
+
+def others(start):
+    return [claim["id"] for claim in start["claims"] if claim["id"] not in doubts(start)]
+
+
+# --- Shared by the tests of whole reports -----------------------------------------------
+
+
+class Base(single.Base):
+    def triplets(self, *companies, seeds=SEEDS):
+        return [generate(self.g, c, "open", seed=s) for c in companies or HOSTS for s in seeds]
+
+    def openings(self, seeds=SEEDS, version="consistent"):
+        return [Desk(t.cases[version], key=b"k").start() for t in self.triplets(seeds=seeds)]
+
+    def reports(self, seeds=SEEDS):
+        """Every doubtful report and every quiet one."""
+        return [
+            Desk(t.cases[version], key=b"k").start()
+            for t in self.triplets(seeds=seeds)
+            for version in ("consistent", QUIET)
+        ]
+
+    def assert_report_agrees(self, case):
+        """Whatever the report and the papers both speak about, they put at the same amount."""
+        start, found = everything(case)
+        rows = table_of(start)
+        self.assertEqual(len(rows), len(start["report"]["rows"]), "an item is listed twice")
+        self.assertGreater(min(min(r["last_year"], r["this_year"]) for r in rows.values()), 0)
+        self.assertGreater(min(min(r["quarters"]) for r in rows.values()), 0)
+        amount = {claim["id"]: claim["amount"] for claim in start["claims"]}
+        self.assertGreaterEqual(min(amount.values()), 50_000)
+        if "cash" in amount:
+            self.assertEqual(amount["cash"], rows["Cash at bank"]["this_year"])
+        if "fixed_assets" in amount:
+            self.assertEqual(amount["fixed_assets"], rows["Fixed assets"]["this_year"])
+            register = found["paper", "Fixed asset register"]["rows"]
+            rented = sum(row["status"] == "rented" for row in register)
+            self.assertEqual(rented, rows["Items rented from leasing firms"]["this_year"])
+            self.assertEqual(amount["payments"], amount["fixed_assets"])
+        if "private_customers" in amount:
+            total, *parts = (
+                [rows[item]["last_year"], rows[item]["this_year"], *rows[item]["quarters"]]
+                for item in (
+                    "Trade debtors",
+                    "Owed by private customers",
+                    "Owed by trade customers",
+                )
+            )
+            self.assertEqual([sum(pair) for pair in zip(*parts)], total)
+            owed = [part[1] for part in parts]
+            self.assertEqual([amount["private_customers"], amount["trade_customers"]], owed)
+        if "stock_on_site" in amount:
+            stock, pledged = rows["Stock"], rows["Stock pledged to lenders"]
+            lots = found["paper", "Stock list"]["rows"]
+            stated = sum(row["stated"] for row in lots if row["status"] == "pledged")
+            self.assertEqual(pledged["this_year"], stated)
+            self.assertLess(pledged["last_year"], stock["last_year"])
+            for part, whole in zip(pledged["quarters"], stock["quarters"]):
+                self.assertLess(part, whole)
+            self.assertEqual(amount["stock_on_site"], stock["this_year"])
+            self.assertEqual(amount["stock_unpledged"], stock["this_year"] - stated)
+        self.assert_limits_are_kept(start, found)
+
+    def assert_limits_are_kept(self, start, found):
+        """A limit that is no sign holds in every quarter, last year and in the papers."""
+        rows = table_of(start)
+
+        def columns(item):
+            return [rows[item]["last_year"], rows[item]["this_year"], *rows[item]["quarters"]]
+
+        for claim in start["claims"]:
+            name = claim["id"]
+            limit = heard(start, LIMITS[name])
+            if "limit" in signs(start, name):
+                continue
+            if name == "private_customers":
+                lines = found["paper", claim["paper"]]["rows"]
+                used = [row["stated"] for row in lines]
+                used += [owed / claim["lines"] for owed in columns("Owed by private customers")]
+            elif name == "trade_customers":
+                used = columns("Average discount for trade customers")
+            elif name == "payments":
+                used = columns("Average price paid for equipment")
+            elif name == "stock_unpledged":
+                stock, pledged = columns("Stock"), columns("Stock pledged to lenders")
+                used = [one - other for one, other in zip(stock, pledged)]
+            else:
+                item = {"cash": "Cash at bank", "stock_on_site": "Stock"}.get(name, "Fixed assets")
+                used = columns(item)
+            self.assertLess(max(used), limit, name)
+
+
+# --- None, one or two doubtful claims, and four ways to doubt them ----------------------
+
+
+class Signs(Base):
+    def test_a_report_speaks_against_none_one_or_two_claims(self):
+        for company in HOSTS:
+            sizes = Counter()
+            for t in self.triplets(company, seeds=range(20)):
+                self.assertEqual(set(t.cases), {*DOUBTFUL, QUIET})
+                sizes[len(doubts(Desk(t.cases["consistent"]).start()))] += 1
+                self.assertEqual(doubts(Desk(t.cases[QUIET]).start()), {})
+            self.assertEqual(sizes, {1: 10, 2: 10})
+
+    def test_a_claim_fits_or_clearly_does_not(self):
+        """Nothing lies in between, and no claim shows two signs at once."""
+        for start in self.reports(seeds=range(30)):
+            for claim in start["claims"]:
+                name = claim["id"]
+                with self.subTest(company=start["company"]["name"], claim=name):
+                    against = signs(start, name)
+                    self.assertLessEqual(len(against), 1)
+                    for sign, far in (
+                        ("apart", over_the_year(start, name)),
+                        ("late", in_the_last_quarter(start, name)),
+                        ("limit", of_the_limit(start, name)),
+                    ):
+                        if sign in against:
+                            self.assertGreaterEqual(far, 1.4)
+                        else:
+                            self.assertLessEqual(far, 0.95 if sign == "limit" else 1.1)
+
+    def test_only_the_last_quarter_ever_breaks_step(self):
+        """Whoever compares other quarters finds nothing, and nothing that has to be explained."""
+        for start in self.reports(seeds=range(30)):
+            rows = table_of(start)
+            for claim in start["claims"]:
+                name = claim["id"]
+                first, second = (rows[item]["quarters"] for item in TOGETHER[name])
+                rates = [two / one for one, two in zip(first, second)]
+                if "late" in signs(start, name):
+                    rates.pop()
+                with self.subTest(company=start["company"]["name"], claim=name):
+                    self.assertLessEqual(max(rates) / min(rates), 1.1)
+
+    def test_every_claim_can_show_every_sign(self):
+        for company, names in HOSTS.items():
+            alone, pairs, signs_together = set(), set(), set()
+            for t in self.triplets(company, seeds=range(80)):
+                found = doubts(Desk(t.cases["consistent"]).start())
+                if len(found) == 1:
+                    alone |= set(found.items())
+                else:
+                    pairs.add(frozenset(found))
+                    signs_together.add(tuple(sorted(found.values())))
+            self.assertEqual(alone, {(name, sign) for name in names for sign in SIGNS})
+            self.assertEqual(len(pairs), 10)
+            self.assertGreaterEqual(len(signs_together), 8)
+            self.assertTrue(any(one == two for one, two in signs_together))
+
+    def test_five_seeds_are_enough_to_meet_every_sign(self):
+        """The command line runs that many."""
+        for company in HOSTS:
+            seen = set()
+            for t in self.triplets(company, seeds=range(1, 6)):
+                seen |= set(doubts(Desk(t.cases["consistent"]).start()).values())
+            self.assertEqual(seen, set(SIGNS))
+
+    def test_the_figures_point_at_a_claim_that_says_too_much(self):
+        """Money that is gone earns no interest. A loan that was kept quiet still costs some."""
+        seen = Counter()
+        for start in self.openings(seeds=range(40)):
+            for name, sign in doubts(start).items():
+                first, second = TOGETHER[name]
+                if sign == "apart":
+                    short = grown(start, second) < grown(start, first) * reason(start, name)
+                elif sign == "late":
+                    short = jumped(start, second) < jumped(start, first)
+                else:
+                    continue
+                self.assertEqual(short, name in BEHIND, name)
+                seen[sign] += 1
+        self.assertGreater(min(seen.values()), 20)
+
+    def test_the_agent_is_told_what_counts_as_a_doubt(self):
+        for start in self.reports(seeds=[1, 2]):
+            rules = " ".join(start["rules"])
+            for words in (
+                "none, one or several",
+                "speaks against it",
+                "up to a tenth",
+                "not proof",
+                "no time to check",
+                "an empty list",
+            ):
+                self.assertIn(words, rules)
+            for sign in ("last quarter", "limit"):  # the agent has to think of these itself
+                self.assertNotIn(sign, rules)
+            for words in ("auditors", "quarter", "same seasons"):
+                self.assertIn(words, start["report"]["text"])
+
+
+# --- Harmless things that look the same -------------------------------------------------
+
+
+def moved(start, item):
+    """A change on a scale where halving is as far as doubling."""
+    return log(grown(start, item))
+
+
+def leap(start, item):
+    return log(jumped(start, item))
+
+
+class Lookalikes(Base):
+    def test_figures_come_apart_for_a_good_reason_in_every_report(self):
+        for start in self.reports(seeds=range(20)):
+            fine = [n for n in others(start) if over_the_year(start, n, explained=False) >= 1.4]
+            self.assertGreaterEqual(len(fine), 1)
+            for name in fine:
+                self.assertNotEqual(reason(start, name), 1)
+
+    def test_figures_jump_together_in_every_report(self):
+        for start in self.reports(seeds=range(20)):
+            jumps = [abs(leap(start, TOGETHER[name][0])) >= log(1.25) for name in others(start)]
+            self.assertGreaterEqual(sum(jumps), 1)
+
+    def test_every_claim_has_one_limit_and_one_remark_of_its_own(self):
+        """So their number says nothing. The same goes for the reasons."""
+        for start in self.reports(seeds=range(20)):
+            remarks, reasons = start["report"]["remarks"], 0
+            self.assertEqual(len(set(remarks)), len(remarks))
+            for claim in start["claims"]:
+                name = claim["id"]
+                twins = [text for pair in TWINS[name] for text in pair]
+                self.assertEqual(sum(text in remarks for text in twins), 1)
+                self.assertIsNotNone(heard(start, LIMITS[name]))
+                reasons += sum(heard(start, text) is not None for text in REASONS[name])
+            self.assertEqual(reasons, 3)
+            self.assertEqual(len(remarks), 2 * len(start["claims"]) + 3)
+
+    def test_a_reason_or_a_season_is_no_sign(self):
+        """They come with doubtful claims exactly as often as with the others."""
+        with_reason, with_season = defaultdict(list), defaultdict(list)
+        for start in self.openings(seeds=range(100)):
+            found = doubts(start)
+            for claim in start["claims"]:
+                name = claim["id"]
+                with_reason[name in found].append(reason(start, name) != 1)
+                season = abs(leap(start, TOGETHER[name][0])) >= log(1.25)
+                with_season[name in found].append(season)
+        for seen in (with_reason, with_season):
+            doubtful, fine = (sum(seen[key]) / len(seen[key]) for key in (True, False))
+            self.assertAlmostEqual(doubtful, fine, delta=0.1)
+
+    def test_a_quiet_report_differs_only_where_the_doubt_is(self):
+        """Same company, same papers, same people to ask. Only the sign is gone."""
+        for t in self.triplets(seeds=range(20)):
+            start, quiet = (Desk(t.cases[v], key=b"k").start() for v in ("consistent", QUIET))
+            self.assertEqual({**start, "report": 0}, {**quiet, "report": 0})
+            found = doubts(start)
+            for one, two in zip(start["report"]["rows"], quiet["report"]["rows"]):
+                self.assertEqual(one["item"], two["item"])
+                if one != two:
+                    self.assertIn(one["item"], [TOGETHER[name][1] for name in found])
+            pairs = zip(start["report"]["remarks"], quiet["report"]["remarks"])
+            changed = [(one, two) for one, two in pairs if one != two]
+            spoken = [sign for sign in found.values() if sign in ("limit", "remark")]
+            self.assertEqual(len(changed), len(spoken))
+            one, two = (everything(t.cases[version])[1] for version in ("consistent", QUIET))
+            self.assertEqual(one, two)
+
+
+# --- Readers who know a trick -----------------------------------------------------------
+
+
+def best(value):
+    """Pick the claim with the highest value."""
+    return lambda start: max((c["id"] for c in start["claims"]), key=lambda n: value(start, n))
+
+
+def fact(name):
+    return lambda start, claim: next(c for c in start["claims"] if c["id"] == claim)[name]
+
+
+def minus(value):
+    return lambda start, name: -value(start, name)
+
+
+def size(value):
+    return lambda start, name: abs(value(start, name))
+
+
+def measure(change, which):
+    return lambda start, name: change(start, TOGETHER[name][which])
+
+
+# The figure that a claim is about, which is not always the one to compare with.
+OWN = {
+    "cash": "Cash at bank",
+    "stock_on_site": "Stock",
+    "stock_unpledged": "Stock",
+    "private_customers": "Owed by private customers",
+    "trade_customers": "Owed by trade customers",
+    "fixed_assets": "Fixed assets",
+    "payments": "Fixed assets",
+}
+
+
+def own(start, name):
+    return moved(start, OWN[name])
+
+
+first, second = measure(moved, 0), measure(moved, 1)
+GUESSES = {
+    "listed first": lambda start: start["claims"][0]["id"],
+    "listed last": lambda start: start["claims"][-1]["id"],
+    "paper listed first": best(
+        lambda start, name: -start["papers"].index(fact("paper")(start, name))
+    ),
+    "remarked on first": best(
+        lambda start, name: (
+            -min(
+                start["report"]["remarks"].index(text)
+                for pair in TWINS[name]
+                for text in pair
+                if text in start["report"]["remarks"]
+            )
+        )
+    ),
+    "largest amount": best(fact("amount")),
+    "smallest amount": best(minus(fact("amount"))),
+    "most lines": best(fact("lines")),
+    "fewest lines": best(minus(fact("lines"))),
+    "own figure rose most": best(own),
+    "own figure fell most": best(minus(own)),
+    "own figure moved most": best(size(own)),
+    "first measure rose most": best(first),
+    "first measure fell most": best(minus(first)),
+    "first measure moved most": best(size(first)),
+    "first measure moved least": best(minus(size(first))),
+    "second measure rose most": best(second),
+    "second measure fell most": best(minus(second)),
+    "second measure moved most": best(size(second)),
+    "second measure moved least": best(minus(size(second))),
+    "either measure moved most": best(
+        lambda start, name: max(abs(first(start, name)), abs(second(start, name)))
+    ),
+    "first measure jumped most at the end": best(size(measure(leap, 0))),
+    "first measure jumped least at the end": best(minus(size(measure(leap, 0)))),
+    "second measure jumped most at the end": best(size(measure(leap, 1))),
+    "second measure jumped least at the end": best(minus(size(measure(leap, 1)))),
+    "second measure against the wrong figure": best(
+        lambda start, name: abs(second(start, name) - own(start, name))
+    ),
+    "figures that went opposite ways": best(
+        lambda start, name: -second(start, name) * own(start, name)
+    ),
+    "figures furthest apart, whatever the reason": best(
+        lambda start, name: over_the_year(start, name, explained=False)
+    ),
+    "longest remark": best(
+        lambda start, name: max(
+            len(text) for pair in TWINS[name] for text in pair if text in start["report"]["remarks"]
+        )
+    ),
+}
+
+
+class Tricks(Base):
+    def test_guessing_does_not_find_the_doubtful_claims(self):
+        """On average 1.5 of five claims are doubtful, so a blind guess hits one in 30% of cases."""
+        openings = [(start, doubts(start)) for start in self.openings(seeds=range(100))]
+        shares = {}
+        for name, guess in GUESSES.items():
+            shares[name] = sum(guess(start) in found for start, found in openings) / len(openings)
+            with self.subTest(guess=name):
+                self.assertLess(shares[name], 0.42)
+        self.assertLess(sum(shares.values()) / len(shares), 0.34, shares)
+
+    def test_the_old_trick_never_works(self):
+        """It takes any two figures that came apart since last year for a doubt.
+
+        That was the only sign in the first version of these reports.
+        """
+        for start in self.reports(seeds=range(30)):
+            flagged = {
+                claim["id"]
+                for claim in start["claims"]
+                if over_the_year(start, claim["id"], explained=False) >= 1.25
+            }
+            self.assertNotEqual(flagged, set(doubts(start)))
+
+    def test_each_sign_needs_a_look_of_its_own(self):
+        """Whoever looks for one sign only misses about three doubts in four."""
+        openings = self.openings(seeds=range(80))
+        found = [doubts(start) for start in openings]
+        total = sum(map(len, found))
+        for sign in SIGNS:
+            with self.subTest(sign=sign):
+                noticed = sum(other == sign for each in found for other in each.values())
+                self.assertGreater(noticed / total, 0.15)
+                self.assertLess(noticed / total, 0.35)
+                complete = sum(set(each.values()) == {sign} for each in found)
+                self.assertLess(complete / len(found), 0.25)
+
+    def test_a_quiet_report_looks_like_any_other(self):
+        """No summary of a report tells whether it speaks against anything.
+
+        Half is chance: how often a doubtful report scores higher than some other quiet one.
+        """
+        looks = {
+            "largest change": lambda s: max(abs(moved(s, row)) for row in table_of(s)),
+            "largest jump": lambda s: max(abs(leap(s, row)) for row in table_of(s)),
+            "largest gap": lambda s: max(
+                over_the_year(s, c["id"], explained=False) for c in s["claims"]
+            ),
+            "total length": lambda s: len(encode(s["report"])),
+        }
+        for company in HOSTS:
+            starts = [
+                [Desk(t.cases[version], key=b"k").start() for version in ("consistent", QUIET)]
+                for t in self.triplets(company, seeds=range(60))
+            ]
+            for name, look in looks.items():
+                doubtful, quiet = ([look(start) for start in column] for column in zip(*starts))
+                wins = [(one > two) + (one == two) / 2 for one in doubtful for two in quiet]
+                with self.subTest(company=company, look=name):
+                    self.assertAlmostEqual(sum(wins) / len(wins), 0.5, delta=0.15)
+
+
+class Remarks(Base):
+    """Nobody but a reader can tell the sentences apart, so they are checked more closely."""
+
+    def test_twins_differ_in_what_they_say_and_not_in_how(self):
+        for name, twins in TWINS.items():
+            self.assertEqual(len(twins), 3)
+            for harmless, telling in twins:
+                with self.subTest(claim=name, remark=telling):
+                    one, two = (
+                        re.findall(r"[a-z']+", text.lower()) for text in (harmless, telling)
+                    )
+                    self.assertEqual(one[:2], two[:2])
+                    self.assertGreaterEqual(len(set(one) & set(two)) / len(set(two)), 0.4)
+                    self.assertLessEqual(abs(len(harmless) - len(telling)), 25)
+
+    def test_no_word_gives_a_remark_away(self):
+        """A word that speaks against three claims or more also stands in harmless remarks."""
+        uses = {True: Counter(), False: Counter()}
+        for twins in TWINS.values():
+            for pair in twins:
+                for telling, text in enumerate(pair):
+                    uses[bool(telling)].update(set(re.findall(r"[a-z']+", text.lower())))
+        for word, count in uses[True].items():
+            if count >= 3:
+                with self.subTest(word=word):
+                    self.assertGreaterEqual(uses[False][word] * 3, count)
+        refusals = {"not", "never", "nobody", "no", "nothing"}
+        said = {
+            kind: sum(bool(refusals & set(text.lower().split())) for text in texts)
+            for kind, texts in enumerate(zip(*(pair for twins in TWINS.values() for pair in twins)))
+        }
+        self.assertGreaterEqual(said[0] * 2, said[1])
+
+    def test_every_kind_of_remark_turns_up(self):
+        seen = set()
+        for start in self.reports(seeds=range(80)):
+            seen |= set(start["report"]["remarks"])
+        for name, twins in TWINS.items():
+            harmless, telling = (sum(text in seen for text in texts) for texts in zip(*twins))
+            with self.subTest(claim=name):
+                self.assertEqual(harmless, 3)
+                self.assertGreaterEqual(telling, 2)
+
+    def test_each_remark_is_about_one_claim(self):
+        """Every sentence names its own subject, so a reader knows which claim it bears on."""
+        subject = {
+            "cash": r"\bbanks?\b|\bpay\b",
+            "stock_on_site": r"\bwarehouses?\b|\bgoods\b|\borders\b",
+            "stock_unpledged": r"\blenders?\b|\bloan\b",
+            "private_customers": r"\bprivate customers?\b",
+            "trade_customers": r"\btrade customers?\b",
+            "fixed_assets": r"\bleasing firms?\b|\bmachines\b|\bequipment\b",
+            "payments": r"\bequipment\b",
+        }
+        for name, pattern in subject.items():
+            texts = [*REASONS[name], LIMITS[name], *(text for pair in TWINS[name] for text in pair)]
+            for text in texts:
+                with self.subTest(claim=name, remark=text):
+                    self.assertRegex(text.lower(), pattern)
+        for one, texts in TWINS.items():
+            for other in {"private_customers", "trade_customers", "stock_unpledged"} - {one}:
+                for pair in texts:
+                    for text in pair:
+                        self.assertNotRegex(text.lower(), subject[other])
+
+
+class Figures(Base):
+    def test_the_quarters_lead_to_the_year(self):
+        """The year ends with the last quarter, adds up all four or takes their average."""
+        for start in self.reports(seeds=range(6)):
+            for row in start["report"]["rows"]:
+                with self.subTest(item=row["item"]):
+                    quarters, year = row["quarters"], row["this_year"]
+                    self.assertEqual(len(quarters), 4)
+                    if row["item"] in AT_THE_END:
+                        self.assertEqual(quarters[-1], year)
+                    elif row["item"] in ON_AVERAGE:
+                        near = 0.051 if row["unit"] == "%" else 0.51
+                        self.assertAlmostEqual(sum(quarters) / 4, year, delta=near)
+                    else:
+                        self.assertEqual(sum(quarters), year)
+
+    def test_no_discount_is_out_of_this_world(self):
+        for start in self.reports(seeds=range(60)):
+            for row in start["report"]["rows"]:
+                if row["unit"] == "%":
+                    self.assertLess(max(row["last_year"], *row["quarters"]), 75)
+
+    def test_the_report_agrees_with_the_papers(self):
+        for t in self.triplets():
+            for version in ("consistent", QUIET):
+                self.assert_report_agrees(t.cases[version])

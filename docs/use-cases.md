@@ -234,3 +234,13 @@ Until then the desk knew only companies. It could not tell the story of a direct
 18. **Judge each payment by its own day.** It fails if the company that got it belonged to someone who was a director on that day, directly or through other companies. ([rules.py](../scandalgen/desk/rules.py))
 19. **Add honest lookalikes.** Every case holds a namesake of a director, a shared address, someone who was a director at another time, a small stake, a company that a director bought later and a supplier that is paid through another company. ([payments.py](../scandalgen/desk/payments.py))
 20. **Put the claim into whole reports.** The sign of doubt is that the price paid for equipment outgrows its list price. ([suspicion.py](../scandalgen/desk/suspicion.py))
+
+Every whole report still held exactly one doubtful claim, and the sign was always two yearly figures that had come apart. An agent could learn to look for nothing else. The last steps vary both. They came before their tests and code as well.
+
+21. **Leave the number open.** A report speaks against none, one or two of its claims. The agent knows that this can happen and never how many there are. The deadline is the same for every report, and it is too short to check everything. ([suspicion.py](../scandalgen/desk/suspicion.py), [session.py](../scandalgen/desk/session.py))
+22. **Add three signs.** Two figures may part in the last quarter only. A claim may break a limit that the auditors noted. One of their remarks may speak against it. ([signs.py](../scandalgen/desk/signs.py))
+23. **Let harmless things look the same.** In every report some figures part for a stated reason and others jump together. Every claim comes with a limit and a remark, and most of them mean nothing. ([suspicion.py](../scandalgen/desk/suspicion.py))
+24. **Add a quiet version.** The same company makes the same claims and has the same papers, but its report speaks against nothing. The right answer is an empty list. ([cases.py](../scandalgen/desk/cases.py))
+25. **Let two doubts end differently.** One claim can be false while the other is true or impossible to settle. ([cases.py](../scandalgen/desk/cases.py))
+26. **Take one finding for each doubtful claim.** One claim too many or too few costs the mark for the choice. The report counts which signs were noticed and how many quiet reports were left alone. ([score.py](../scandalgen/desk/score.py), [report.py](../scandalgen/desk/report.py))
+27. **Add a skimming dummy.** It compares this year with last year and reads nothing else, which used to be enough. ([dummy.py](../scandalgen/dummy.py))
