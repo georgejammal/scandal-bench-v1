@@ -20,13 +20,13 @@ python3.11 -m venv .venv
 .venv/bin/python -m scandalgen --db runs/first-look/demo.sqlite verify runs/first-look/03082062
 ```
 
-Expect 325 tests to pass. Nine of them click through a web page and are skipped without Chrome or Edge. The portable run builds a small database and reproduces three example triplets with saved planning choices. It needs no API key or bulk download. Choose a fresh output directory for each run. Open [docs/review.html](docs/review.html) locally to explore the evidence and reveal each solution.
+Expect 359 tests to pass. Nine of them click through a web page and are skipped without Chrome or Edge. The portable run builds a small database and reproduces three example triplets with saved planning choices. It needs no API key or bulk download. Choose a fresh output directory for each run. Open [docs/review.html](docs/review.html) locally to explore the evidence and reveal each solution.
 
 ## Investigate a company whose papers may be false
 
 The investigation desk covers six use cases. Is the collateral real and pledged only once? Is the cash really in the bank? Is the other party secretly connected? Are the customers real? Did the money go to a director's own company? And does the agent accuse innocent companies? The company's own papers prove nothing, so the agent has to ask outsiders.
 
-In an `open` case nobody says what to check. The agent gets a whole company report, finds the one claim that does not fit and has time to check only that one.
+In an `open` case nobody says what to check. The agent gets a whole company report that may speak against none, one or several of its claims. It has to notice which, because there is no time to check them all.
 
 ```sh
 .venv/bin/python -m scandalgen.desk --db runs/first-look/demo.sqlite list

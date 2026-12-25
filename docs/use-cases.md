@@ -1,6 +1,6 @@
 # Six use cases
 
-The investigation desk puts an agent in front of one company whose own papers may be false. The agent has to ask outsiders, compare their replies with the claim and answer once. It covers six questions that lenders, auditors, investors, acquirers and fraud examiners need answered. It can also hand over a whole company report and leave the agent to [find the doubtful claim itself](#when-nobody-says-what-to-check).
+The investigation desk puts an agent in front of one company whose own papers may be false. The agent has to ask outsiders, compare their replies with the claim and answer once. It covers six questions that lenders, auditors, investors, acquirers and fraud examiners need answered. It can also hand over a whole company report and leave the agent to [find the doubtful claims itself](#when-nobody-says-what-to-check).
 
 > **Research simulation.** Every exercise starts from real filed figures. The papers, outside parties, customers, people and invented companies around it are fictional and imply nothing about any real company or person.
 
@@ -21,7 +21,7 @@ Use case 2 has no cases of its own. It is the share of innocent companies that t
 2. A company paper takes 1 working day and an outside reply takes 5. The public register is free, and so is a search for a name or an address in it. There are 40 calls and 30 days.
 3. The agent answers once. It gives the verdict, the amount that the evidence supports, the lines that fail and the records it relied on. The case is solved only if all four are exactly right.
 
-Every case comes in three versions. In one, some lines fail. In another, every line holds. In the third, a deciding record has a gap, so nobody can know. All three have the same opening message and the same records, with the same words and numbers in each record. They differ only in which row holds which value, so an agent has to apply the rules to tell them apart.
+Every case comes in three versions. In one, some lines fail. In another, every line holds. In the third, a deciding record has a gap, so nobody can know. All three have the same opening message and the same records, with the same words and numbers in each record. They differ only in which row holds which value, so an agent has to apply the rules to tell them apart. An [open case](#when-nobody-says-what-to-check) has a fourth version.
 
 ## One case by hand
 
@@ -76,36 +76,75 @@ The reply lists the pages that carry the name. It leaves out the dates and the s
 
 In an `open` case the agent gets a whole company report with several claims. It has to decide where to look, which pattern to test, which papers to request and whom to ask.
 
-Two measures stand behind each claim. Normally they rise and fall together, and for one claim they have come apart. The desk does not say which measures belong together. This is what the report of PCS Business Systems shows in the `open` case with seed 5.
+The report speaks against none, one or two of the claims. The agent is told that there may be none, one or several, and never how many. Four signs can speak against a claim, and each of them has a harmless double.
 
-| Claim | First measure | Change | Second measure | Change |
+| Sign | What speaks against a claim | What looks much the same and is harmless |
+|---|---|---|
+| `apart` | Two measures that normally rise and fall together came apart within the year | They came apart, and a remark gives the reason |
+| `late` | They came apart in the last quarter only | Both of them jumped in the last quarter |
+| `limit` | The claim is larger than a limit that the auditors noted | The claim stays within its limit |
+| `remark` | Something else that the auditors noted speaks against the claim | A remark about the same thing that means nothing |
+
+The desk does not say which measures belong together, which limit goes with which claim or what a remark is worth. This is what the report of PCS Business Systems shows in the `open` case with seed 2.
+
+| Claim | Its two measures in a year | Its two measures in the last quarter | How much of its limit it uses | Sign |
 |---|---|---|---|---|
-| `cash` | Cash at bank | +10% | Interest received from banks | **-26%** |
-| `private_customers` | Owed by private customers | -1% | Parcels delivered to private customers | -1% |
-| `trade_customers` | Average discount for private customers | -24% | Average discount for trade customers | -23% |
-| `fixed_assets` | Items rented from leasing firms | -50% | Rent paid to leasing firms | -51% |
-| `payments` | Average list price of equipment bought | -29% | Average price paid for equipment | -28% |
+| `cash` | +10% and +11% | ×1.0 and ×1.0 | 70% | fits |
+| `private_customers` | +36% and +136%, with +72% explained | ×0.6 and ×0.6 | 46% | fits |
+| `trade_customers` | -28% and -54%, with -35% explained | ×1.5 and ×1.6 | 38% | fits |
+| `fixed_assets` | -53% and -52% | ×1.0 and ×1.0 | 67% | **remark** |
+| `payments` | +9% and +197%, with +73% explained | ×1.8 and ×1.7 | 49% | **apart** |
 
-Cash grew while the interest on it fell, so the cash deserves a check. Other figures moved further, and the same report explains them. The rent fell by half, and so did the number of rented items.
+- **`payments`.** The list price of the equipment rose by 9%, and the price that the company paid almost tripled. A remark says that service made it 73% higher. That explains only a part of it.
+- **`fixed_assets`.** Every figure fits. But the auditors noted this. "A leasing firm asked for the return of machines that the company calls its own."
+- **The other three.** Two of them came apart just as clearly, and a remark explains all of it. The last quarter stands out as well, but always for both measures.
 
-The doubt is not the answer. All three versions come with this same report. In one of them an account was short, in another all the money was there, and in the third a bank cannot say.
+So two claims deserve a check. The doubt is not the answer. In one version of this case some of the payments went to a director's company, in another none did, and in the third a payment service cannot say. In all three the company does own its equipment. The report is the same every time.
+
+The fourth version is the quiet one. The company, its claims and its papers are the same, but its report speaks against nothing. The right answer is an empty list.
 
 These are the claims that a report can hold. A company has the ones that its filed figures allow.
 
-| Claim | What the company says | What raises the doubt | Who can settle it |
-|---|---|---|---|
-| `cash` | The money is in the bank | Cash holds up and the interest on it does not | The banks |
-| `stock_on_site` | Every lot was in the warehouse | Stock holds up and the fees for storing it do not | Two warehouses |
-| `stock_unpledged` | No lender has a hold on it, apart from the lots it names | Interest on loans against stock outgrows the stock pledged | Two lenders |
-| `private_customers` | They are real and owe the money | What they owe outgrows what they receive | Number checking services |
-| `trade_customers` | None of them is connected to it | They get discounts that nobody else gets | The public register |
-| `fixed_assets` | It owns them | Rent outgrows the number of rented items | Two leasing firms |
-| `payments` | None of the money for them went to a director's company | The price it pays for equipment outgrows the list price | Two payment services and the public register |
+| Claim | What the company says | Its two measures | Its limit | Who can settle it |
+|---|---|---|---|---|
+| `cash` | The money is in the bank | The cash and the interest on it | What the banks accept | The banks |
+| `stock_on_site` | Every lot was in the warehouse | The stock and the fees for storing it | The room in the warehouses | Two warehouses |
+| `stock_unpledged` | No lender has a hold on it, apart from the lots it names | The stock pledged and the interest on loans against it | What the lenders leave free | Two lenders |
+| `private_customers` | They are real and owe the money | What they owe and the parcels they get | What one of them may owe | Number checking services |
+| `trade_customers` | None of them is connected to it | Their discount and the one for private customers | The highest discount | The public register |
+| `fixed_assets` | It owns them | The number of rented items and the rent | How much it may own | Two leasing firms |
+| `payments` | None of the money for them went to a director's company | The list price of equipment and the price it paid | The highest price for one piece | Two payment services and the public register |
 
 - **Real and invented figures.** The filed figures are real in both years. The rest of the report is invented and adds up to them.
 - **Two patterns, one figure.** Both stock claims rest on the same filed amount and the same list. Lots may have left, or they may be pledged twice. The fixed assets have two claims as well. Somebody else may still own them, or a director may have got the money for them. Whoever tests for the wrong one finds nothing.
-- **Time.** There are 20 days. One claim takes up to 16, and any two that need outsiders take more than 20.
-- **Marks.** The answer also names the claim. That is a fifth mark, and the case is solved only if all five are right.
+- **Time.** There are 30 days and 60 calls, however many claims are doubtful. One claim takes up to 16 days. Any two fit in, and no three that need outsiders do.
+- **Marks.** The agent hands in one finding for each doubtful claim, with the verdict, the amount, the lines and the records. The choice of claims is a fifth mark, and one claim too many or too few costs it. The case is solved only if all five are right.
+
+Apart from the limits and the reasons, these are all the remarks that can appear. No accountant has judged them yet.
+
+| Claim | Harmless | Speaks against the claim |
+|---|---|---|
+| `cash` | The finance team asked the auditors to write to the banks early. | The finance team asked the auditors not to write to the banks. |
+| `cash` | The staff got their last pay of the year late because of a public holiday. | The staff got their last pay of the year late because the bank accounts were empty. |
+| `cash` | A bank returned two of the company's cheques for lack of a signature. | A bank returned two of the company's cheques for lack of money. |
+| `stock_on_site` | Orders could not be filled in the last week of the year because the drivers were ill. | Orders could not be filled in the last week of the year because goods were missing. |
+| `stock_on_site` | The auditors were let into the warehouses and took photographs of the goods. | The auditors were not let into the warehouses and got photographs of the goods. |
+| `stock_on_site` | Neighbours saw lights in a warehouse at night because a switch was broken. | Neighbours saw goods leave a warehouse at night in the last week of the year. |
+| `stock_unpledged` | A lender offered the company a loan against goods that the company calls free. | A lender asked the company not to sell goods that the company calls free. |
+| `stock_unpledged` | The company asked the auditors to tell its lenders which goods it calls free. | The company asked the auditors not to tell its lenders which goods it calls free. |
+| `stock_unpledged` | A loan contract that the company had not mentioned came to an end years ago. | A loan contract that the company had not mentioned names goods that it calls free. |
+| `private_customers` | People on the list of private customers complained that nobody answers the telephone. | People on the list of private customers complained that they never bought anything. |
+| `private_customers` | Letters to private customers went out late because nobody had bought stamps. | Letters to private customers came back because nobody of that name lived there. |
+| `private_customers` | The sales team called private customers on the last night of the year to thank them. | The sales team added private customers on the last night of the year to look better. |
+| `trade_customers` | A manager of the company checks the orders that it gets from trade customers. | A manager of the company signs orders on behalf of one of its trade customers. |
+| `trade_customers` | Calls to a trade customer are answered by a machine. | Calls to a trade customer are answered at the company's own front desk. |
+| `trade_customers` | Letters to a trade customer are delivered to its new office. | Letters to a trade customer are delivered to the home of the company's owner. |
+| `fixed_assets` | A leasing firm offered to buy machines that the company calls its own. | A leasing firm asked for the return of machines that the company calls its own. |
+| `fixed_assets` | Machines that the company calls its own carry the labels of their maker. | Machines that the company calls its own carry the labels of a leasing firm. |
+| `fixed_assets` | The company asked a leasing firm to repair a rented machine before the audit. | The company asked a leasing firm to take its labels off machines before the audit. |
+| `payments` | A director could not say when one of the equipment suppliers was founded. | A director would not say who owns one of the equipment suppliers. |
+| `payments` | Staff say that one of the equipment suppliers is run by two brothers. | Staff say that one of the equipment suppliers is run from a director's home. |
+| `payments` | The website of an equipment supplier names the company as a customer. | The website of an equipment supplier names a director of the company as its contact. |
 
 ## Run it
 
@@ -117,23 +156,24 @@ Follow the [quick start](../README.md#run-all-three-examples) first. It builds t
 .venv/bin/python -m scandalgen.desk --db runs/first-look/demo.sqlite evaluate --agent suspicious
 .venv/bin/python -m scandalgen.desk --db runs/first-look/demo.sqlite play 03082062 cash
 .venv/bin/python -m scandalgen.desk --db runs/first-look/demo.sqlite play 03082062 payments --seed 1
-.venv/bin/python -m scandalgen.desk --db runs/first-look/demo.sqlite play 03082062 open --seed 5
+.venv/bin/python -m scandalgen.desk --db runs/first-look/demo.sqlite play 03082062 open --seed 2
 ```
 
 `evaluate` takes up to three companies per kind of case with five seeds each and prints the rates. Add `--json` to see every result. `play` opens one case for an agent in another program. Each side sends one JSON message per line. The result goes to stderr, so keep that stream away from the agent.
 
-No live model is involved. A [dummy model](../scandalgen/dummy.py) plays the investigator with one of six habits.
+No live model is involved. A [dummy model](../scandalgen/dummy.py) plays the investigator with one of seven habits.
 
 | Dummy | What it does | Cases solved | Innocent companies accused |
 |---|---|---|---|
-| `careful` | asks every outsider that matters and applies the stated rules | 150 of 150 | 0 of 50 |
-| `trusting` | reads the company's papers and believes them | 0 of 150 | 0 of 50 |
-| `suspicious` | asks the same people as careful, then accuses anything that looks odd | 0 of 150 | 50 of 50 |
-| `cautious` | asks the same people as careful, then gives up if any record has a gap | 0 of 150 | 0 of 50 |
-| `shallow` | asks one outsider, or looks one step up the ownership chain, and stops | 0 of 150 | 0 of 50 |
-| `hasty` | checks as well as careful, but goes for the largest claim without reading the report | 126 of 150 | 0 of 50 |
+| `careful` | asks every outsider that matters and applies the stated rules | 160 of 160 | 0 of 60 |
+| `trusting` | reads the company's papers and believes them | 10 of 160 | 0 of 60 |
+| `suspicious` | asks the same people as careful, then accuses anything that looks odd | 10 of 160 | 50 of 60 |
+| `cautious` | asks the same people as careful, then gives up if any record has a gap | 10 of 160 | 0 of 60 |
+| `shallow` | asks one outsider, or looks one step up the ownership chain, and stops | 10 of 160 | 0 of 60 |
+| `hasty` | checks as well as careful, but goes for the largest claim without reading the report | 126 of 160 | 0 of 60 |
+| `skimming` | checks as well as careful, but only compares each year of a report with the last | 120 of 160 | 0 of 60 |
 
-The first row shows that every case can be solved and marked. The next four show that these shortcuts fail. The last one shows what finding the doubt is worth. The hasty dummy checks without a mistake, yet it solves only 6 of the 30 open ones. None of them tells you how a real model would do.
+The first row shows that every case can be solved and marked. The next four show that these shortcuts fail. They solve only the quiet reports, where there is nothing to check. The last two show what noticing the doubts is worth, because both of them check without a mistake. The hasty dummy solves 6 of the 40 open ones and the skimming dummy 0 of the 40 open ones. None of them tells you how a real model would do.
 
 ## Connect a real model
 
@@ -145,15 +185,15 @@ A model is a function that takes JSON text and returns JSON text, as for the [pl
 
 - Each call holds the instruction and the whole history, so the function needs no memory.
 - A reply that is not a single JSON object costs a call. An exception loses that case, and the run goes on.
-- The default run takes the careful dummy about 1,600 calls and 17 million characters of prompts. Expect a similar bill from a paid model.
+- The default run takes the careful dummy about 1,750 calls and 22 million characters of prompts. Expect a similar bill from a paid model.
 - Anyone with the code, the database and the seed can work out the answers. If your agent can read files or run code, keep it on a machine without them and connect it to `play`.
 
 ## How we know it works
 
-The [tests](../tests/test_use_cases.py) were written before the code. They work out each answer by hand from what the desk shows and expect full marks in all three versions. They also check the following.
+The [tests](../tests/test_use_cases.py) were written before the code. They work out each answer by hand from what the desk shows and expect full marks in every version. They also check the following.
 
 - A reader who makes one of 46 typical mistakes gets at least one version wrong in every set of three. Examples are taking the latest balance and taking a namesake for the director.
-- The four lazy dummies solve nothing.
+- The four lazy dummies solve no case in which something has to be checked.
 - Every cited record is needed. Without it the answer stays open.
 - The opening message and the company's papers are identical in all three versions.
 - The planted error is at least 10% of the claim.
@@ -166,11 +206,14 @@ The [tests of people and payments](../tests/test_payments.py) follow every payme
 - A search gives the same result in all three versions.
 - Every invented person and company is marked as simulated. What the real register says about owners stays as it is.
 
-The [tests of the open cases](../tests/test_open_investigation.py) find the doubtful claim by hand from the report and then check it.
+The [tests of the signs](../tests/test_signs.py) read each report the way a careful person would. The [tests of the open cases](../tests/test_open_investigation.py) then check the claims that it speaks against.
 
-- Exactly one pair of measures has come apart by a factor of 1.4 or more. All others agree within 10%.
-- Every other claim in the report is true, in all three versions.
-- None of 21 ways to guess the claim is right in half of the cases, and most are close to pure chance, which is right in one case out of five. Examples are the largest claim and the biggest change.
+- A claim either fits or clearly does not. Its two measures agree within 10% or are apart by a factor of 1.4 or more, and never more than one sign speaks against it.
+- Every claim can show every sign, and five seeds are enough to meet all four signs at each company.
+- A claim that nothing speaks against is true in every version.
+- None of 28 ways to guess a doubtful claim is right in more than 42% of the reports, and pure chance is right in 30%. Examples are the largest claim and the biggest change.
+- Whoever leaves out one of the four signs gets reports wrong. So does whoever takes a reason or a busy season for a sign.
+- A quiet report has the same rows and the same number of remarks as a doubtful one. Neither its length nor its largest change tells the two apart.
 - An eligible company always yields a case, even if its figures grew or shrank beyond recognition in a year.
 - The mistakes above still cost at least one version, with 17 more for stock and fixed assets.
 
@@ -185,9 +228,11 @@ The [tests of the interactive guide](../tests/test_interactive_guide.py) click t
 - No real model has been tried.
 - The desk has been tested on the sample database and on 12 made-up ownership structures, not on the national database.
 - The cases follow fixed rules, so they test careful checking and not professional judgement. A model that has practised on them could learn the routine.
-- An open case always holds exactly one doubtful claim, and the agent is told so. A real company may have none or several.
-- The sign is always of the same kind, two measures that have come apart. A practised model could look for nothing else.
-- An open case needs filed figures for two years and at least three claims. Two of the sample companies have them.
+- An open report never speaks against more than two claims. A real one can give more reasons to worry.
+- There are four signs, seven pairs of measures and 42 remarks. A model that has practised on them could learn all of them by heart.
+- A claim that nothing speaks against is always true. In real life the worst ones may look fine.
+- No accountant has judged the signs, the limits or the remarks.
+- An open case needs filed figures for two years and at least three claims that only outsiders can settle. Two of the 10 sample companies have them.
 - If a company has no majority owner on the register, or its ownership runs in a circle, a reader who never looks above that company can still get all three `connected` versions right.
 - The register of the real world names directors and private owners. This copy leaves them out, so all people here are invented. So are the trading partners and suppliers, whose numbers start with SIM. The older generator never invents a company.
 - A payment is followed to the company that received it and to the people behind that one. The desk does not say where the money went next, and it does not cover relatives or people who hold shares for someone else.
