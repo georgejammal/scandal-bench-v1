@@ -148,9 +148,10 @@ class ChecksThePurchases(Base):
                 pages, _ = g.climbs[ref]
                 rows = g.pages[g.turning(ref)]
                 (now,) = g.holders(g.turning(ref))
+                steps = [row["shares"] for number in pages[:-1] for row in g.holders(number)]
                 signs |= {
                     now["to"] is not None and "sold after the close",
-                    len(pages) > 1 and "held through another company",
+                    "50-75%" in steps and "held through a company that owns little more than half",
                     any(r["owner"] == PARENT for r in rows) and "its own parent at another time",
                     any(r["owner"] is None for r in rows) and "somebody unknown at another time",
                     now["shares"] == "50-75%"

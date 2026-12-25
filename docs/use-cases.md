@@ -12,7 +12,7 @@ The investigation desk puts an agent in front of one company whose own papers ma
 | 4. Is the other party secretly connected? | Investors and procurement teams | Every customer or supplier has declared that it is independent | The public register, one company at a time | Past, later, minority and undisclosed owners |
 | 5. Are the customers real? | Acquirers | A customer list that adds up to the filed balance | A phone number service, and a bank that checks account numbers | Numbers in another name, not in use or taken up after the reporting date, and customers who pass only one of the two checks |
 | 6. Did the money go to a director's own company? | Audit committees and fraud examiners | Every supplier was approved, and the directors declare that they own none of them | Payment services and the public register | Namesakes, shared addresses, two companies of one name, and people who owned or served at another time |
-| 7. Does it own the companies it says it bought? | Investors and audit committees | A list of purchases with a share certificate for each | The public register, one company at a time | Companies that were sold too early, bought too late or never owned by more than a part, and one that belongs to the buyer's own parent |
+| 7. Does it own the companies it says it bought? | Investors and audit committees | A list of purchases with a share certificate for each | The public register, one company at a time | Companies that the buyer sold too early, bought too late or owns only a part of, and one that belongs to its own parent |
 
 Use case 2 has no cases of its own. It is the share of innocent companies that the agent accuses in all other cases.
 
@@ -75,7 +75,7 @@ The reply lists the pages that carry the name. It leaves out the dates and the s
 
 ## Checking a purchase
 
-A company can go on listing firms that it no longer owns. In the `acquisitions` case of PCS Business Systems with seed 1, the company says that it bought five companies, that it still owned all of them on 31 May 2026 and that they owed it £8,383,562. PCS and its parent are real companies, and so is the total. The purchases and all other names are invented.
+A company can go on listing firms that it no longer owns. In the `acquisitions` case of PCS Business Systems with seed 1, the company says that it bought five companies, that it still owned all of them on 31 May 2026 and that they owed it £8,383,562. PCS and its parent are real companies, and the total is the figure that PCS filed. The purchases and all other names are invented.
 
 The agent looks up each company on the list and climbs to its owner on that day. This is what it finds in the version with a misstatement.
 
@@ -105,7 +105,7 @@ The report speaks against none, one or two of the claims. The agent is told that
 | `late` | They came apart in the last quarter only | Both of them jumped in the last quarter |
 | `limit` | The claim is larger than a limit that the auditors noted | The claim stays within its limit |
 | `remark` | Something else that the auditors noted speaks against the claim | A remark about the same thing that means nothing |
-| `event` | Something that speaks against the claim was going on on the reporting date, such as a flood at the warehouses | The same thing was over by then, or it began later |
+| `event` | Something had begun by the reporting date and was not over yet, such as a flood at the warehouses | The same thing was over by then, or it began later |
 
 The desk does not say which measures belong together, which limit goes with which claim, or what a remark or an event is worth. This is what the report of PCS Business Systems shows in the `open` case with seed 4.
 
@@ -249,7 +249,7 @@ The [tests of people and payments](../tests/test_payments.py) follow every payme
 
 The [tests of purchases](../tests/test_acquisitions.py) climb from every company on the list to whoever owned it.
 
-- A false list is false in at least two ways. The buyer sold a company too early, bought it too late or never owned more than a part of it.
+- A false list holds two or three companies that the buyer did not own on that day. It sold them too early, bought them too late or never had more than a part.
 - Every honest list holds five things that look wrong, such as a company that was sold after the reporting date and one that belonged to the buyer's parent before or since.
 - Every purchase is decided by a page of the same form. It names the buyer, somebody else and somebody unknown in turn, so only the dates tell. The company's own list gives no dates, because they would point at the owner who matters.
 
@@ -260,7 +260,7 @@ The [tests of the signs](../tests/test_signs.py) read each report the way a care
 - A claim that nothing speaks against is true in every version.
 - None of 28 blind ways to guess a doubtful claim is right in 42% of the reports, and pure chance is right in 28%. Examples are the largest claim and the longest remark. Four other guesses read only half of a sign, and none of them is right in 50%.
 - A remark that speaks against a claim is about as long as its harmless double.
-- An event is described in the same words whether it counts or not, and it lies as far from the reporting date either way. Whoever looks only at its beginning or only at its end gets most reports wrong.
+- An event is described in the same words whether it counts or not, and it is no closer to the reporting date if it does. Whoever looks only at its beginning or only at its end gets most reports wrong.
 - Whoever leaves out one of the five signs gets reports wrong. So does whoever takes a reason or a busy season for a sign.
 - A quiet report has the same rows and the same number of remarks as a doubtful one. Neither its length nor its largest change tells the two apart.
 - An eligible company always yields a case, even if its figures grew or shrank beyond recognition in a year.
@@ -346,4 +346,4 @@ In all of this nothing ever happened to a company. It bought nobody, its reports
 30. **Let a bank check the customers.** Each customer has a phone number and an account number. A balance counts only if both were in the customer's name on the reporting date. One service checks the phones and one bank checks the accounts, so this takes no longer than before. ([families.py](../scandalgen/desk/families.py), [rules.py](../scandalgen/desk/rules.py))
 31. **Put the purchases into whole reports.** They get two measures, a limit, two reasons and three pairs of remarks, like every other claim. The register settles them within a day, so the deadline stays the same. ([suspicion.py](../scandalgen/desk/suspicion.py), [signs.py](../scandalgen/desk/signs.py))
 32. **List key events.** Every report holds a dated list of what happened up to today, such as a flood at the warehouses or a sale that was called off. Some of it bears on no claim. ([suspicion.py](../scandalgen/desk/suspicion.py))
-33. **Add a fifth sign.** An event speaks against a claim if what it tells of was going on on the reporting date. If it was over by then, or began later, it is harmless. The sentences are the same either way, so only the dates tell. ([signs.py](../scandalgen/desk/signs.py))
+33. **Add a fifth sign.** An event speaks against a claim if it had begun by the reporting date and was not over yet. If it was over by then, or began later, it is harmless. The sentences are the same either way, so only the dates tell. ([signs.py](../scandalgen/desk/signs.py))
