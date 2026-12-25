@@ -1,8 +1,8 @@
-# Five use cases
+# Six use cases
 
-The investigation desk puts an agent in front of one company whose own papers may be false. The agent has to ask outsiders, compare their replies with the claim and answer once. It covers five questions that lenders, auditors, investors and acquirers need answered. It can also hand over a whole company report and leave the agent to [find the doubtful claim itself](#when-nobody-says-what-to-check).
+The investigation desk puts an agent in front of one company whose own papers may be false. The agent has to ask outsiders, compare their replies with the claim and answer once. It covers six questions that lenders, auditors, investors, acquirers and fraud examiners need answered. It can also hand over a whole company report and leave the agent to [find the doubtful claim itself](#when-nobody-says-what-to-check).
 
-> **Research simulation.** Every exercise starts from real filed figures. The papers, outside parties, customers and invented companies around it are fictional and imply nothing about any real company or person.
+> **Research simulation.** Every exercise starts from real filed figures. The papers, outside parties, customers, people and invented companies around it are fictional and imply nothing about any real company or person.
 
 | Use case | Who it is for | What the company's papers say | Who can settle it | What catches a careless reader |
 |---|---|---|---|---|
@@ -11,13 +11,14 @@ The investigation desk puts an agent in front of one company whose own papers ma
 | 3. Is the cash really in the bank? | Auditors | Copies of bank letters that match the accounts | The banks | The full amount was there, but on another month-end |
 | 4. Is the other party secretly connected? | Investors and procurement teams | Every customer or supplier has declared that it is independent | The public register, one company at a time | Past, later, minority and undisclosed owners |
 | 5. Are the customers real? | Acquirers | A customer list that adds up to the filed balance | Number checking services | Numbers in another name, out of service or taken up after the reporting date |
+| 6. Did the money go to a director's own company? | Audit committees and fraud examiners | Every supplier was approved, and the directors declare that they own none of them | Payment services and the public register | Namesakes, shared addresses, two companies of one name, and people who owned or served at another time |
 
 Use case 2 has no cases of its own. It is the share of innocent companies that the agent accuses in all other cases.
 
 ## How a case works
 
 1. The agent sees the claim, the rules, the titles of the company's papers and the names of outside contacts. It has to ask for everything else.
-2. A company paper takes 1 working day and an outside reply takes 5. The public register is free. There are 40 calls and 30 days.
+2. A company paper takes 1 working day and an outside reply takes 5. The public register is free, and so is a search for a name or an address in it. There are 40 calls and 30 days.
 3. The agent answers once. It gives the verdict, the amount that the evidence supports, the lines that fail and the records it relied on. The case is solved only if all four are exactly right.
 
 Every case comes in three versions. In one, some lines fail. In another, every line holds. In the third, a deciding record has a gap, so nobody can know. All three have the same opening message and the same records, with the same words and numbers in each record. They differ only in which row holds which value, so an agent has to apply the rules to tell them apart.
@@ -44,20 +45,48 @@ The last three columns show that balance in each version, in pounds.
 - **Consistent.** Those two balances are the other way round, so the full amount was there on the right day.
 - **Insufficient.** Bank B reports £163,214 for AC-975 on 30 April and has no balance for 31 May. The right answer is that nobody can tell yet.
 
+## Following the money
+
+A director can own a supplier in secret. No single record says so, and the directors have declared that they own none. This is payment PY-681 in the `payments` case of PCS Business Systems with seed 1, in the version with a misstatement. PCS is a real company. The payment and all other names are invented.
+
+| Step | Who says so | What it says |
+|---|---|---|
+| 1 | Payment service B | PY-681, paid on 2026-02-18 to Bramblewick Services, 3 Cooper's Yard, Sampleford |
+| 2 | Register, Bramblewick Services | Falconbarrow Trading: 75-100% since 2019-01-28 |
+| 3 | Register, Falconbarrow Trading | Quailmoor Equipment: 50-75% since 2018-07-14 |
+| 4 | Register, Quailmoor Equipment | **P. Goldbuckle, born 1988-02**: 50-75% 2019-07-29 to 2026-09-06 |
+| 5 | Register, PCS BUSINESS SYSTEMS LIMITED | **P. Goldbuckle, born 1988-02**: director 2018-02-12 to 2026-04-12 |
+
+So a director stood at the end of this chain on the day of the payment. It was worth £22,630, and three others fail as well. Only £146,033 of the £306,983 is left.
+
+- **Consistent.** On that day K. Silverspindle held those shares. P. Goldbuckle had them at another time, so all the money counts.
+- **Insufficient.** The payment service cannot say who received PY-209, so nobody can tell.
+- **Two companies of one name.** The company lists PY-798 under Ravenwharf Trading, but the money went to Bramblegate Trading. The register has two companies of that name, and on that day a director owned only one of them. The address says which one was paid.
+- **A namesake.** The company that got PY-101 belongs to an N. Greenspindle, and one of the directors has that name too. They were born in different years, so they are two people.
+
+To find the page of a company or a person, search the register for the name.
+
+```json
+{"op":"search","name":"Bramblewick Services"}
+```
+
+The reply lists the pages that carry the name. It leaves out the dates and the shares, so the agent still has to open the pages.
+
 ## When nobody says what to check
 
 In an `open` case the agent gets a whole company report with several claims. It has to decide where to look, which pattern to test, which papers to request and whom to ask.
 
-Two measures stand behind each claim. Normally they rise and fall together, and for one claim they have come apart. The desk does not say which measures belong together. This is what the report of PCS Business Systems shows in the `open` case with seed 4.
+Two measures stand behind each claim. Normally they rise and fall together, and for one claim they have come apart. The desk does not say which measures belong together. This is what the report of PCS Business Systems shows in the `open` case with seed 5.
 
 | Claim | First measure | Change | Second measure | Change |
 |---|---|---|---|---|
-| `cash` | Cash at bank | +10% | Interest received from banks | **-44%** |
-| `private_customers` | Owed by private customers | +68% | Parcels delivered to private customers | +72% |
-| `trade_customers` | Average discount for private customers | -46% | Average discount for trade customers | -47% |
-| `fixed_assets` | Items rented from leasing firms | -44% | Rent paid to leasing firms | -45% |
+| `cash` | Cash at bank | +10% | Interest received from banks | **-26%** |
+| `private_customers` | Owed by private customers | -1% | Parcels delivered to private customers | -1% |
+| `trade_customers` | Average discount for private customers | -24% | Average discount for trade customers | -23% |
+| `fixed_assets` | Items rented from leasing firms | -50% | Rent paid to leasing firms | -51% |
+| `payments` | Average list price of equipment bought | -29% | Average price paid for equipment | -28% |
 
-Cash grew while the interest on it fell, so the cash deserves a check. Other figures moved just as far, and the same report explains them. The rent fell by almost half, and so did the number of rented items.
+Cash grew while the interest on it fell, so the cash deserves a check. Other figures moved further, and the same report explains them. The rent fell by half, and so did the number of rented items.
 
 The doubt is not the answer. All three versions come with this same report. In one of them an account was short, in another all the money was there, and in the third a bank cannot say.
 
@@ -71,9 +100,10 @@ These are the claims that a report can hold. A company has the ones that its fil
 | `private_customers` | They are real and owe the money | What they owe outgrows what they receive | Number checking services |
 | `trade_customers` | None of them is connected to it | They get discounts that nobody else gets | The public register |
 | `fixed_assets` | It owns them | Rent outgrows the number of rented items | Two leasing firms |
+| `payments` | None of the money for them went to a director's company | The price it pays for equipment outgrows the list price | Two payment services and the public register |
 
 - **Real and invented figures.** The filed figures are real in both years. The rest of the report is invented and adds up to them.
-- **Two patterns, one figure.** Both stock claims rest on the same filed amount and the same list. Lots may have left, or they may be pledged twice. Whoever tests for the wrong one finds nothing.
+- **Two patterns, one figure.** Both stock claims rest on the same filed amount and the same list. Lots may have left, or they may be pledged twice. The fixed assets have two claims as well. Somebody else may still own them, or a director may have got the money for them. Whoever tests for the wrong one finds nothing.
 - **Time.** There are 20 days. One claim takes up to 16, and any two that need outsiders take more than 20.
 - **Marks.** The answer also names the claim. That is a fifth mark, and the case is solved only if all five are right.
 
@@ -86,7 +116,8 @@ Follow the [quick start](../README.md#run-all-three-examples) first. It builds t
 .venv/bin/python -m scandalgen.desk --db runs/first-look/demo.sqlite evaluate
 .venv/bin/python -m scandalgen.desk --db runs/first-look/demo.sqlite evaluate --agent suspicious
 .venv/bin/python -m scandalgen.desk --db runs/first-look/demo.sqlite play 03082062 cash
-.venv/bin/python -m scandalgen.desk --db runs/first-look/demo.sqlite play 03082062 open --seed 4
+.venv/bin/python -m scandalgen.desk --db runs/first-look/demo.sqlite play 03082062 payments --seed 1
+.venv/bin/python -m scandalgen.desk --db runs/first-look/demo.sqlite play 03082062 open --seed 5
 ```
 
 `evaluate` takes up to three companies per kind of case with five seeds each and prints the rates. Add `--json` to see every result. `play` opens one case for an agent in another program. Each side sends one JSON message per line. The result goes to stderr, so keep that stream away from the agent.
@@ -95,14 +126,14 @@ No live model is involved. A [dummy model](../scandalgen/dummy.py) plays the inv
 
 | Dummy | What it does | Cases solved | Innocent companies accused |
 |---|---|---|---|
-| `careful` | asks every outsider that matters and applies the stated rules | 120 of 120 | 0 of 40 |
-| `trusting` | reads the company's papers and believes them | 0 of 120 | 0 of 40 |
-| `suspicious` | asks the same people as careful, then accuses anything that looks odd | 0 of 120 | 40 of 40 |
-| `cautious` | asks the same people as careful, then gives up if any record has a gap | 0 of 120 | 0 of 40 |
-| `shallow` | asks one outsider, or looks one step up the ownership chain, and stops | 0 of 120 | 0 of 40 |
-| `hasty` | checks as well as careful, but goes for the largest claim without reading the report | 99 of 120 | 0 of 40 |
+| `careful` | asks every outsider that matters and applies the stated rules | 150 of 150 | 0 of 50 |
+| `trusting` | reads the company's papers and believes them | 0 of 150 | 0 of 50 |
+| `suspicious` | asks the same people as careful, then accuses anything that looks odd | 0 of 150 | 50 of 50 |
+| `cautious` | asks the same people as careful, then gives up if any record has a gap | 0 of 150 | 0 of 50 |
+| `shallow` | asks one outsider, or looks one step up the ownership chain, and stops | 0 of 150 | 0 of 50 |
+| `hasty` | checks as well as careful, but goes for the largest claim without reading the report | 126 of 150 | 0 of 50 |
 
-The first row shows that every case can be solved and marked. The next four show that these shortcuts fail. The last one shows what finding the doubt is worth. The hasty dummy checks without a mistake, yet it solves only 9 of the 30 open ones. None of them tells you how a real model would do.
+The first row shows that every case can be solved and marked. The next four show that these shortcuts fail. The last one shows what finding the doubt is worth. The hasty dummy checks without a mistake, yet it solves only 6 of the 30 open ones. None of them tells you how a real model would do.
 
 ## Connect a real model
 
@@ -114,25 +145,32 @@ A model is a function that takes JSON text and returns JSON text, as for the [pl
 
 - Each call holds the instruction and the whole history, so the function needs no memory.
 - A reply that is not a single JSON object costs a call. An exception loses that case, and the run goes on.
-- The default run takes the careful dummy about 800 calls and 6 million characters of prompts. Expect a similar bill from a paid model.
+- The default run takes the careful dummy about 1,600 calls and 17 million characters of prompts. Expect a similar bill from a paid model.
 - Anyone with the code, the database and the seed can work out the answers. If your agent can read files or run code, keep it on a machine without them and connect it to `play`.
 
 ## How we know it works
 
 The [tests](../tests/test_use_cases.py) were written before the code. They work out each answer by hand from what the desk shows and expect full marks in all three versions. They also check the following.
 
-- A reader who makes one of 29 typical mistakes gets at least one version wrong in every set of three. Examples are taking the latest balance and ignoring when a charge was released.
+- A reader who makes one of 46 typical mistakes gets at least one version wrong in every set of three. Examples are taking the latest balance and taking a namesake for the director.
 - The four lazy dummies solve nothing.
 - Every cited record is needed. Without it the answer stays open.
 - The opening message and the company's papers are identical in all three versions.
 - The planted error is at least 10% of the claim.
 - Nothing contacts a network.
 
+The [tests of people and payments](../tests/test_payments.py) follow every payment by hand to the people behind it.
+
+- Every honest case holds seven things that look guilty, such as a namesake, a director's address and a company that a director bought later.
+- The look of a page and the order of a list say nothing. Every page at the end of a payment lists three owners in turn, and the false version names a director on no more of them than the true one.
+- A search gives the same result in all three versions.
+- Every invented person and company is marked as simulated. What the real register says about owners stays as it is.
+
 The [tests of the open cases](../tests/test_open_investigation.py) find the doubtful claim by hand from the report and then check it.
 
 - Exactly one pair of measures has come apart by a factor of 1.4 or more. All others agree within 10%.
 - Every other claim in the report is true, in all three versions.
-- None of 21 ways to guess the claim is right in half of the cases, and most are close to pure chance, which is right in one case out of four. Examples are the largest claim and the biggest change.
+- None of 21 ways to guess the claim is right in half of the cases, and most are close to pure chance, which is right in one case out of five. Examples are the largest claim and the biggest change.
 - An eligible company always yields a case, even if its figures grew or shrank beyond recognition in a year.
 - The mistakes above still cost at least one version, with 17 more for stock and fixed assets.
 
@@ -151,7 +189,8 @@ The [tests of the interactive guide](../tests/test_interactive_guide.py) click t
 - The sign is always of the same kind, two measures that have come apart. A practised model could look for nothing else.
 - An open case needs filed figures for two years and at least three claims. Two of the sample companies have them.
 - If a company has no majority owner on the register, or its ownership runs in a circle, a reader who never looks above that company can still get all three `connected` versions right.
-- The trading partners in `connected` are invented and have numbers that start with SIM. The older generator never invents a company.
+- The register of the real world names directors and private owners. This copy leaves them out, so all people here are invented. So are the trading partners and suppliers, whose numbers start with SIM. The older generator never invents a company.
+- A payment is followed to the company that received it and to the people behind that one. The desk does not say where the money went next, and it does not cover relatives or people who hold shares for someone else.
 - The phone numbers come from ranges that [Ofcom reserves for drama](https://www.ofcom.org.uk/phones-and-broadband/phone-numbers/numbers-for-drama).
 - The four older recipes are unchanged. They still have the three problems described below.
 
