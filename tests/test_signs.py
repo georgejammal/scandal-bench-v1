@@ -1,8 +1,9 @@
 """The signs of doubt as acceptance tests, written before the code they describe.
 
-A whole report speaks against none, one or two of its claims, and it can do so in five ways. Here a
-person reads the report without any help from the desk. The tests make sure that the person can
-always tell, and that nobody gets there by a trick.
+A whole report speaks against none, one or two of its claims, and there are seven ways to notice it.
+Five of them stand in the report. For the other two a person has to open last year's filings and
+look at the web. Here somebody does all of that without any help from the desk. The tests make sure
+that the person can always tell, and that nobody gets there by a trick.
 """
 
 import re
@@ -27,7 +28,7 @@ HOSTS = {
     GOEDHUIS: {"cash", "stock_on_site", "stock_unpledged", "fixed_assets", "payments"},
 }
 SEEDS = range(10)  # half of them hold one doubtful claim and half of them two
-SIGNS = ("apart", "late", "limit", "remark", "event")
+SIGNS = ("apart", "late", "limit", "remark", "event", "filing", "web")
 DOUBTFUL, QUIET = VERSIONS, "quiet"  # three versions share one report, the fourth has its own
 
 
@@ -251,6 +252,42 @@ TWINS = {
     ],
 }
 
+# What the web may say about a claim. The words are the same whether they count or not.
+STORIES = {
+    "cash": (
+        "A former clerk says that the company's bank accounts are almost empty.",
+        "A restaurant says that the bank turned down the company's card.",
+    ),
+    "stock_on_site": (
+        "A driver says that the company's warehouses were emptied one night.",
+        "A guard says that most boxes in the company's warehouses are empty.",
+    ),
+    "stock_unpledged": (
+        "A lender says that the company's goods are its security for an old loan.",
+        "A banker says that the company promised the same goods to several lenders.",
+    ),
+    "private_customers": (
+        "A family says that it got a bill as a private customer and never bought anything.",
+        "A letter carrier says that some of the private customers' addresses do not exist.",
+    ),
+    "trade_customers": (
+        "A former manager says that a trade customer has the same owner as the company.",
+        "A neighbour says that a trade customer is run from the company's own office.",
+    ),
+    "fixed_assets": (
+        "A leasing firm says that machines in the company's hall are still its own.",
+        "A mechanic says that a leasing firm pays for repairs of the company's machines.",
+    ),
+    "payments": (
+        "A former accountant says that a director owns one of the equipment suppliers.",
+        "A visitor says that a director opened the new office of an equipment supplier.",
+    ),
+    "acquisitions": (
+        "The former owner of a group company says that it was never sold to the company.",
+        "A rival says that it has bought one of the company's group companies.",
+    ),
+}
+
 # How the four quarters of a measure lead to the figure for the year.
 AT_THE_END = {
     "Cash at bank",
@@ -273,6 +310,15 @@ ON_AVERAGE = {
 
 
 # --- A person who reads the report ------------------------------------------------------
+
+
+def look(desk):
+    """The opening message together with what lies open to everybody: the filings and the web."""
+    start = desk.start()
+    titles = [entry["title"] for entry in start["filings"]]
+    opened = {t: desk.handle({"op": "filing", "title": t})["record"] for t in titles}
+    pages = desk.handle({"op": "web", "query": start["company"]["name"]})["found"]
+    return {**start, "opened": opened, "web": pages}
 
 
 def table_of(start):
@@ -361,22 +407,86 @@ def going_on(start, name):
     return state(start, name) == "going on"
 
 
-def signs(start, name, going_on=going_on):
-    """Every sign that speaks against one claim."""
-    seen = {
-        "apart": over_the_year(start, name) > 1.25,
-        "late": in_the_last_quarter(start, name) > 1.25,
-        "limit": of_the_limit(start, name) > 1,
-        "remark": remarked(start, name),
-        "event": going_on(start, name),
-    }
-    return [sign for sign, there in seen.items() if there]
+def filing(start, form, years=1):
+    """What the company filed in this form about a year that ended so many years earlier."""
+    ended = str(int(start["close"][:4]) - years)
+    (title,) = (
+        entry["title"]
+        for entry in start["filings"]
+        if entry["form"] == form and entry["year_to"][:4] == ended
+    )
+    return {row["item"]: row for row in start["opened"][title]["rows"]}
 
 
-def doubts(start, going_on=going_on):
+def filed(start, item):
+    """Last year's figure as the company filed it, or as it corrected it afterwards."""
+    corrected = filing(start, "10-K/A")
+    return (
+        corrected[item]["should_be"] if item in corrected else filing(start, "10-K")[item]["figure"]
+    )
+
+
+def as_first_filed(start, item):
+    """Last year's figure in the annual report, whatever became of it."""
+    return filing(start, "10-K")[item]["figure"]
+
+
+def restated(start, name, filed=filed):
+    """How far last year's figures behind a claim are from the ones that were filed."""
+    rows = table_of(start)
+    return max(between(rows[item]["last_year"], filed(start, item)) for item in TOGETHER[name])
+
+
+def told(start, name):
+    """The pages on the web that say something bad about a claim."""
+    return [page for page in start["web"] if any(text in page["text"] for text in STORIES[name])]
+
+
+def in_a_newspaper(page):
+    return ", newspaper" in page["site"]
+
+
+def names_us(start, page):
+    """Whether a page is about this very company and not about another one of the same name."""
+    return f"(company number {start['company']['number']})" in page["text"]
+
+
+def takes_back(page):
+    return page["text"].endswith("That was wrong, and we take it back.")
+
+
+def reported(start, name):
+    """Whether a newspaper says something bad about the claim and stands by it."""
+    pages = [page for page in told(start, name) if in_a_newspaper(page) and names_us(start, page)]
+    sorry = {page["site"] for page in pages if takes_back(page)}
+    return any(page["site"] not in sorry for page in pages)
+
+
+LOOKS = {
+    "apart": lambda start, name: over_the_year(start, name) > 1.25,
+    "late": lambda start, name: in_the_last_quarter(start, name) > 1.25,
+    "limit": lambda start, name: of_the_limit(start, name) > 1,
+    "remark": remarked,
+    "event": going_on,
+    "filing": lambda start, name: restated(start, name) > 1.25,
+    "web": reported,
+}
+
+
+def signs(start, name, **mistakes):
+    """Every sign that speaks against one claim. A mistake is another way to look for a sign."""
+    return [sign for sign, look in {**LOOKS, **mistakes}.items() if look(start, name)]
+
+
+def doubts(start, **mistakes):
     """The claims that do not fit the report, each with the sign that speaks against it."""
-    found = {claim["id"]: signs(start, claim["id"], going_on) for claim in start["claims"]}
+    found = {claim["id"]: signs(start, claim["id"], **mistakes) for claim in start["claims"]}
     return {name: against[0] for name, against in found.items() if against}
+
+
+def right_with(start, **mistakes):
+    """Whether somebody who makes these mistakes still picks the right claims."""
+    return set(doubts(start, **mistakes)) == set(doubts(start))
 
 
 def others(start):
@@ -394,13 +504,13 @@ class Base(single.Base):
         return [generate(self.g, c, "open", seed=s) for c in companies or HOSTS for s in seeds]
 
     def both(self, *companies, seeds=SEEDS):
-        """The doubtful opening and the quiet one of every case."""
+        """The doubtful report and the quiet one of every case, with all that anyone can look up."""
         for company in companies or HOSTS:
             for seed in seeds:
                 if (company, seed) not in READ:
                     cases = generate(self.g, company, "open", seed=seed).cases
                     pair = [cases[version] for version in ("consistent", QUIET)]
-                    READ[company, seed] = [Desk(case, key=b"k").start() for case in pair]
+                    READ[company, seed] = [look(Desk(case, key=b"k")) for case in pair]
                 yield READ[company, seed]
 
     def openings(self, *companies, seeds=SEEDS):
@@ -481,7 +591,7 @@ class Base(single.Base):
             self.assertLess(max(used), limit, name)
 
 
-# --- None, one or two doubtful claims, and five ways to doubt them ----------------------
+# --- None, one or two doubtful claims, and seven ways to doubt them ---------------------
 
 
 class Signs(Base):
@@ -506,6 +616,7 @@ class Signs(Base):
                         ("apart", over_the_year(start, name)),
                         ("late", in_the_last_quarter(start, name)),
                         ("limit", of_the_limit(start, name)),
+                        ("filing", restated(start, name)),
                     ):
                         if sign in against:
                             self.assertGreaterEqual(far, 1.4)
@@ -528,7 +639,7 @@ class Signs(Base):
     def test_every_claim_can_show_every_sign(self):
         for company, names in HOSTS.items():
             alone, pairs, signs_together = set(), set(), set()
-            for start in self.openings(company, seeds=range(80)):
+            for start in self.openings(company, seeds=range(90)):
                 found = doubts(start)
                 if len(found) == 1:
                     alone |= set(found.items())
@@ -542,11 +653,16 @@ class Signs(Base):
 
     def test_a_sign_can_be_weak_or_strong(self):
         """If all were equally strong, one number would give them away."""
-        measures = {"apart": over_the_year, "late": in_the_last_quarter, "limit": of_the_limit}
+        measures = {
+            "apart": over_the_year,
+            "late": in_the_last_quarter,
+            "limit": of_the_limit,
+            "filing": restated,
+        }
         for sign, measure in measures.items():
             sizes = [
                 measure(start, name)
-                for start in self.openings(seeds=range(40))
+                for start in self.openings(seeds=range(60))
                 for name, against in doubts(start).items()
                 if against == sign
             ]
@@ -566,7 +682,7 @@ class Signs(Base):
     def test_the_figures_point_at_a_claim_that_says_too_much(self):
         """Money that is gone earns no interest. A loan that was kept quiet still costs some."""
         seen = Counter()
-        for start in self.openings(seeds=range(40)):
+        for start in self.openings(seeds=range(60)):
             for name, sign in doubts(start).items():
                 first, second = TOGETHER[name]
                 if sign == "apart":
@@ -590,6 +706,9 @@ class Signs(Base):
                 "no time to check",
                 "an empty list",
                 "still going on that day",
+                "no filing corrects",
+                "has not taken it back",
+                "another company of the same name",
             ):
                 self.assertIn(words, rules)
             for sign in ("last quarter", "limit"):  # the agent has to think of these itself
@@ -685,9 +804,15 @@ class Lookalikes(Base):
             self.assertAlmostEqual(doubtful, fine, delta=0.1)
 
     def test_a_quiet_report_differs_only_where_the_doubt_is(self):
-        """Same company, same papers, same people to ask. Only the sign is gone."""
+        """Same company, same papers, same people to ask. Only the sign is gone.
+
+        test_filings_and_web.py says the same about the filings and the web.
+        """
         for start, quiet in self.both(seeds=range(40)):
-            self.assertEqual({**start, "report": 0}, {**quiet, "report": 0})
+            apart = dict(report=0, opened=0, web=0)
+            self.assertEqual({**start, **apart}, {**quiet, **apart})
+            if not {"apart", "late", "limit", "remark", "event"} & set(doubts(start).values()):
+                self.assertEqual(start["report"], quiet["report"])
             found = doubts(start)
             for one, two in zip(start["report"]["rows"], quiet["report"]["rows"]):
                 self.assertEqual(one["item"], two["item"])
@@ -758,6 +883,11 @@ def own(start, name):
     return moved(start, OWN[name])
 
 
+def place_on_the_web(start, name):
+    """How far down the first page about a claim stands."""
+    return min(start["web"].index(page) for page in told(start, name))
+
+
 first, second = measure(moved, 0), measure(moved, 1)
 GUESSES = {
     "listed first": lambda start: start["claims"][0]["id"],
@@ -819,8 +949,23 @@ GUESSES = {
             len(text) for pair in TWINS[name] for text in pair if text in start["report"]["remarks"]
         )
     ),
+    "figure in the filing furthest off, corrected or not": best(
+        lambda start, name: restated(start, name, as_first_filed)
+    ),
+    "figure that was corrected most": best(
+        lambda start, name: restated(start, name, as_first_filed) / restated(start, name)
+    ),
+    "highest on the web": best(minus(place_on_the_web)),
+    "lowest on the web": best(place_on_the_web),
+    "oldest story on the web": best(
+        lambda start, name: -int(told(start, name)[-1]["date"].replace("-", ""))
+    ),
+    "longest story on the web": best(
+        lambda start, name: max(len(page["text"]) for page in told(start, name))
+    ),
 }
 HALF_READ = (  # these look at real evidence and leave out the rest of it
+    "figure in the filing furthest off, corrected or not",
     "second measure jumped most at the end",
     "second measure against the wrong figure",
     "figures that went opposite ways",
@@ -856,17 +1001,17 @@ class Tricks(Base):
             self.assertNotEqual(flagged, set(doubts(start)))
 
     def test_each_sign_needs_a_look_of_its_own(self):
-        """Whoever looks for one sign only misses about four doubts in five."""
-        openings = self.openings(seeds=range(80))
+        """Whoever looks for one sign only misses about six doubts in seven."""
+        openings = self.openings(seeds=range(98))
         found = [doubts(start) for start in openings]
         total = sum(map(len, found))
         for sign in SIGNS:
             with self.subTest(sign=sign):
                 noticed = sum(other == sign for each in found for other in each.values())
-                self.assertGreater(noticed / total, 0.12)
-                self.assertLess(noticed / total, 0.3)
+                self.assertGreater(noticed / total, 0.08)
+                self.assertLess(noticed / total, 0.21)
                 complete = sum(set(each.values()) == {sign} for each in found)
-                self.assertLess(complete / len(found), 0.25)
+                self.assertLess(complete / len(found), 0.17)
 
     def test_a_quiet_report_looks_like_any_other(self):
         """No summary of a report tells whether it speaks against anything.
@@ -884,6 +1029,16 @@ class Tricks(Base):
             "event closest to the close": lambda s: min(
                 abs(days) for c in s["claims"] for days in days_off(s, c["id"])
             ),
+            "figures in the corrections": lambda s: sum(
+                len(filing(s, "10-K/A", years)) for years in (1, 2)
+            ),
+            "largest change in a filing": lambda s: max(
+                restated(s, c["id"], as_first_filed) for c in s["claims"]
+            ),
+            "length of the filings": lambda s: len(encode(s["opened"])),
+            "pages on the web": lambda s: len(s["web"]),
+            "newspapers among them": lambda s: sum(map(in_a_newspaper, s["web"])),
+            "length of the web": lambda s: len(encode(s["web"])),
         }
         for company in HOSTS:
             starts = list(self.both(company, seeds=range(60)))
@@ -980,9 +1135,12 @@ class Events(Base):
         }
         openings = self.openings(seeds=range(100))
         for reader, mistake in readers.items():
-            right = sum(set(doubts(s, mistake)) == set(doubts(s)) for s in openings)
+            right = [right_with(start, event=mistake) for start in openings]
             with self.subTest(reader=reader):
-                self.assertLess(right / len(openings), 0.8 if "no event" in reader else 0.35)
+                if reader == "takes no event for a doubt":
+                    self.assertEqual(right, ["event" not in doubts(s).values() for s in openings])
+                else:
+                    self.assertLess(sum(right) / len(right), 0.35)
 
     def test_they_are_about_one_claim_or_about_none(self):
         """The three that bear on nothing never mention what a claim is about."""
@@ -1066,7 +1224,8 @@ class Remarks(Base):
         """Every sentence names its own subject, so a reader knows which claim it bears on."""
         alone = {"private_customers", "trade_customers", "stock_unpledged", "acquisitions"}
         for name, pattern in SUBJECT.items():
-            twins = [text for pair in [*TWINS[name], EVENTS[name]] for text in pair]
+            pairs = *TWINS[name], EVENTS[name], STORIES[name]
+            twins = [text for pair in pairs for text in pair]
             for text in [*REASONS[name], LIMITS[name], *twins]:
                 with self.subTest(claim=name, remark=text):
                     self.assertRegex(text.lower(), pattern)

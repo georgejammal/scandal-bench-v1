@@ -1,8 +1,8 @@
 """The open investigation as acceptance tests, written before the code they describe.
 
 The agent gets a whole company report and nobody tells it which claims to doubt, or how many. These
-tests find the doubtful claims by hand, from the report alone, as test_signs.py describes. Then they
-check each of them as a person would.
+tests find the doubtful claims by hand, from the report, the filings and the web, as test_signs.py
+describes. Then they check each of them as a person would.
 """
 
 import json
@@ -23,11 +23,13 @@ from tests.test_signs import (
     HOSTS,
     QUIET,
     SIGNS,
+    STORIES,
     TOGETHER,
     TWINS,
     Base,
     doubts,
     grown,
+    look,
     others,
 )
 from tests.test_use_cases import GOEDHUIS, LAZY, PCS, VERSIONS, WJR, R, change, everything
@@ -113,7 +115,7 @@ def investigate(case, pick=doubts, mistakes=(), **limits):
     """Check every claim that does not fit the report. Return the desk and the full answer."""
     desk = Desk(case, **limits)
     findings = []
-    for name in pick(desk.start()):
+    for name in pick(look(desk)):
         n = Reader(desk, name, dict(mistakes).get(name))
         answer = single.write_up(n, BY_HAND[name](n))
         findings.append({"claim": name, **{part: answer[part] for part in FINDING}})
@@ -245,7 +247,7 @@ class FindsTheSuspicion(Base):
         for t in self.triplets(seeds=range(4)):
             for version in ALL_VERSIONS:
                 case = t.cases[version]
-                start = Desk(case).start()
+                start = look(Desk(case))
                 _, answer = investigate(case, pick=insist(*others(start)), calls=999, days=999)
                 stated = {claim["id"]: claim["amount"] for claim in start["claims"]}
                 for finding in answer["findings"]:
@@ -300,7 +302,7 @@ class FindsTheSuspicion(Base):
         seen = set()
         for t in self.triplets(seeds=range(1, 20, 2)):
             case = t.cases["misstatement"]
-            start = Desk(case).start()
+            start = look(Desk(case))
             claims = {claim["id"]: claim for claim in start["claims"]}
             (doubtful,) = doubts(start)
             if doubtful in ways:
@@ -446,7 +448,7 @@ class ChecksTheClaims(Base):
 
         for t in self.triplets(seeds=range(8)):
             check(t)
-            start = Desk(t.cases["consistent"]).start()
+            start = look(Desk(t.cases["consistent"]))
             (doubtful, sign), *_ = doubts(start).items()
             other = others(start)[0]
             sheet = "request", next(c["paper"] for c in start["claims"] if c["id"] == other)
@@ -483,7 +485,51 @@ class ChecksTheClaims(Base):
 
                 return damage
 
+            last_year = str(int(start["close"][:4]) - 1)
+            titles = [f["title"] for f in start["filings"] if f["year_to"][:4] == last_year]
+
+            def refile(case, factor=2):
+                """Let the company have filed another figure behind another claim."""
+                for title in titles:
+                    for row in case.records["filing", title]["rows"]:
+                        if row["item"] == TOGETHER[other][1]:
+                            row["should_be" if "should_be" in row else "figure"] *= factor
+
+            def publish(case, story=STORIES[other][0]):
+                """Let a newspaper write this about the company and never take it back."""
+                name, number = case.start["company"]["name"], case.start["company"]["number"]
+                case.web.append(
+                    {
+                        "site": "Testwick Post, newspaper (simulated)",
+                        "date": case.start["close"],
+                        "text": f"This is about {name} (company number {number}). {story}",
+                    }
+                )
+
+            def forget(case):
+                """Leave out the corrections of last year's figures."""
+                for title in titles:
+                    rows = case.records["filing", title]["rows"]
+                    rows[:] = [row for row in rows if "should_be" not in row]
+
             damages = {
+                "a figure that was never filed": every(refile),
+                "half a difference to a filing": every(lambda c: refile(c, 1.2)),
+                "another filed figure in the quiet version": lambda t: refile(t.cases[QUIET]),
+                "a correction that is gone": every(forget),
+                "a filing that only one version has": lambda t: (
+                    t.cases["misstatement"]
+                    .records["filing", titles[0]]
+                    .update(text="Please read this.")
+                ),
+                "a quiet version without a filing": lambda t: t.cases[QUIET].records.pop(
+                    ("filing", titles[0])
+                ),
+                "one more report in the paper": every(publish),
+                "a report in the quiet version": lambda t: publish(t.cases[QUIET]),
+                "a page that only one version has": lambda t: publish(
+                    t.cases["misstatement"], "It planted a tree."
+                ),
                 "another doubt": push("consistent", 2),
                 "another late doubt": push("consistent", 2, slice(3, 4)),
                 "half a doubt": push("consistent", 1.2),
@@ -545,7 +591,7 @@ class ChecksTheClaims(Base):
 
         tried = 0
         for t in self.triplets(seeds=range(8)):
-            if "cash" not in doubts(Desk(t.cases["consistent"]).start()):
+            if "cash" not in doubts(look(Desk(t.cases["consistent"]))):
                 tried += 1
                 lie_about_cash(t)
                 with self.assertRaises(Infeasible):
@@ -565,7 +611,7 @@ class Marks(Base):
         for t in self.triplets(seeds=range(4)):
             for version in ALL_VERSIONS:
                 case = t.cases[version]
-                start = Desk(case).start()
+                start = look(Desk(case))
                 extra = others(start)[0]
                 more = insist(*doubts(start), extra)
                 result = solve(case, pick=more, calls=999, days=999)
@@ -577,7 +623,7 @@ class Marks(Base):
         for t in self.triplets(seeds=range(4)):
             for version in VERSIONS:
                 case = t.cases[version]
-                left_out = list(doubts(Desk(case).start()))[-1]
+                left_out = list(doubts(look(Desk(case))))[-1]
                 result = solve(case, lambda findings: findings[:-1])
                 self.assertEqual(self.wrong(result), {"claims", *FINDING})
                 self.assertEqual(result["claims"][left_out]["outcome"], "overlooked")
@@ -585,7 +631,7 @@ class Marks(Base):
     def test_each_part_of_each_finding_is_marked(self):
         for t in self.triplets(seeds=range(4)):
             case = t.cases["misstatement"]
-            for i in range(len(doubts(Desk(case).start()))):
+            for i in range(len(doubts(look(Desk(case))))):
                 for part, wrong in (
                     ("verdict", "undecided"),
                     ("amount", 1),
@@ -626,8 +672,9 @@ class Marks(Base):
         for t in self.triplets(seeds=range(1, 8, 2)):
             for version in VERSIONS:
                 case = t.cases[version]
-                (doubtful,) = doubts(Desk(case).start())
-                for name in others(Desk(case).start()):
+                start = look(Desk(case))
+                (doubtful,) = doubts(start)
+                for name in others(start):
                     result = solve(case, pick=insist(name))
                     self.assertFalse(result["passed"])
                     self.assertEqual(result["claims"][name]["outcome"], "needless")
@@ -646,7 +693,7 @@ class Marks(Base):
             desk.handle(dict(op="submit", findings=[], explanation="Every claim fits the report."))
             self.assertTrue(desk.result["passed"])
             self.assertEqual((desk.result["claims"], desk.result["evidence_f1"]), ({}, 1.0))
-            for name in others(desk.start()):
+            for name in others(look(Desk(case))):
                 self.assertEqual(self.wrong(solve(case, pick=insist(name))), {"claims"})
 
     def test_a_doubtful_report_does_not_accept_an_empty_list(self):
@@ -703,33 +750,33 @@ class Marks(Base):
         self.assertEqual(set(n.desk.result["checks"]), set(FINDING))
 
     def test_the_report_tells_finding_from_checking(self):
-        triplets = self.triplets(seeds=range(1, 5))  # 6 doubtful claims a company and version
+        triplets = self.triplets(seeds=range(1, 6))  # 7 doubtful claims a company and version
         careful, hasty = (evaluate(triplets, Dummy(name)) for name in ("careful", "hasty"))
         self.assertEqual(
             careful["choice"],
-            {"cases": 32, "right": 32, "doubtful": 36, "noticed": 36, "needless": 0},
+            {"cases": 40, "right": 40, "doubtful": 42, "noticed": 42, "needless": 0},
         )
-        self.assertEqual(careful["quiet"], {"cases": 8, "left_alone": 8})
+        self.assertEqual(careful["quiet"], {"cases": 10, "left_alone": 10})
         self.assertEqual(set(careful["signs"]), set(SIGNS))
         for seen in careful["signs"].values():
             self.assertGreater(seen["claims"], 0)
             self.assertEqual(seen["claims"], seen["noticed"])
-        self.assertEqual(sum(seen["claims"] for seen in careful["signs"].values()), 36)
+        self.assertEqual(sum(seen["claims"] for seen in careful["signs"].values()), 42)
         # The hasty one reports one claim each time, always the largest.
         found = hasty["choice"]
-        self.assertEqual((found["cases"], found["noticed"] + found["needless"]), (32, 32))
-        self.assertLess(found["noticed"], 18)
+        self.assertEqual((found["cases"], found["noticed"] + found["needless"]), (40, 40))
+        self.assertLess(found["noticed"], 21)
         self.assertEqual(sum(s["noticed"] for s in hasty["signs"].values()), found["noticed"])
-        self.assertEqual(hasty["quiet"], {"cases": 8, "left_alone": 0})
+        self.assertEqual(hasty["quiet"], {"cases": 10, "left_alone": 0})
         # It checks whatever it picked without a mistake, so only the choice costs it marks.
         self.assertEqual(hasty["passed"], found["right"])
         text = table(careful)
-        self.assertIn("Doubtful claims noticed: 36 of 36", text)
+        self.assertIn("Doubtful claims noticed: 42 of 42", text)
         self.assertIn("Checked for no reason: 0", text)
         self.assertIn(f"Checked for no reason: {found['needless']}", table(hasty))
         for sign, seen in careful["signs"].items():
             self.assertIn(f"{sign} {seen['claims']} of {seen['claims']}", text)
-        self.assertIn("Quiet reports left alone: 8 of 8", text)
+        self.assertIn("Quiet reports left alone: 10 of 10", text)
         plain = evaluate([generate(self.g, PCS, "cash")], Dummy())
         self.assertEqual(plain["choice"]["cases"], 0)
         self.assertNotIn("Doubtful claims", table(plain))
@@ -737,17 +784,21 @@ class Marks(Base):
 
     def test_the_wrong_claim_never_flatters_the_rates(self):
         """Accusing or clearing some other claim says nothing in favour of the agent."""
+        triplets = self.triplets(seeds=[1, 3])  # one doubtful claim each
+        fine = {}
+        for t in triplets:
+            start = look(Desk(t.cases["consistent"]))
+            fine[encode(start["claims"])] = others(start)[0]
 
         def always(verdict):
             def model(prompt):
                 start = json.loads(prompt)["history"][0]
-                finding = dict(claim=others(start)[0], verdict=verdict, amount=None)
+                finding = dict(claim=fine[encode(start["claims"])], verdict=verdict, amount=None)
                 finding.update(items=[], evidence=[])
                 return encode(dict(op="submit", findings=[finding], explanation="As always."))
 
             return model
 
-        triplets = self.triplets(seeds=[1, 3])  # one doubtful claim each
         accuser = evaluate(triplets, always("misstatement"))
         self.assertEqual(accuser["guilty"], {"claims": 4, "found": 0, "missed": 4})
         self.assertEqual(accuser["innocent"], {"cases": 8, "accused": 8})
@@ -805,7 +856,7 @@ class DummyModel(Base):
         report = evaluate(self.triplets(seeds=range(20)), Dummy("hasty"))
         self.assertLess(report["passed"] * 5, report["cases"])
         for t in self.triplets():
-            start = Desk(t.cases["consistent"]).start()
+            start = look(Desk(t.cases["consistent"]))
             lucky = [signs.GUESSES["largest amount"](start)] == list(doubts(start))
             self.assertEqual(evaluate([t], Dummy("hasty"))["passed"], 3 * lucky)
 
@@ -885,7 +936,7 @@ class Scale(Base):
                     with self.subTest(company=company, seed=seed, version=version):
                         result = solve(t.cases[version], calls=80)
                         self.assertTrue(result["passed"], result)
-                start = Desk(t.cases["consistent"]).start()
+                start = look(Desk(t.cases["consistent"]))
                 seen |= set(doubts(start).items())
                 counts.add(len(start["claims"]))
         self.assertEqual({name for name, _ in seen}, set(TOGETHER))
@@ -1014,7 +1065,7 @@ class CommandLine(Base):
             Counter(dict.fromkeys(ALL_VERSIONS, 4)),
         )
         code, out, _ = self.run_main(*argv)
-        self.assertIn("Doubtful claims noticed: 18 of 18", out)
+        self.assertIn("Doubtful claims noticed: 18 of 18", out)  # 3 claims, companies, versions
 
 
 class Guide(Base):
@@ -1024,7 +1075,7 @@ class Guide(Base):
     def test_the_worked_example_is_what_the_desk_shows(self):
         """One row for each claim, with everything that could speak against it."""
         company, seed = EXAMPLE
-        start = Desk(generate(self.g, company, "open", seed=seed).cases["consistent"]).start()
+        start = look(Desk(generate(self.g, company, "open", seed=seed).cases["consistent"]))
         found = doubts(start)
         self.assertEqual(len(found), 2)
         for claim in start["claims"]:

@@ -1138,6 +1138,12 @@ class DeskRules(Base):
             {"op": "search", "name": ""},
             {"op": "search", "name": "x" * 201},
             {"op": "search", "company": WJR},
+            {"op": "web"},
+            {"op": "web", "query": 7},
+            {"op": "web", "query": " "},
+            {"op": "web", "query": "x" * 201},
+            {"op": "web", "name": WJR},
+            {"op": "filing", "title": "Annual report"},
             {"op": "submit"},
             {**answer, "verdict": "guilty"},
             {**answer, "amount": True},
@@ -1158,7 +1164,12 @@ class DeskRules(Base):
     def test_the_rules_say_what_each_verdict_means(self):
         for t in self.triplets(seeds=[1]):
             rules = " ".join(t.cases["consistent"].start["rules"])
-            for words in ("A line fails if", "unresolved if", "Answer misstatement if"):
+            for words in (
+                "A line fails if",
+                "unresolved if",
+                "Answer misstatement if",
+                "What the web says proves nothing",
+            ):
                 self.assertIn(words, rules)
         self.assertIn(
             "is the top of",
@@ -1326,6 +1337,7 @@ class NoShortcuts(Base):
                 ),
                 "wording differs": lambda t, c: c.records[spare].update(text="Please hurry."),
                 "company paper differs": lambda t, c: c.records[sheet]["rows"].reverse(),
+                "a web of its own": lambda t, c: c.web.pop(),
             }
             for name, damage in damages.items():
                 with self.subTest(use_case=use_case, damage=name):
