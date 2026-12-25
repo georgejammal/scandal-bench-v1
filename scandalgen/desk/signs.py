@@ -1,21 +1,33 @@
-"""What can speak against a claim in a whole report, and how to read it there.
+"""What can speak against a claim of a whole report, and how to notice it.
 
-A sign is a reason to check a claim and never proof that it is false. Each sign has a harmless
-double: figures that came apart for a stated reason, figures that jump together, a limit that is
-kept, a remark that sounds much the same and an event that was over by then or came later.
+A sign is a reason to check a claim and never proof that it is false. Five signs are in the report
+and two outside it, in the filings and on the web. Each sign has a harmless double: figures that
+came apart for a stated reason, figures that jump together, a limit that is kept, a remark that
+sounds much the same, an event that was over by then or came later, a figure that a filing corrects
+and a story that nobody stands by.
 """
 
 from typing import NamedTuple
 
 from ..model import guard
+from .filings import filed_then, last_year
+from .web import hits, in_the_news
 
-SIGNS = ("apart", "late", "limit", "remark", "event")
 IN_STEP, APART = 1.1, 1.4  # up to where two measures agree, and from where on they raise a doubt
-FITS = {"apart": IN_STEP, "late": IN_STEP, "limit": 1 / IN_STEP, "remark": 0, "event": 0}
+FITS = {  # every sign, with the most that it may weigh where it does not speak against a claim
+    "apart": IN_STEP,
+    "late": IN_STEP,
+    "limit": 1 / IN_STEP,
+    "remark": 0,
+    "event": 0,
+    "filing": IN_STEP,
+    "web": 0,
+}
+SIGNS = tuple(FITS)
 
 
 class Clues(NamedTuple):
-    """Everything in a report that bears on one claim. A # stands for a number."""
+    """Everything that bears on one claim in a report and on the web. A # stands for a number."""
 
     first: str  # two measures that normally rise and fall together
     second: str
@@ -23,6 +35,7 @@ class Clues(NamedTuple):
     less: str  # why it may have fallen
     limit: str  # what the claim cannot exceed
     event: tuple[str, str]  # what speaks against the claim while it goes on, and what ends it
+    stories: tuple[str, str]  # what the web may say about it, whether it counts or not
     remarks: tuple[tuple[str, str], ...]  # each harmless one with one that speaks against the claim
 
 
@@ -36,6 +49,10 @@ CLUES = {
         event=(
             "The company announced that it could not pay its bills.",
             "The company announced that it could pay its bills again.",
+        ),
+        stories=(
+            "A former clerk says that the company's bank accounts are almost empty.",
+            "A restaurant says that the bank turned down the company's card.",
         ),
         remarks=(
             (
@@ -62,6 +79,10 @@ CLUES = {
         event=(
             "The warehouses moved goods out because of a flood.",
             "The warehouses took the goods back after the flood.",
+        ),
+        stories=(
+            "A driver says that the company's warehouses were emptied one night.",
+            "A guard says that most boxes in the company's warehouses are empty.",
         ),
         remarks=(
             (
@@ -90,6 +111,10 @@ CLUES = {
             "The company promised a lender its goods as security.",
             "The lender gave up its right to the company's goods.",
         ),
+        stories=(
+            "A lender says that the company's goods are its security for an old loan.",
+            "A banker says that the company promised the same goods to several lenders.",
+        ),
         remarks=(
             (
                 "A lender offered the company a loan against goods that the company calls free.",
@@ -117,6 +142,10 @@ CLUES = {
         event=(
             "The company handed its private customers over to another company.",
             "The company took its private customers back from the other company.",
+        ),
+        stories=(
+            "A family says that it got a bill as a private customer and never bought anything.",
+            "A letter carrier says that some of the private customers' addresses do not exist.",
         ),
         remarks=(
             (
@@ -147,6 +176,10 @@ CLUES = {
             "The company took over the management of a trade customer.",
             "The company handed back the management of the trade customer.",
         ),
+        stories=(
+            "A former manager says that a trade customer has the same owner as the company.",
+            "A neighbour says that a trade customer is run from the company's own office.",
+        ),
         remarks=(
             (
                 "A manager of the company checks the orders that it gets from trade customers.",
@@ -172,6 +205,10 @@ CLUES = {
         event=(
             "The company agreed to sell its machines to a leasing firm.",
             "The company and the leasing firm called off the sale of the machines.",
+        ),
+        stories=(
+            "A leasing firm says that machines in the company's hall are still its own.",
+            "A mechanic says that a leasing firm pays for repairs of the company's machines.",
         ),
         remarks=(
             (
@@ -200,6 +237,10 @@ CLUES = {
             "A director of the company joined the board of an equipment supplier.",
             "The director left the board of the equipment supplier.",
         ),
+        stories=(
+            "A former accountant says that a director owns one of the equipment suppliers.",
+            "A visitor says that a director opened the new office of an equipment supplier.",
+        ),
         remarks=(
             (
                 "A director could not say when one of the equipment suppliers was founded.",
@@ -226,6 +267,10 @@ CLUES = {
         event=(
             "The company agreed to sell its group companies.",
             "The company called off the sale of its group companies.",
+        ),
+        stories=(
+            "The former owner of a group company says that it was never sold to the company.",
+            "A rival says that it has bought one of the company's group companies.",
         ),
         remarks=(
             (
@@ -294,9 +339,24 @@ def table(start):
     return {row["item"]: row for row in start["report"]["rows"]}
 
 
-def weigh(start):
-    """How strongly each sign speaks against each claim."""
+def sources(start):
+    """What lies open to everybody and bears on a whole report: last year's filings and the web."""
+    if "filings" not in start:
+        return []
+    titles = [entry["title"] for entry in last_year(start["filings"])]
+    return [*(("filing", title) for title in titles), ("web", start["company"]["name"])]
+
+
+def weigh(start, read):
+    """How strongly each sign speaks against each claim.
+
+    `read` holds the filings and the searches of the web that somebody has opened. Whatever is not
+    in there speaks against nothing.
+    """
     rows, remarks, found = table(start), start["report"]["remarks"], {}
+    then = {item: row["last_year"] for item, row in rows.items()}
+    then |= filed_then(start["filings"], read)
+    pages = hits(read)
     for claim in start["claims"]:
         name = claim["id"]
         clues = CLUES[name]
@@ -309,17 +369,19 @@ def weigh(start):
             limit=used / heard(remarks, clues.limit),
             remark=APART * any(telling in remarks for _, telling in clues.remarks),
             event=APART * going_on(start, clues.event),
+            filing=max(gap(row["last_year"], then[row["item"]]) for row in (first, second)),
+            web=APART * any(in_the_news(start, pages, story) for story in clues.stories),
         )
     return found
 
 
-def doubts(start):
-    """The claims that do not fit the report, each with the sign that speaks against it."""
+def doubts(start, read):
+    """The claims that something speaks against, each with the sign that does."""
     found = {}
-    for name, weights in weigh(start).items():
+    for name, weights in weigh(start, read).items():
         against = [sign for sign, weight in weights.items() if weight >= APART]
         others = all(weights[sign] <= FITS[sign] for sign in SIGNS if sign not in against)
-        guard(others and len(against) < 2, "the report does not say clearly what to doubt")
+        guard(others and len(against) < 2, "it is not clear what to doubt")
         found |= {name: sign for sign in against}
     return found
 

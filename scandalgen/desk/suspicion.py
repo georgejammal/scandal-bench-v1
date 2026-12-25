@@ -2,30 +2,34 @@
 
 Two measures stand behind every claim. They normally rise and fall together, and where they do not,
 a remark in the auditors' file explains why. Every claim also has an event that would speak against
-it if it had been going on at the close. A quiet report and a doubtful one are written from the same
-draws and differ only in the signs against the doubtful claims. Those are there whether a claim is
-false, true or impossible to settle. So they say where to look and never what is true.
+it if it had been going on at the close, and a bad story on the web. A quiet report and a doubtful
+one are written from the same draws, and so are the filings and web pages that go with them. They
+differ only in the signs against the doubtful claims. Those are there whether a claim is false, true
+or impossible to settle. So they say where to look and never what is true.
 """
 
 from collections.abc import Callable
 from itertools import permutations, product
-from math import ceil, exp, floor, log
+from math import ceil, exp, floor
 from random import Random
 from typing import NamedTuple
 
 from ..model import Infeasible, guard
 from .families import cash, customers, fixed_assets, stock
+from .filings import Archive
 from .ownership import acquisitions, connected
 from .payments import payments
 from .signs import CLUES, SIGNS, USED, say
-from .world import SMALLEST, Redraw, World, filed, group_pages
+from .web import Press
+from .world import DRIFT, SMALLEST, Redraw, World, filed, group_pages, tidy
 
 SLOW = 3  # claims that need outsiders, so that nobody has the time to check them all
 QUICK = ("trade_customers", "acquisitions")  # the public register settles these within a day
 A_YEAR = 350, 380  # days between two closes that can be compared
-DRIFT = log(1.5), log(1.9)  # how far a sign, a season or a stated reason moves a figure
 LOOKALIKES = 3  # claims whose figures part for a stated reason, and claims that have a season
-STEP = 967  # shares no factor with the size of any deck, so that every card gets its turn
+# STEP shares no factor with the size of any deck, so that every card gets its turn. A deck of
+# pairs starts at another card than one of single claims, so that a few seeds show many signs.
+STEP, START = 9773, 983
 
 
 class First(NamedTuple):
@@ -178,10 +182,6 @@ def two_years(graph, profile):
     return found
 
 
-def tidy(value, unit):
-    return round(value, 2) if unit == "%" else round(value)
-
-
 def rounded(value, way):
     """A whole number with at most three digits before the zeros."""
     step = 10 ** max(0, len(str(int(value))) - 3)
@@ -239,6 +239,8 @@ class Story:
         # A supplier is paid all year, so a link to one must have ended before the year began.
         year = A_YEAR[1] if name == "payments" else 0
         self.harmless = -near - self.length - year if early else near
+        self.more = exp(rng.uniform(*DRIFT))  # how far last year's figure was too high at first
+        self.gossip = rng.choice(self.clues.stories)
 
     def follow(self, first, sign):
         """The row of the second measure, given the one of the first."""
@@ -275,7 +277,7 @@ def turn(names, seed):
         for claims in permutations(names, count)
         for signs in product(SIGNS, repeat=count)
     ]
-    return deck[seed // 2 * STEP % len(deck)]
+    return deck[(START * (count - 1) + seed // 2 * STEP) % len(deck)]
 
 
 def steady(w: World, figures, firsts):
@@ -313,14 +315,23 @@ def steady(w: World, figures, firsts):
     return rows
 
 
+class View(NamedTuple):
+    """What lies open to everybody."""
+
+    opening: dict  # the report and the list of filings
+    records: dict  # the filings by their key
+    web: list
+
+
 def whole(w: World, figures, seed):
-    """Build every claim and write two reports around them, a doubtful one and a quiet one."""
+    """Build every claim and two views of the company around them, a doubtful and a quiet one."""
     drafts, firsts, sources = {}, {}, {}
     for concept, (now, then) in figures.items():
         w.concept, w.filed = concept, now
         for name, (draft, first) in PARTS[concept].build(w, then).items():
             drafts[name], firsts[name] = draft, first
             sources[name] = dict(concept=concept, amount=now, source=w.source)
+    signs = turn(list(drafts), seed)
     explained = w.rng.sample(list(drafts), LOOKALIKES)
     stories = {n: Story(w, n, first, n in explained) for n, first in firsts.items()}
     rows, order = steady(w, figures, firsts), w.rng.getrandbits(32)
@@ -332,18 +343,24 @@ def whole(w: World, figures, seed):
         f"followed them up. The events are from the company's own notices up to {w.today}."
     )
 
-    def report(signs):
-        """The same draws make the same report, apart from the signs."""
-        full, remarks, events = dict(rows), [], list(unrelated)
-        for name, story in stories.items():
-            row = story.follow(rows[story.clues.first], signs.get(name))
-            full[row["item"]] = row
+    def table(signs):
+        """The rows by item, with the second measure of every claim."""
+        seconds = [s.follow(rows[s.clues.first], signs.get(name)) for name, s in stories.items()]
+        return rows | {row["item"]: row for row in seconds}
+
+    archive = Archive(w, stories, table({}), signs)
+    press = Press(w, {name: story.gossip for name, story in stories.items()}, signs)
+
+    def view(signs):
+        """The same draws show the same company, apart from the signs."""
+        full, remarks, events = table(signs), [], list(unrelated)
         for name, story in stories.items():
             remarks += story.tell(full, drafts[name].covered, signs.get(name))
             events += story.happen(signs.get(name))
         mixed = [Random(order).sample(part, len(part)) for part in (list(full.values()), remarks)]
         dated = [dict(date=w.day(day), event=event) for day, event in sorted(events)]
-        return dict(text=text, rows=mixed[0], remarks=mixed[1], events=dated)
+        report = dict(text=text, rows=mixed[0], remarks=mixed[1], events=dated)
+        opening = dict(report=report, filings=archive.listed)
+        return View(opening, archive.records(full, signs), press.pages(signs))
 
-    signs = turn(list(drafts), seed)
-    return signs, drafts, sources, report(signs), report({})
+    return signs, drafts, sources, view(signs), view({})

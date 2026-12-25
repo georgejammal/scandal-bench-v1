@@ -10,7 +10,8 @@ import re
 
 from .desk.rules import UNREAD, Shelf, climb, conclude, focus, settle
 from .desk.session import FIELD
-from .desk.signs import doubts, skim
+from .desk.signs import doubts, skim, sources
+from .desk.web import hits
 from .model import encode, guard
 from .planner import offline
 
@@ -22,7 +23,10 @@ STRATEGIES = {
     "shallow": "asks one outsider, or looks one step up the ownership chain, and stops",
     "hasty": "checks as well as careful, but goes for the largest claim without reading the report",
     "skimming": "checks as well as careful, but only compares each year of a report with the last",
+    "passive": "checks as well as careful, but never looks at the filings or the web",
+    "gullible": "checks as well as careful, but believes every page on the web",
 }
+BLIND = ("hasty", "skimming", "passive")  # they do not look any further than the opening message
 FAILURES = (None, "once", "garbage", "decline", "timeout")
 GAPS = ("not available", "no record", "not confirmed", "not disclosed")
 
@@ -92,11 +96,20 @@ class Dummy:
 
     # The investigator
 
-    def pick(self, start):
-        """The claims to check. Most strategies look for every claim that does not fit."""
+    def look(self, start):
+        """What to open before any claim is checked."""
+        if self.strategy in BLIND:
+            return []
+        web = [("web", start["company"]["name"])] if self.strategy == "gullible" else []
+        return sources(start) or web
+
+    def pick(self, start, records):
+        """The claims to check. Most strategies look for all that something speaks against."""
         if self.strategy == "hasty":
             return [max(start["claims"], key=lambda claim: claim["amount"])["id"]]
-        return skim(start) if self.strategy == "skimming" else list(doubts(start))
+        if self.strategy == "gullible":  # the web has a bad story about every claim
+            return [claim["id"] for claim in start["claims"]]
+        return skim(start) if self.strategy == "skimming" else list(doubts(start, records))
 
     def investigate(self, history):
         """Choose the next action from the messages alone. Nothing is remembered between calls."""
@@ -110,18 +123,26 @@ class Dummy:
                     records[key] = {"rows": reply["found"]}
                 else:
                     refused.add(key)
+
+        def missing(keys):
+            """The next record to open, if there is a call left for it."""
+            keys = [key for key in keys if key not in records and key not in refused]
+            return keys[0] if keys and history[-1]["calls_left"] else None
+
         whole = "claims" in start
         findings = []
-        for view in [focus(start, name) for name in self.pick(start)] if whole else [start]:
+        if key := missing(self.look(start)):
+            return {"op": key[0], FIELD[key[0]]: key[1]}
+        picked = [focus(start, name) for name in self.pick(start, records)] if whole else [start]
+        for view in picked:
             lines, shelf = settle(view, records)
             wanted = shelf.needs
             if self.strategy == "trusting":
                 wanted = [("request", title) for title in start["papers"]]
             elif self.strategy == "shallow":
                 wanted = [k for k in wanted if self.one_step(k, view, records)]
-            for op, name in wanted:
-                if (op, name) not in records and (op, name) not in refused:
-                    return {"op": op, FIELD[op]: name}
+            if key := missing(wanted):
+                return {"op": key[0], FIELD[key[0]]: key[1]}
             finding = self.judge(view, records, lines)
             finding["evidence"] = [records[key]["id"] for key in shelf.used]
             findings.append({"claim": view["use_case"], **finding} if whole else finding)
@@ -163,7 +184,18 @@ class Dummy:
         for ref, (stated, held) in lines.items():
             if held in (None, UNREAD):
                 lines[ref] = stated, stated if shallow else None
+        if self.strategy == "gullible":
+            lines |= {
+                ref: (lines[ref][0], 0) for ref in self.accused(start, records) & lines.keys()
+            }
         return conclude(lines) or dict(verdict="insufficient", amount=None, items=[])
+
+    def accused(self, start, records):
+        """Every line that some page on the web speaks about."""
+        said = " ".join(page["text"] for page in hits(records))
+        sheet = records.get(("request", start["claim"]["paper"]), {"rows": []})["rows"]
+        names = {line["ref"]: [line.get(c) for c in ("ref", "name", "supplier")] for line in sheet}
+        return {ref for ref, known in names.items() if any(name and name in said for name in known)}
 
     def trail(self, start, records):
         """Every outside row that mentions a line, directly or on the way up from it.

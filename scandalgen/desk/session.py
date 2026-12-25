@@ -14,8 +14,15 @@ from .score import grade, grade_report
 
 DAYS = 30  # any two claims fit in, and no three that need outsiders
 CALLS, OPEN_CALLS = 40, 60  # a whole report may take two investigations
-COST = {"request": 1, "confirm": 5, "lookup": 0}
-FIELD = {"request": "paper", "confirm": "contact", "lookup": "company", "search": "name"}
+COST = {"request": 1, "confirm": 5, "lookup": 0, "filing": 0}
+FIELD = {
+    "request": "paper",
+    "confirm": "contact",
+    "lookup": "company",
+    "search": "name",
+    "filing": "title",
+    "web": "query",
+}
 ACTIONS = {
     "request": 'Ask the company for a paper by title. 1 day. {"op":"request","paper":"..."}',
     "confirm": 'Ask an outside contact directly. 5 days. {"op":"confirm","contact":"..."}',
@@ -23,6 +30,11 @@ ACTIONS = {
     '{"op":"lookup","company":"..."}',
     "search": "List the register pages that name a person, a company or an address. Give the full "
     'name or address. No days. The list itself proves nothing. {"op":"search","name":"..."}',
+    "filing": "Open one of the filings by title. No days. The company wrote it, so it settles "
+    'nothing. {"op":"filing","title":"..."}',
+    "web": "Search a small pretend web for a few words, such as a name. You get every page that "
+    "holds at least half of them. No days. A page proves nothing and cannot be cited. "
+    '{"op":"web","query":"..."}',
     "submit": "Give the answer, once, in the form shown under answer.",
 }
 LIMITS = (
@@ -44,8 +56,8 @@ OPEN_ANSWER = {
     "op": "submit",
     "findings": [
         {
-            "claim": "id of a claim that does not fit the report. Give one entry like this for "
-            "each of them, or an empty list if there is none",
+            "claim": "id of a doubtful claim. Give one entry like this for each of them, or an "
+            "empty list if there is none",
             **{part: ANSWER[part] for part in ("verdict", "amount", "items", "evidence")},
         }
     ],
@@ -89,7 +101,7 @@ class Finding(Strict):
 
 
 class OpenAnswer(Strict):
-    """The answer to a whole report, with one finding for each claim that does not fit it."""
+    """The answer to a whole report, with one finding for each doubtful claim."""
 
     op: Literal["submit"]
     findings: list[Finding]
@@ -120,8 +132,9 @@ class Desk:
 
     def start(self):
         opening = deepcopy(self.case.start)
+        actions = {op: ACTIONS[op] for op in ACTIONS if op != "filing" or "filings" in opening}
         form = OPEN_ANSWER if self.claims else ANSWER
-        return self.reply(**opening, actions=ACTIONS, limits=LIMITS, answer=form)
+        return self.reply(**opening, actions=actions, limits=LIMITS, answer=form)
 
     def handle(self, action):
         """Answer one action. Only a well-formed submission or the last call ends the case."""
@@ -162,8 +175,8 @@ class Desk:
         name = action[FIELD[op]]
         guard(isinstance(name, str) and 0 < len(name) <= 200, f"{FIELD[op]} must be a short text")
         guard(name.encode("utf-8", "ignore").decode() == name, "that text holds a broken character")
-        if op == "search":
-            return dict(found=self.case.search(name))
+        if op in ("search", "web"):
+            return dict(found=(self.case.search if op == "search" else self.case.browse)(name))
         key, record = self.case.find(op, name)
         if key not in self.opened.values():
             guard(self.days >= COST[op], "not enough working days left for that")

@@ -520,7 +520,7 @@ class Misreader(Notebook):
 
 
 def everything(case):
-    """Open every paper, ask every contact and climb the whole register, without limits."""
+    """Open every paper and filing, ask every contact and climb the whole register."""
     desk = Desk(case, key=b"same for all versions", calls=10**6, days=10**6)
     start = desk.start()
     found = {}
@@ -529,6 +529,8 @@ def everything(case):
     for contact in start["contacts"]:
         name = contact["name"]
         found["contact", name] = desk.handle({"op": "confirm", "contact": name})["record"]
+    for title in [entry["title"] for entry in start.get("filings", ())]:
+        found["filing", title] = desk.handle({"op": "filing", "title": title})["record"]
     rows = [row for record in found.values() for row in record["rows"]]
     waiting = [start["company"]["number"]]
     waiting += [row["number"] for row in rows if row.get("number")]

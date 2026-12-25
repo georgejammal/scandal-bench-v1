@@ -15,6 +15,7 @@ from .payments import payments
 from .rules import conclude, focus, settle
 from .signs import doubts
 from .suspicion import PARTS, two_years, whole
+from .web import browse, gossip
 from .world import (
     CONTACTS,
     SMALLEST,
@@ -66,17 +67,24 @@ HOUSE_RULES = [
     'the record that should settle it has a gap there, such as "not available" or "no record".',
     "Answer misstatement if any line fails, insufficient if none fails but some are unresolved, "
     "and consistent if every line holds.",
+    "What the web says proves nothing, whoever wrote it. It can only tell you where to look.",
 ]
 OPEN_RULES = [
-    "There may be none, one or several claims that do not fit the rest of the report. Work out "
-    "which from the report, because there is no time to check them all. Answer for each of them "
-    "and for no other claim. If every claim fits, hand in an empty list.",
-    "A claim does not fit if something in the report speaks against it and nothing there explains "
-    "that. Related figures may drift apart by up to a tenth.",
+    "There may be none, one or several doubtful claims. Work out which from the report, the "
+    "filings and the web, because there is no time to check them all. Answer for each of them and "
+    "for no other claim. If there is none, hand in an empty list.",
+    "A claim is doubtful if something speaks against it and nothing explains that. Related figures "
+    "in the report may drift apart by up to a tenth.",
     "For an event, what counts is the day on which the accounts end. It bears on a claim only if "
     "what it tells of was still going on that day. What has no end in the list goes on to this "
     "day.",
-    "A claim that does not fit deserves a check. That is not proof that it is false.",
+    "The report repeats last year's figures from the filings. If one of them is no longer what the "
+    "company filed then, and no filing corrects it, that speaks against the claim it bears on.",
+    "On the web, only a newspaper's report about this very company speaks against a claim, "
+    "whatever its date, and only if the paper has not taken it back. A post on a forum does not "
+    "count. Nor does a page about another company of the same name. The company number tells them "
+    "apart.",
+    "A doubtful claim deserves a check. The doubt is not proof that it is false.",
     "Each claim comes with the rules that settle it.",
 ]
 # What may become of a second doubtful claim in each version. The first one gives it its name.
@@ -113,7 +121,7 @@ def mentions(number, page, wanted):
 
 @dataclass
 class Case:
-    """One version. An agent may see `start` and `records`. `version` and `answer` are private.
+    """One version. An agent may see `start`, `records` and `web`. The other parts are private.
 
     A whole report has one answer for each doubtful claim, which also names the sign against it.
     """
@@ -121,6 +129,7 @@ class Case:
     version: str
     start: dict
     records: dict
+    web: list
     answer: dict
     graph: Graph = field(compare=False, repr=False)
 
@@ -128,7 +137,8 @@ class Case:
         """Return the key and content of a record, reading the real register where needed."""
         key = op, name.strip().upper() if op == "lookup" else name
         if key not in self.records:
-            guard(op == "lookup", "no such paper or contact. Use a name from the opening message")
+            message = "no such paper, contact or filing. Use a name from the opening message"
+            guard(op == "lookup", message)
             key = op, self.graph.resolve(name)["number"]
         return key, self.records.get(key) or register_page(self.graph, key[1])
 
@@ -142,6 +152,10 @@ class Case:
         guard(len(hits) <= HITS, "too many pages name that. Look up a company by its number")
         # The order of the rows on a page depends on the version, so it must not show here.
         return sorted(hits, key=lambda hit: [str(value) for value in hit.values()])
+
+    def browse(self, query):
+        """The pages of the pretend web that hold at least half of these words."""
+        return browse(self.web, query)
 
 
 @dataclass
@@ -191,30 +205,32 @@ def one_claim(w, figures, seed):
     draft = BUILDERS[w.use_case](w)
     w.pad(CONTACTS - len(w.contacts))
     start, cases = opening(w, dict(claim=describe(draft, source)), draft.rules), {}
+    web = gossip(w, draft)
     for version in VARIANTS:
         records = deepcopy(w.records)
         answer = trade(w.records, records, draft, version)
-        cases[version] = Case(version, start, records, answer, w.graph)
+        cases[version] = Case(version, start, records, deepcopy(web), answer, w.graph)
     return cases
 
 
 def whole_report(w, figures, seed):
     """The four versions of a case in which the agent has to find the claims that need a check."""
-    signs, drafts, sources, report, quiet = whole(w, figures, seed)
+    signs, drafts, sources, view, quiet = whole(w, figures, seed)
+    w.records |= view.records
     w.pad(3)
     claims = [
         dict(id=n, **describe(draft, sources[n]), rules=draft.rules) for n, draft in drafts.items()
     ]
-    start = opening(w, dict(report=report, claims=w.shuffled(claims)), OPEN_RULES)
+    start = opening(w, {**view.opening, "claims": w.shuffled(claims)}, OPEN_RULES)
     cases = {}
     for version in VARIANTS:
         records, answer = deepcopy(w.records), {}
         verdicts = version, w.rng.choice(ENDINGS[version])
         for (name, sign), verdict in zip(signs.items(), verdicts):
             answer[name] = dict(trade(w.records, records, drafts[name], verdict), sign=sign)
-        cases[version] = Case(version, start, records, answer, w.graph)
-    start = {**start, "report": quiet}
-    return {**cases, QUIET: Case(QUIET, start, deepcopy(w.records), {}, w.graph)}
+        cases[version] = Case(version, start, records, deepcopy(view.web), answer, w.graph)
+    start, records = {**start, **quiet.opening}, deepcopy(w.records | quiet.records)
+    return {**cases, QUIET: Case(QUIET, start, records, quiet.web, {}, w.graph)}
 
 
 def opening(w, body, rules):
@@ -298,14 +314,29 @@ def prove(start, answer, records):
 
 
 def check_choice(case):
-    """The report speaks against exactly the claims in the answer, and all the others are true."""
+    """Something speaks against exactly the claims in the answer, and all the others are true."""
     signs = {name: answer["sign"] for name, answer in case.answer.items()}
-    guard(doubts(case.start) == signs, "the report points at other claims than the answer")
+    read = case.records | {("web", case.start["company"]["name"]): {"rows": case.web}}
+    guard(doubts(case.start, read) == signs, "the signs point at other claims than the answer")
     for claim in case.start["claims"]:
         if claim["id"] not in signs:
             holds = dict(verdict="consistent", amount=claim["amount"], items=[])
             found = conclude(settle(focus(case.start, claim["id"]), case.records)[0])
-            guard(found == holds, "a claim that fits the report is not true")
+            guard(found == holds, "a claim that nothing speaks against is not true")
+
+
+def frame(case):
+    """All that a quiet report shares with a doubtful one.
+
+    The report itself may differ, and so may the figures in the filings and the words on the web.
+    """
+    records = {
+        key: {**record, "rows": [row["item"] for row in record["rows"]]}
+        if key[0] == "filing"
+        else record
+        for key, record in case.records.items()
+    }
+    return {**case.start, "report": None}, records, [(x["site"], x["date"]) for x in case.web]
 
 
 def check(triplet):
@@ -329,16 +360,17 @@ def check(triplet):
         guard(version in (worst, QUIET), "verdict and version disagree")
         guard(lines_add_up(claims, case.records), "lines miss the filing")
         if version == QUIET:
-            same = {**start, "report": clean.start["report"]} == clean.start
-            guard(same and case.records == clean.records, "the quiet version is another case")
+            guard(frame(case) == frame(clean), "the quiet version is another case")
             continue
+        same = start == clean.start and case.web == clean.web
         guard(
-            start == clean.start and case.records.keys() == clean.records.keys(),
+            same and case.records.keys() == clean.records.keys(),
             "the versions can be told apart before anyone is asked",
         )
         for key, record in case.records.items():
             if record != clean.records[key]:
-                guard(key[0] != "request", "a company paper gives the version away")
+                own = key[0] in ("request", "filing")
+                guard(not own, "something from the company gives the version away")
                 guard(shape(record) == shape(clean.records[key]), "a reply gives the version away")
 
 

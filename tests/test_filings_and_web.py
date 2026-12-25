@@ -486,9 +486,8 @@ class Rumours(Base):
             self.assertEqual(len(opened), 1)
             self.assertIn(supplier, opened[0]["text"])
             self.assertTrue(any(name in opened[0]["text"] for name in directors))
-            first = supplier.split()[0]
-            similar = [p for p in pages if first in p["text"] and supplier not in p["text"]]
-            self.assertEqual(len(similar), 1)
+            similar = f"This is about {supplier.split()[0]} & Sons (simulated). "
+            self.assertEqual(sum(page["text"].startswith(similar) for page in pages), 1)
 
     def test_every_version_has_the_same_web(self):
         for t in [*self.given(), *self.triplets(seeds=range(4))]:

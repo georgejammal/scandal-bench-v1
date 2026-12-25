@@ -3,6 +3,7 @@
 import re
 from calendar import monthrange
 from datetime import date, timedelta
+from math import log
 from random import Random
 from typing import NamedTuple
 
@@ -11,6 +12,7 @@ from .rules import MAJORITY, in_force
 
 CONTACTS = 7
 SMALLEST = 50_000  # pounds, the floor the generator already uses for its own recipes
+DRIFT = log(1.5), log(1.9)  # how far a sign, a season or a stated reason moves a figure
 OFFICE_PAPERS = {
     "Board minute": "The board noted the draft accounts and thanked the staff.",
     "Insurance summary": "Buildings and employer's liability cover were renewed.",
@@ -129,6 +131,10 @@ def group_pages(graph, number, close):
             waiting += [r["owner"] for r in now if r["shares"] in MAJORITY]
     guard(len(pages) <= 8, "ownership above this company is too deep for one investigation")
     return pages
+
+
+def tidy(value, unit):
+    return round(value, 2) if unit == "%" else round(value)
 
 
 def days_between(first, last):
