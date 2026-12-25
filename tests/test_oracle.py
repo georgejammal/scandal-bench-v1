@@ -10,7 +10,7 @@ from scandalbench import MODES, TOPICS, load
 from scandalbench.cli import serve
 from scandalbench.oracle import Session
 
-from .common import BASE, ID, ROOT, SOURCE, make
+from .common import BASE, ID, ROOT, SOURCE, access, make, open_to_all
 
 KEY = b"deterministic-test-key"
 
@@ -237,11 +237,12 @@ class BrokerTests(unittest.TestCase):
             return p.stdout
 
         with tempfile.TemporaryDirectory() as d:
+            open_to_all(d)
             case = Path(d) / "case.json"
             output = Path(d) / "base.json"
             score = Path(d) / "result.json"
             cli("plant", SOURCE, ID, "guarantee", case, "--seed", "784")
-            self.assertEqual(case.stat().st_mode & 0o777, 0o600)
+            self.assertEqual(access(case), 0o600)
             cli("plant", SOURCE, ID, "dividend", case, ok=False)
             self.assertEqual(load(case), make())
             cli("verify", case, "--base", SOURCE)

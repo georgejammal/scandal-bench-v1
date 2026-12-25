@@ -1,10 +1,12 @@
 import csv
 import io
+import subprocess
 import tempfile
 import unittest
 import zipfile
 from contextlib import redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 from lxml import etree as xml
 
@@ -12,6 +14,8 @@ from scandalgen.bulk import build, extend
 from scandalgen.facts import amount, extract
 from scandalgen.fetch import download
 from scandalgen.graph import Graph
+
+from .common import access, open_to_all
 
 HEADER = """<html xmlns:x="http://www.xbrl.org/2003/instance" xmlns:ix="http://www.xbrl.org/2013/inlineXBRL">
 <x:context id="c"><x:entity><x:identifier scheme="http://www.companieshouse.gov.uk/">11779182</x:identifier></x:entity>
@@ -127,10 +131,11 @@ class Snapshot(unittest.TestCase):
         )
 
     def test_seal_guard(self):
+        open_to_all(self.path)
         build(self.db, [self.register], True)
         with self.assertRaises(ValueError):
             build(self.db, [])
-        self.assertEqual(self.db.stat().st_mode & 0o777, 0o400)
+        self.assertEqual(access(self.db), 0o400)
 
     def test_resume(self):
         build(self.db, [self.register, self.register], True)
@@ -164,10 +169,27 @@ class Snapshot(unittest.TestCase):
         build(self.db, [self.register], True)
         b = self.db.read_bytes()
         out = self.path / "extended.sqlite"
+        open_to_all(self.path)
         extend(self.db, out)
+        self.assertEqual(access(out), 0o600)
         build(out, [self.accounts], True)
         self.assertEqual(self.db.read_bytes(), b)
         self.assertNotEqual(Graph(out).id, Graph(self.db).id)
+
+    def test_download_is_private(self):
+        run, folder = subprocess.run, self.path / "downloads"
+        folder.mkdir()
+        open_to_all(folder)
+
+        def curl(command, **options):
+            if command[0] != "curl":
+                return run(command, **options)
+            options["stdout"].write(self.register.read_bytes())
+
+        with mock.patch.object(subprocess, "run", curl):
+            download(folder, self.register.name)
+        self.assertEqual((folder / self.register.name).read_bytes(), self.register.read_bytes())
+        self.assertEqual(access(folder / self.register.name), 0o600)
 
     def test_url_path_blocked(self):
         with self.assertRaises(ValueError):

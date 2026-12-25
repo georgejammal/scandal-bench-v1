@@ -3,6 +3,7 @@
 import argparse
 import json
 import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -12,12 +13,17 @@ from .oracle import Session
 
 
 def save(path, obj):
+    """Write a new file that nobody but its owner can open. It may hold the answers."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     data = json.dumps(obj, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
     with os.fdopen(
         os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600), "w", encoding="utf-8"
     ) as f:
+        if os.name == "nt":  # which ignores the mode, so name the owner, system and administrators
+            who = "*S-1-3-4:F", "*S-1-5-18:F", "*S-1-5-32-544:F"
+            command = ["icacls", path, "/inheritance:r", "/grant:r", *who]
+            subprocess.run(command, check=True, capture_output=True)
         f.write(data)
 
 

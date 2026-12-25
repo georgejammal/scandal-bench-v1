@@ -35,7 +35,7 @@ python3 -m scandalbench verify runs/example.json --base data/uk.json
 python3 -m scandalbench restore runs/example.json runs/recovered.json
 ```
 
-Outputs are created exclusively. Existing files are never silently overwritten. The host sets new result files to mode 0600. Read permissions remain the responsibility of whoever copies or shares the folder.
+Outputs are created exclusively. Existing files are never silently overwritten. The host sets new result files to mode 0600. On Windows it gives them an access list with the same effect. Read permissions remain the responsibility of whoever copies or shares the folder.
 
 For a matched set, run the following command with a fresh directory.
 

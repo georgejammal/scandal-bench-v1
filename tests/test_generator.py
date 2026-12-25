@@ -16,6 +16,8 @@ from scandalgen.model import Recipe, catalogue, encode
 from scandalgen.planner import context, offline, parse
 from scandalgen.verify import check_ledgers, observations, prove
 
+from .common import access, open_to_all
+
 R = Path(__file__).resolve().parents[1]
 GROUP = "03082062"
 CASH = "11779182"
@@ -397,11 +399,19 @@ class ConsistencyTests(Base):
 
     def test_cli(self):
         with tempfile.TemporaryDirectory() as d, redirect_stdout(io.StringIO()):
+            open_to_all(d)
             prefix = ["--db", str(self.g.path)]
             dest = str(Path(d) / "out")
             self.assertEqual(main(prefix + ["generate", CASH, "restricted_cash", dest]), 0)
             self.assertEqual(main(prefix + ["verify", dest]), 0)
-            self.assertTrue(Path(dest + ".jsonl").exists())
+            self.assertEqual(access(dest), 0o700)
+            self.assertEqual(access(dest + ".jsonl"), 0o600)
+
+    def test_sample_is_private(self):
+        with tempfile.TemporaryDirectory() as d:
+            open_to_all(d)
+            graph = create(Path(d) / "sample.sqlite", R / "data/demo.json")
+            self.assertEqual(access(graph.path), 0o400)
 
 
 class DepthRegression(Base):

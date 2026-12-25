@@ -6,7 +6,7 @@ import sqlite3
 from contextlib import closing
 from pathlib import Path
 
-from .bulk import SCHEMA
+from .bulk import SCHEMA, private
 from .graph import Graph
 from .model import digest
 
@@ -43,6 +43,7 @@ def create(path, fixture="data/demo.json"):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.touch(mode=0o600, exist_ok=False)
+    private(path)
     with closing(sqlite3.connect(path)) as db:
         db.executescript(SCHEMA)
         for table in ("company", "psc", "filing"):

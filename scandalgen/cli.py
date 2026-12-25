@@ -7,6 +7,7 @@ from importlib import import_module
 from pathlib import Path
 
 from .api import F, Replay, recorded, verify_directory
+from .bulk import private
 from .graph import NOTICE, Graph
 from .model import catalogue, encode
 from .planner import context
@@ -75,7 +76,7 @@ def main(argv=None):
         provider = Replay([recorded(prompt.read_text().strip(), reply.read_text().strip())])
     trace = a.out.with_name(a.out.name + ".jsonl")
     with trace.open("x") as log:
-        trace.chmod(0o600)
+        private(trace)
 
         def audit(item):
             log.write(encode(item) + "\n")

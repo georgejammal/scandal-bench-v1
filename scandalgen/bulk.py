@@ -7,8 +7,10 @@ import csv
 import hashlib
 import io
 import json
+import os
 import re
 import sqlite3
+import subprocess
 import sys
 import zipfile
 from contextlib import closing
@@ -25,6 +27,15 @@ CREATE TABLE IF NOT EXISTS psc(company TEXT,controller TEXT,registered_name TEXT
 CREATE TABLE IF NOT EXISTS filing(id TEXT PRIMARY KEY,company TEXT,period TEXT,available TEXT,
  origin TEXT,sha256 TEXT,facts TEXT);
 """
+
+
+def private(path):
+    """Let nobody but the owner open this file. Windows ignores the mode and needs a list."""
+    os.chmod(path, 0o600)
+    if os.name == "nt":  # the owner, the system and the administrators, as for a private folder
+        who = "*S-1-3-4:F", "*S-1-5-18:F", "*S-1-5-32-544:F"
+        command = ["icacls", path, "/inheritance:r", "/grant:r", *who]
+        subprocess.run(command, check=True, capture_output=True)
 
 
 def emit(event, **fields):
@@ -228,6 +239,7 @@ def extend(source, destination):
         old_id = db.execute("SELECT value FROM meta WHERE key='id'").fetchone()
         require(old_id and not old_id[0].startswith("fixture-"), "sealed source required")
         new.touch(mode=0o600, exist_ok=False)
+        private(new)
         with closing(sqlite3.connect(new)) as out:
             db.backup(out)
             with out:
@@ -247,7 +259,7 @@ def build(path, archives, final=False):
                     "snapshot sealed",
                 )
     with closing(sqlite3.connect(path)) as con:
-        path.chmod(0o600)
+        private(path)
         con.executescript("PRAGMA cache_size=-240000; PRAGMA temp_store=FILE;" + SCHEMA)
         require(not con.execute("SELECT 1 FROM meta WHERE key='id'").fetchone(), "snapshot sealed")
         for f in archives:

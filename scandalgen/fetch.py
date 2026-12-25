@@ -7,7 +7,7 @@ import zipfile
 from datetime import date
 from pathlib import Path
 
-from .bulk import checksum, emit, require
+from .bulk import checksum, emit, private, require
 
 ROOT = "https://download.companieshouse.gov.uk/"
 
@@ -31,7 +31,7 @@ def download(folder, filename, expected=None):
         return
     with tmp.open("xb") as f:
         try:
-            tmp.chmod(0o600)
+            private(tmp)
             subprocess.run(
                 [
                     "curl",
