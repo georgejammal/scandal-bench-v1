@@ -1,0 +1,371 @@
+"""The interactive guide, tested by clicking through it.
+
+The page must behave like the desk. So the tests play the page, send the messages it shows to the
+real desk and compare. That takes Chrome or Edge, run without a window, a profile or a network.
+"""
+
+import html
+import json
+import os
+import re
+import shutil
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+from random import Random
+
+from examples.guide import CASE, KEY, embed, export
+from scandalgen.demo import create
+from scandalgen.desk import Desk, generate, play
+from scandalgen.desk.score import OUTCOMES
+from scandalgen.desk.session import COST, FIELD
+from scandalgen.dummy import Dummy
+
+R = Path(__file__).resolve().parents[1]
+PAGE = R / "docs/interactive-guide.html"
+VERSIONS = ("misstatement", "consistent", "insufficient")
+PRICE = {0: "free", 1: "1 day", 5: "5 days"}
+
+
+def find_browser():
+    for name in ("google-chrome", "chromium", "chromium-browser", "microsoft-edge"):
+        if path := shutil.which(name):
+            return path
+    places = [Path("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")]
+    for base in ("PROGRAMFILES", "PROGRAMFILES(X86)", "LOCALAPPDATA"):
+        if base in os.environ:
+            places.append(Path(os.environ[base]) / "Google/Chrome/Application/chrome.exe")
+            places.append(Path(os.environ[base]) / "Microsoft/Edge/Application/msedge.exe")
+    return next((str(path) for path in places if path.is_file()), None)
+
+
+BROWSER = find_browser()
+
+# Plays the page the way a person would. Without steps it follows the careful choice.
+DRIVER = """
+<pre id="report"></pre>
+<script>
+{
+  const $ = (q) => document.querySelector(q);
+  const all = (q) => [...document.querySelectorAll(q)];
+  const gather = (name, value) =>
+    Object.fromEntries(all(`[data-${name}]`).map((n) => [n.dataset[name], n.dataset[value] ?? '']));
+  const read = (withText) => ({
+    question: $('#question').textContent,
+    daysLeft: Number($('#days-left').textContent),
+    form: Boolean($('#answer')),
+    options: all('[data-do]').map((b) => ({
+      key: b.dataset.do,
+      label: b.textContent,
+      careful: 'careful' in b.dataset,
+      disabled: b.disabled,
+      reason: document.getElementById(b.getAttribute('aria-describedby'))?.textContent ?? '',
+    })),
+    records: gather('node', 'step'),
+    accounts: gather('account', 'state'),
+    lines: gather('line', 'state'),
+    text: withText ? document.body.innerText : '',
+  });
+  const tick = (name, wanted) => {
+    const wrong = (box) => wanted.includes(box.value) !== box.checked;
+    all(`[name=${name}]`).filter(wrong).forEach((box) => box.click());
+  };
+  const run = ({version, steps, answer}) => {
+    $(`[name=version][value=${version}]`).click();
+    $('#restart').click();
+    const seen = [read(!steps)];
+    const press = (button) => { button?.click(); seen.push(read(!steps)); };
+    if (steps) steps.forEach((key) => press($(`[data-do="${key}"]`)));
+    else for (let i = 0; i < 20 && !$('#answer'); i++) press($('[data-careful]'));
+    if (!$('#answer')) $('[data-do=answer]').click();
+    if (answer) {
+      tick('verdict', [answer.verdict]);
+      tick('item', answer.items);
+      tick('evidence', answer.evidence);
+      $('[name=amount]').value = answer.amount ?? '';
+      $('[name=amount]').dispatchEvent(new Event('input', {bubbles: true}));
+    } else $('#fill').click();
+    $('#send').click();
+    return {
+      seen,
+      messages: all('[data-message]').map((c) => c.textContent),
+      marks: gather('mark', 'ok'),
+      passed: $('#result').dataset.passed === 'true',
+      outcome: $('#result').dataset.outcome,
+      said: $('#outcome').textContent,
+    };
+  };
+  let report;
+  try { report = {plays: PLAYS.map(run)}; } catch (error) { report = {error: String(error.stack)}; }
+  $('#report').textContent = JSON.stringify(report);
+}
+</script>
+"""
+
+
+def click_through(plays):
+    """Play every route in one browser run and return what the page showed."""
+    page = PAGE.read_text(encoding="utf-8") + DRIVER.replace("PLAYS", json.dumps(plays))
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
+        copy = Path(d) / "page.html"
+        copy.write_text(page, encoding="utf-8")
+        command = [
+            BROWSER,
+            "--headless=new",
+            "--disable-gpu",
+            "--no-first-run",
+            "--no-default-browser-check",
+            "--disable-background-networking",
+            "--disable-component-update",
+            "--disable-extensions",
+            "--disable-sync",
+            "--host-resolver-rules=MAP * ~NOTFOUND",
+            "--window-size=1200,1000",
+            f"--user-data-dir={Path(d) / 'profile'}",
+            "--dump-dom",
+            copy.as_uri(),
+        ]
+        done = subprocess.run(command, capture_output=True, timeout=120)
+    found = re.search(r'<pre id="report">(.+?)</pre>', done.stdout.decode("utf-8"), re.DOTALL)
+    if not found:
+        raise AssertionError("no report from the page. " + done.stderr.decode(errors="replace"))
+    report = json.loads(html.unescape(found[1]))
+    if "error" in report:
+        raise AssertionError(report["error"])
+    return report["plays"]
+
+
+class Base(unittest.TestCase):
+    maxDiff = 2000
+
+    @classmethod
+    def setUpClass(cls):
+        cls.d = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(cls.d.cleanup)
+        cls.graph = create(Path(cls.d.name) / "guide.sqlite", R / "data/demo.json")
+        company, use_case, seed = CASE
+        cls.cases = generate(cls.graph, company, use_case, seed=seed).cases
+        cls.records = {}  # version -> key -> what the desk hands over
+        for version, case in cls.cases.items():
+            desk = Desk(case, key=KEY, calls=1000, days=1000)
+            start = desk.start()
+            keys = ["request " + title for title in start["papers"]]
+            keys += ["confirm " + contact["name"] for contact in start["contacts"]]
+            keys += ["lookup " + start["company"]["number"]]
+            cls.records[version] = {k: desk.handle(cls.action(k))["record"] for k in keys}
+        cls.start = Desk(cls.cases["consistent"], key=KEY).start()
+
+    @staticmethod
+    def action(key):
+        op, name = key.split(" ", 1)
+        return {"op": op, FIELD[op]: name}
+
+    @staticmethod
+    def cost(key):
+        return COST[key.split(" ")[0]]
+
+
+class Page(Base):
+    """What can be checked without a browser."""
+
+    def setUp(self):
+        self.text = PAGE.read_text(encoding="utf-8")
+
+    def test_it_holds_the_real_case(self):
+        block = re.search(
+            r'<script type="application/json" id="case">(.+?)</script>', self.text, re.S
+        )
+        data = json.loads(block[1])
+        self.assertEqual(data["start"], self.start)
+        self.assertEqual(data["cost"], COST)
+        for version, case in self.cases.items():
+            self.assertEqual({**data["records"], **data["changes"][version]}, self.records[version])
+            ids = {
+                (k.split(" ", 1)[0], k.split(" ", 1)[1]): r["id"]
+                for k, r in data["records"].items()
+            }
+            answer = {**case.answer, "evidence": [ids[key] for key in case.answer["evidence"]]}
+            self.assertEqual(data["answers"][version], answer)
+            self.assertEqual(data["outcomes"][version], OUTCOMES[version])
+
+    def test_it_is_up_to_date(self):
+        self.assertEqual(embed(self.text, export(self.graph)), self.text)
+
+    def test_it_loads_nothing_from_anywhere(self):
+        self.assertNotRegex(self.text, r"(?i)https?:|\bsrc=|@import|url\(|fetch\(|XMLHttpRequest")
+
+    def test_it_says_what_is_real_and_what_is_invented(self):
+        opening = " ".join(self.text.split('<script type="application/json"')[0].split())
+        self.assertIn("Simulation.", opening)
+        self.assertIn("come from a real filing", opening)
+        self.assertIn("are invented and say nothing about the real company", opening)
+        self.assertIn(f"£{self.start['claim']['amount']:,} on 31 May 2026", opening)
+
+    def test_the_documents_point_to_it(self):
+        self.assertIn("(docs/interactive-guide.html)", (R / "README.md").read_text("utf-8"))
+        self.assertIn("(interactive-guide.html)", (R / "docs/use-cases.md").read_text("utf-8"))
+
+
+@unittest.skipUnless(BROWSER, "needs Chrome or Edge")
+class Clicks(Base):
+    """What a person sees while clicking."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        guided = [{"version": version} for version in VERSIONS]
+        others = [cls.wander(Random(seed), VERSIONS[seed % 3]) for seed in range(240)]
+        played = click_through(guided + others)
+        cls.guided = dict(zip(VERSIONS, played))
+        cls.others = list(zip(others, played[3:]))
+
+    @classmethod
+    def wander(cls, rng, version):
+        """A route and an answer. Many are nearly right, so that each mark gets tested alone."""
+        records, truth = cls.records[version], cls.cases[version].answer
+        needed = [" ".join(key) for key in truth["evidence"]]
+        refs = [row["ref"] for row in records[needed[0]]["rows"]]
+        steps = rng.sample(list(records), rng.randint(0, len(records)))
+        if rng.random() < 0.6:
+            steps = rng.sample(needed, len(needed)) + rng.sample(steps, min(2, len(steps)))
+            steps = list(dict.fromkeys(steps))
+        answer = {
+            "verdict": truth["verdict"],
+            "amount": truth["amount"],
+            "items": truth["items"],
+            "evidence": [records[key]["id"] for key in needed],
+        }
+        swaps = {
+            "verdict": rng.choice(VERSIONS),
+            "amount": rng.choice([None, 0, cls.start["claim"]["amount"], 831120, 831121]),
+            "items": rng.sample(refs, rng.randint(0, 3)),
+            "evidence": [
+                records[key]["id"] for key in rng.sample(steps, rng.randint(0, len(steps)))
+            ],
+        }
+        for part in rng.sample(list(swaps), rng.choice([0, 1, 1, 2, 4])):
+            answer[part] = swaps[part]
+        return {"version": version, "steps": steps, "answer": answer}
+
+    def replay(self, version, result):
+        """Send the page's own messages to the real desk."""
+        desk = Desk(self.cases[version], key=KEY)
+        desk.start()
+        replies = [desk.handle(json.loads(message)) for message in result["messages"]]
+        for reply in replies[:-1]:
+            self.assertIn("record", reply)
+        self.assertTrue(replies[-1].get("submitted"), replies[-1])
+        return desk.result
+
+    def test_every_node_and_line_is_drawn(self):
+        for version, result in self.guided.items():
+            first, last = result["seen"][0], result["seen"][-1]
+            records = self.records[version]
+            sheet = records["request Cash schedule"]["rows"]
+            self.assertEqual(set(first["records"]), set(records))
+            self.assertEqual(set(first["records"].values()), {""})
+            self.assertEqual(len(first["accounts"]), len(sheet))
+            self.assertEqual(set(first["accounts"].values()), {"unknown"})
+            order = [json.loads(m) for m in result["messages"][:-1]]
+            steps = {f"{a['op']} {a[FIELD[a['op']]]}": str(i) for i, a in enumerate(order, 1)}
+            self.assertEqual({k: v for k, v in last["records"].items() if v}, steps)
+            expected = {}
+            for line in sheet:
+                rows = records["confirm " + line["bank"]]["rows"]
+                at_close = {
+                    r["ref"]: r["balance"] for r in rows if r["date"] == self.start["close"]
+                }
+                balance = at_close[line["ref"]]
+                state = "gap" if type(balance) is str else "holds"
+                expected[line["ref"]] = (
+                    state if balance in (line["stated"], "not available") else "fails"
+                )
+                self.assertEqual(
+                    last["lines"][f"{line['ref']} {line['bank']}"], expected[line["ref"]]
+                )
+                self.assertIn(f"Cash schedule {line['ref']}", last["lines"])
+            self.assertEqual(last["accounts"], expected)
+
+    def test_every_decision_lists_every_option_with_its_cost_and_a_reason(self):
+        everyone = set(self.records["consistent"])
+        for result in [*self.guided.values(), *(result for _, result in self.others)]:
+            for view in result["seen"]:
+                self.assertTrue(view["question"].strip())
+                opened = {key for key, step in view["records"].items() if step}
+                options = {option["key"]: option for option in view["options"]}
+                self.assertEqual(len(options), len(view["options"]))
+                asks = set(options) - {"answer"}
+                self.assertEqual(asks, everyone - opened)
+                self.assertNotEqual("answer" in options, view["form"])
+                for key, option in options.items():
+                    self.assertGreater(len(option["reason"].split()), 4, option)
+                    if key != "answer":
+                        self.assertIn(PRICE[self.cost(key)], option["label"])
+                        self.assertEqual(option["disabled"], self.cost(key) > view["daysLeft"])
+                careful = [key for key, option in options.items() if option["careful"]]
+                self.assertEqual(len(careful), 0 if view["form"] else 1)
+
+    def test_the_guided_route_is_the_careful_one_and_solves_every_version(self):
+        for version, result in self.guided.items():
+            sent = []
+
+            def model(prompt, sent=sent):
+                sent.append(json.loads(Dummy()(prompt)))
+                return json.dumps(sent[-1])
+
+            expected = play(self.cases[version], model, key=KEY)
+            messages = [json.loads(message) for message in result["messages"]]
+            self.assertEqual(messages[:-1], sent[:-1])
+            for part in ("verdict", "amount", "items"):
+                self.assertEqual(messages[-1][part], sent[-1][part])
+            self.assertEqual(set(messages[-1]["evidence"]), set(sent[-1]["evidence"]))
+            self.assertTrue(result["passed"])
+            self.assertEqual(30 - result["seen"][-1]["daysLeft"], expected["days_used"])
+            self.assertTrue(self.replay(version, result)["passed"])
+
+    def test_any_other_route_is_marked_as_the_desk_marks_it(self):
+        solved = 0
+        for asked, result in self.others:
+            with self.subTest(asked=asked):
+                real = self.replay(asked["version"], result)
+                marks = {part: ok == "true" for part, ok in result["marks"].items()}
+                self.assertEqual(marks, real["checks"])
+                self.assertEqual(result["passed"], real["passed"])
+                self.assertEqual(result["outcome"], real["outcome"])
+                self.assertEqual(30 - result["seen"][-1]["daysLeft"], real["days_used"])
+                solved += real["passed"]
+        self.assertGreater(solved, 20)
+        self.assertGreater(len(self.others) - solved, 100)
+
+    def test_nothing_shows_before_it_is_asked_for(self):
+        openings = {result["seen"][0]["text"] for result in self.guided.values()}
+        self.assertEqual(len(openings), 1)
+        for version, result in self.guided.items():
+            for view in result["seen"]:
+                opened = {key for key, step in view["records"].items() if step}
+                known = self.amounts(version, opened)
+                for amount in self.amounts(version, set(self.records[version])) - known:
+                    self.assertNotIn(amount, view["text"])
+                # What decides an account stays in sight. Other months may scroll away.
+                for amount in self.amounts(version, opened, date=self.start["close"]):
+                    self.assertIn(amount, view["text"])
+
+    def amounts(self, version, keys, date=None):
+        rows = [row for key in keys for row in self.records[version][key]["rows"]]
+        rows = [row for row in rows if date is None or row.get("date", date) == date]
+        values = [row.get("stated", row.get("balance")) for row in rows]
+        return {f"£{value:,}" for value in values if type(value) is int}
+
+    def test_every_outcome_is_explained(self):
+        said = {}
+        for _, result in self.others:
+            said.setdefault(result["outcome"], set()).add(result["said"])
+        self.assertEqual(set(said), {word for row in OUTCOMES.values() for word in row.values()})
+        for sentences in said.values():
+            self.assertEqual(len(sentences), 1)
+        self.assertEqual(len(set().union(*said.values())), len(said))
+
+
+if __name__ == "__main__":
+    unittest.main()
