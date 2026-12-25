@@ -20,7 +20,18 @@ python3.11 -m venv .venv
 .venv/bin/python -m scandalgen --db runs/first-look/demo.sqlite verify runs/first-look/03082062
 ```
 
-Expect 136 tests to pass. The portable run builds a small database and reproduces three example triplets with saved planning choices. It needs no API key or bulk download. Choose a fresh output directory for each run. Open [docs/review.html](docs/review.html) locally to explore the evidence and reveal each solution.
+Expect 220 tests to pass. On Windows, two tests of Unix file permissions fail. The portable run builds a small database and reproduces three example triplets with saved planning choices. It needs no API key or bulk download. Choose a fresh output directory for each run. Open [docs/review.html](docs/review.html) locally to explore the evidence and reveal each solution.
+
+## Investigate a company whose papers may be false
+
+The investigation desk covers five use cases. Is the collateral real and pledged only once? Is the cash really in the bank? Is the other party secretly connected? Are the customers real? And does the agent accuse innocent companies? The company's own papers prove nothing, so the agent has to ask outsiders.
+
+```sh
+.venv/bin/python -m scandalgen.desk --db runs/first-look/demo.sqlite list
+.venv/bin/python -m scandalgen.desk --db runs/first-look/demo.sqlite evaluate
+```
+
+A dummy model plays the investigator, so this runs offline. [Five use cases](docs/use-cases.md) has a worked example, the limits and the way to connect a real model.
 
 ## Generate a new case
 
@@ -48,6 +59,7 @@ assert case.graph.restore().id == graph.id
 | Supported scenario families | [Policies](scandalgen/specs/) and [custom example](examples/equipment.json) |
 | Language model | [Planner](scandalgen/planner.py) and [adapter instructions](summary.md#provider-integration) |
 | Simulation and consistency proofs | [Generator](scandalgen/engine.py) and [verifier](scandalgen/verify.py) |
+| Investigation use cases | [Desk](scandalgen/desk/) and [guide](docs/use-cases.md) |
 | Investigator access | [Reader](scandalgen/explorer.py) and [protocol](summary.md#grey-box-reader) |
 | Older WD-40 experiment | [Pilot guide](docs/pilot.md) and [pilot package](scandalbench/) |
 

@@ -62,7 +62,8 @@ def main(argv=None):
 
 
 def entry():
-    for stream in (sys.stdin, sys.stdout, sys.stderr):
+    sys.stdin.reconfigure(encoding="utf-8-sig")  # also reads files with a byte-order mark
+    for stream in (sys.stdout, sys.stderr):
         stream.reconfigure(encoding="utf-8")
     try:
         return main()

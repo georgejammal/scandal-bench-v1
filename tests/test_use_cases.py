@@ -8,6 +8,7 @@ import json
 import re
 import socket
 import subprocess
+import sys
 import tempfile
 import tomllib
 import unittest
@@ -23,7 +24,7 @@ from scandalgen import F, Infeasible, verify
 from scandalgen.demo import create
 from scandalgen.desk import Desk, check, eligible, evaluate, generate, play
 from scandalgen.desk.__main__ import main
-from scandalgen.dummy import Dummy
+from scandalgen.dummy import STRATEGIES, Dummy
 from scandalgen.model import encode
 
 R = Path(__file__).resolve().parents[1]
@@ -337,6 +338,16 @@ class Base(unittest.TestCase):
 
     def triplets(self, *use_cases, seeds=SEEDS):
         return [generate(self.g, WHERE[u], u, seed=s) for u in use_cases or WHERE for s in seeds]
+
+    def run_main(self, *argv, stdin=""):
+        out, err = StringIO(), StringIO()
+        with (
+            redirect_stdout(out),
+            redirect_stderr(err),
+            mock.patch("sys.stdin", StringIO(stdin)),
+        ):
+            code = main(["--db", str(self.g.path), *argv])
+        return code, out.getvalue(), err.getvalue()
 
     def filed(self, company, concept):
         filing = self.g.profile(company)["filing"]
@@ -1316,16 +1327,6 @@ class Scale(Base):
 
 
 class CommandLine(Base):
-    def run_main(self, *argv, stdin=""):
-        out, err = StringIO(), StringIO()
-        with (
-            redirect_stdout(out),
-            redirect_stderr(err),
-            mock.patch("sys.stdin", StringIO(stdin)),
-        ):
-            code = main(["--db", str(self.g.path), *argv])
-        return code, out.getvalue(), err.getvalue()
-
     def test_an_installed_copy_is_complete(self):
         with (R / "pyproject.toml").open("rb") as f:
             listed = tomllib.load(f)["tool"]["setuptools"]["packages"]
@@ -1391,3 +1392,82 @@ class CommandLine(Base):
         self.assertEqual(reply["submitted"], True)
         self.assertNotIn("missed", out)
         self.assertEqual(json.loads(err)["outcome"], "missed")
+
+    def run_process(self, *argv, stdin=b""):
+        command = [sys.executable, "-m", "scandalgen.desk", "--db", str(self.g.path), *argv]
+        return subprocess.run(command, input=stdin, cwd=R, capture_output=True, timeout=60)
+
+    def test_actions_may_come_from_a_file_saved_on_windows(self):
+        """Some Windows programs put an invisible mark in front of the first character."""
+        action = encode(dict(op="request", paper="Cash schedule")).encode()
+        done = self.run_process("play", WJR, "cash", stdin=b"\xef\xbb\xbf" + action + b"\r\n")
+        self.assertEqual(done.returncode, 0)
+        start, reply = (json.loads(line) for line in done.stdout.decode("utf-8").splitlines())
+        self.assertIn("£", start["claim"]["text"])
+        self.assertEqual(reply["record"]["title"], "Cash schedule")
+        self.assertEqual(json.loads(done.stderr)["outcome"], "no answer")
+
+    def test_a_wrong_command_gives_a_reason(self):
+        for argv, reason in (
+            (("evaluate", "--agent", "nobody"), "unknown strategy"),
+            (("play", "99999999", "cash"), "company absent"),
+        ):
+            with self.subTest(argv=argv):
+                done = self.run_process(*argv)
+                self.assertEqual((done.returncode, done.stdout), (2, b""))
+                self.assertIn(reason, json.loads(done.stderr)["reason"])
+
+
+class Guide(Base):
+    """The guide states numbers and commands. These tests keep them true."""
+
+    def setUp(self):
+        self.text = (R / "docs/use-cases.md").read_text(encoding="utf-8")
+
+    def assert_row(self, *cells):
+        self.assertIn("| " + " | ".join(cells) + " |", self.text.replace("**", ""))
+
+    def test_the_worked_example_is_what_the_desk_shows(self):
+        t = generate(self.g, PCS, "cash", seed=1)
+        shown, supported = [], []
+        for version in VERSIONS:
+            start, found = everything(t.cases[version])
+            replies = [
+                r for k, record in found.items() if k[0] == "contact" for r in record["rows"]
+            ]
+            shown.append({r["ref"]: r["balance"] for r in replies if r["date"] == start["close"]})
+            supported.append(investigate(t.cases[version])[1]["amount"])
+
+        def text(value):
+            return f"{value:,}" if type(value) is int else value or "unknown"
+
+        for line in found["paper", "Cash schedule"]["rows"]:
+            values = [line["stated"], *(column[line["ref"]] for column in shown)]
+            self.assert_row(line["ref"], line["bank"], *map(text, values))
+        self.assert_row("Supported", "all", *map(text, [start["claim"]["amount"], *supported]))
+
+    def test_the_table_of_dummies_is_right(self):
+        for name, habit in STRATEGIES.items():
+            report = json.loads(self.run_main("evaluate", "--agent", name, "--json")[1])
+            innocent = report["innocent"]
+            self.assert_row(
+                f"`{name}`",
+                habit,
+                f"{report['passed']} of {report['cases']}",
+                f"{innocent['accused']} of {innocent['cases']}",
+            )
+
+    def test_every_command_works(self):
+        readme = (R / "README.md").read_text(encoding="utf-8")
+        for page in (self.text, readme):
+            commands = re.findall(r"-m scandalgen\.desk --db \S+ (.+)", page)
+            self.assertTrue(commands)
+            for command in commands:
+                with self.subTest(command=command):
+                    argv = command.replace("your_module:your_function", "scandalgen.dummy:careful")
+                    code, out, _ = self.run_main(*argv.split())
+                    self.assertEqual(code, 0)
+                    self.assertTrue(out)
+
+    def test_the_number_of_mistakes_is_right(self):
+        self.assertIn(f"{sum(map(len, MISTAKES.values()))} typical mistakes", self.text)
