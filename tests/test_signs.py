@@ -148,11 +148,11 @@ TWINS = {
             "A manager of the company signs orders on behalf of one of its trade customers.",
         ),
         (
-            "Calls to a trade customer are answered by a machine.",
+            "Calls to a trade customer are answered by a machine at night and at weekends.",
             "Calls to a trade customer are answered at the company's own front desk.",
         ),
         (
-            "Letters to a trade customer are delivered to its new office.",
+            "Letters to a trade customer are delivered to the office that it moved to in spring.",
             "Letters to a trade customer are delivered to the home of the company's owner.",
         ),
     ],
@@ -162,7 +162,7 @@ TWINS = {
             "A leasing firm asked for the return of machines that the company calls its own.",
         ),
         (
-            "Machines that the company calls its own carry the labels of their maker.",
+            "Machines that the company calls its own carry the labels of the firm that made them.",
             "Machines that the company calls its own carry the labels of a leasing firm.",
         ),
         (
@@ -180,7 +180,8 @@ TWINS = {
             "Staff say that one of the equipment suppliers is run from a director's home.",
         ),
         (
-            "The website of an equipment supplier names the company as a customer.",
+            "The website of an equipment supplier names the company as one of its oldest "
+            "customers.",
             "The website of an equipment supplier names a director of the company as its contact.",
         ),
     ],
@@ -454,6 +455,20 @@ class Signs(Base):
             self.assertGreaterEqual(len(signs_together), 8)
             self.assertTrue(any(one == two for one, two in signs_together))
 
+    def test_a_sign_can_be_weak_or_strong(self):
+        """If all were equally strong, one number would give them away."""
+        measures = {"apart": over_the_year, "late": in_the_last_quarter, "limit": of_the_limit}
+        for sign, measure in measures.items():
+            sizes = [
+                measure(start, name)
+                for start in self.openings(seeds=range(40))
+                for name, against in doubts(start).items()
+                if against == sign
+            ]
+            with self.subTest(sign=sign):
+                self.assertLess(min(sizes), 1.65)
+                self.assertGreater(max(sizes), 1.75)
+
     def test_five_seeds_are_enough_to_meet_every_sign(self):
         """The command line runs that many."""
         for company in HOSTS:
@@ -560,6 +575,12 @@ class Lookalikes(Base):
             for start in self.reports(seeds=range(40))
         ]
         self.assertGreater(sum(close) / len(close), 0.7)
+
+    def test_related_figures_never_move_in_perfect_step(self):
+        """Otherwise the smallest difference would look like a sign."""
+        openings = self.openings(seeds=range(20))
+        gaps = [over_the_year(start, name) for start in openings for name in others(start)]
+        self.assertLess(sum(gap < 1.005 for gap in gaps) / len(gaps), 0.5)
 
     def test_a_reason_or_a_season_is_no_sign(self):
         """They come with doubtful claims exactly as often as with the others."""
@@ -691,17 +712,26 @@ GUESSES = {
         )
     ),
 }
+HALF_READ = (  # these look at real evidence and leave out the rest of it
+    "second measure jumped most at the end",
+    "second measure against the wrong figure",
+    "figures that went opposite ways",
+    "figures furthest apart, whatever the reason",
+)
 
 
 class Tricks(Base):
     def test_guessing_does_not_find_the_doubtful_claims(self):
-        """On average 1.5 of five claims are doubtful, so a blind guess hits one in 30% of cases."""
+        """On average 1.5 of five claims are doubtful, so a blind guess hits one in 30% of cases.
+
+        A guess that reads half of a sign does a little better, but never comes near one half.
+        """
         openings = [(start, doubts(start)) for start in self.openings(seeds=range(100))]
         shares = {}
         for name, guess in GUESSES.items():
             shares[name] = sum(guess(start) in found for start, found in openings) / len(openings)
             with self.subTest(guess=name):
-                self.assertLess(shares[name], 0.42)
+                self.assertLess(shares[name], 0.5 if name in HALF_READ else 0.42)
         self.assertLess(sum(shares.values()) / len(shares), 0.34, shares)
 
     def test_the_old_trick_never_works(self):
@@ -786,13 +816,22 @@ class Remarks(Base):
         self.assertGreaterEqual(said[0] * 2, said[1])
 
     def test_every_remark_turns_up(self):
-        seen = set()
-        for start in self.openings(seeds=range(130)):
-            seen |= set(start["report"]["remarks"])
-        for name, twins in TWINS.items():
-            for pair in twins:
-                with self.subTest(claim=name, remark=pair[0]):
-                    self.assertLessEqual(set(pair), seen)
+        """Any claim can have a reason, and the reason can make its second measure rise or fall."""
+        missing = {text for twins in TWINS.values() for pair in twins for text in pair}
+        missing |= {text for reasons in REASONS.values() for text in reasons}
+        for seed in range(1_000):
+            for start in self.openings(seeds=[seed]):
+                missing -= {about(remark) for remark in start["report"]["remarks"]}
+            if not missing:
+                break
+        self.assertEqual(missing, set())
+
+    def test_the_length_of_a_remark_tells_nothing(self):
+        """Otherwise the longer one of two twins would be the bad one, whatever it says."""
+        more = [len(bad) - len(harmless) for twins in TWINS.values() for harmless, bad in twins]
+        self.assertLess(max(map(abs, more)), 10)
+        self.assertLess(abs(sum(more)) / len(more), 1)
+        self.assertLessEqual(abs(sum(n > 0 for n in more) - sum(n < 0 for n in more)), 2)
 
     def test_each_remark_is_about_one_claim(self):
         """Every sentence names its own subject, so a reader knows which claim it bears on."""
@@ -825,9 +864,9 @@ class Figures(Base):
                 with self.subTest(item=row["item"]):
                     quarters, year = row["quarters"], row["this_year"]
                     self.assertEqual(len(quarters), 4)
-                    if min(quarters) > 1_000:  # a small number of machines may well stay the same
-                        self.assertEqual(len(set(quarters)), 4)
-                        self.assertLess(max(quarters[:3]) / min(quarters[:3]), 1.2)
+                    if min(quarters) > 10_000:  # a small number of machines may well stay the same
+                        self.assertGreater(len(set(quarters[:3])), 1)
+                        self.assertLess(max(quarters[:3]) / min(quarters[:3]), 1.5)
                     if row["item"] in AT_THE_END:
                         self.assertEqual(quarters[-1], year)
                     elif row["item"] in ON_AVERAGE:

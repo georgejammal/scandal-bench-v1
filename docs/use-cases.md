@@ -137,14 +137,14 @@ Apart from the limits and the reasons, these are all the remarks that can appear
 | `private_customers` | Letters to private customers went out late because nobody had bought stamps. | Letters to private customers came back because nobody of that name lived there. |
 | `private_customers` | The sales team called private customers on the last night of the year to thank them. | The sales team added private customers on the last night of the year to look better. |
 | `trade_customers` | A manager of the company checks the orders that it gets from trade customers. | A manager of the company signs orders on behalf of one of its trade customers. |
-| `trade_customers` | Calls to a trade customer are answered by a machine. | Calls to a trade customer are answered at the company's own front desk. |
-| `trade_customers` | Letters to a trade customer are delivered to its new office. | Letters to a trade customer are delivered to the home of the company's owner. |
+| `trade_customers` | Calls to a trade customer are answered by a machine at night and at weekends. | Calls to a trade customer are answered at the company's own front desk. |
+| `trade_customers` | Letters to a trade customer are delivered to the office that it moved to in spring. | Letters to a trade customer are delivered to the home of the company's owner. |
 | `fixed_assets` | A leasing firm offered to buy machines that the company calls its own. | A leasing firm asked for the return of machines that the company calls its own. |
-| `fixed_assets` | Machines that the company calls its own carry the labels of their maker. | Machines that the company calls its own carry the labels of a leasing firm. |
+| `fixed_assets` | Machines that the company calls its own carry the labels of the firm that made them. | Machines that the company calls its own carry the labels of a leasing firm. |
 | `fixed_assets` | The company asked a leasing firm to repair a rented machine before the audit. | The company asked a leasing firm to take its labels off machines before the audit. |
 | `payments` | A director could not say when one of the equipment suppliers was founded. | A director would not say who owns one of the equipment suppliers. |
 | `payments` | Staff say that one of the equipment suppliers is run by two brothers. | Staff say that one of the equipment suppliers is run from a director's home. |
-| `payments` | The website of an equipment supplier names the company as a customer. | The website of an equipment supplier names a director of the company as its contact. |
+| `payments` | The website of an equipment supplier names the company as one of its oldest customers. | The website of an equipment supplier names a director of the company as its contact. |
 
 ## Run it
 
@@ -209,9 +209,10 @@ The [tests of people and payments](../tests/test_payments.py) follow every payme
 The [tests of the signs](../tests/test_signs.py) read each report the way a careful person would. The [tests of the open cases](../tests/test_open_investigation.py) then check the claims that it speaks against.
 
 - A claim either fits or clearly does not. Its two measures agree within 10% or are apart by a factor of 1.4 or more, and never more than one sign speaks against it.
-- Every claim can show every sign, and five seeds are enough to meet all four signs at each company.
+- Every claim can show every sign, and five seeds are enough to meet all four signs at each company. A sign can be weak or strong.
 - A claim that nothing speaks against is true in every version.
-- None of 28 ways to guess a doubtful claim is right in more than 42% of the reports, and pure chance is right in 30%. Examples are the largest claim and the biggest change.
+- None of 24 blind ways to guess a doubtful claim is right in 42% of the reports, and pure chance is right in 30%. Examples are the largest claim and the longest remark. Four other guesses read only half of a sign, and none of them is right in 50%.
+- A remark that speaks against a claim is about as long as its harmless double.
 - Whoever leaves out one of the four signs gets reports wrong. So does whoever takes a reason or a busy season for a sign.
 - A quiet report has the same rows and the same number of remarks as a doubtful one. Neither its length nor its largest change tells the two apart.
 - An eligible company always yields a case, even if its figures grew or shrank beyond recognition in a year.

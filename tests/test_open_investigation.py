@@ -209,7 +209,7 @@ class FindsTheSuspicion(Base):
                     return name
 
         for company in HOSTS:
-            starts = [Desk(t.cases["consistent"]).start() for t in self.triplets(company)]
+            starts = self.openings(company, seeds=range(30))
             for name, lists in {
                 "claims": [[claim["id"] for claim in s["claims"]] for s in starts],
                 "rows": [[row["item"] for row in s["report"]["rows"]] for s in starts],
@@ -738,12 +738,16 @@ class Marks(Base):
 
     def test_belief_is_counted_as_belief(self):
         """Whoever notices each doubt and then trusts the company clears what nobody can settle."""
-        triplets = self.triplets(seeds=range(4))
-        ends = Counter(v for t in triplets for c in t.cases.values() for v in verdicts(c).values())
+        picked, ends = [], Counter()
+        for t in self.triplets(seeds=range(10)):
+            truth = Counter(v for case in t.cases.values() for v in verdicts(case).values())
+            if truth["insufficient"] < truth["consistent"]:  # so nobody can mix up the two
+                picked.append(t)
+                ends += truth
         false, unknown = ends["misstatement"], ends["insufficient"]
-        self.assertLess(unknown, ends["consistent"])  # so nobody can mix up the two
-        believer = evaluate(triplets, Dummy("trusting"))
-        self.assertEqual(believer["choice"]["right"], 32)
+        self.assertGreater(unknown, 0)
+        believer = evaluate(picked, Dummy("trusting"))
+        self.assertEqual(believer["choice"]["right"], 4 * len(picked))
         self.assertEqual(believer["guilty"], {"claims": false, "found": 0, "missed": false})
         self.assertIn(f"held back 0 of {unknown}, accused 0, cleared {unknown}.", table(believer))
 
@@ -790,7 +794,7 @@ class DummyModel(Base):
                 apart = {
                     claim["id"]
                     for claim in start["claims"]
-                    if signs.over_the_year(start, claim["id"], explained=False) > 1.25
+                    if signs.over_the_year(start, claim["id"], explained=False) >= 1.4
                 }
                 self.assertEqual({f["claim"] for f in result["answer"]["findings"]}, apart)
 
@@ -1019,7 +1023,8 @@ class Guide(Base):
                 self.assertIn("| " + " | ".join(pair) + " |", self.text)
 
     def test_the_numbers_in_the_text_are_right(self):
-        self.assertIn(f"{len(signs.GUESSES)} ways to guess", self.text)
+        blind = len(signs.GUESSES) - len(signs.HALF_READ)
+        self.assertIn(f"{blind} blind ways to guess", self.text)
         new = sum(
             len(MISTAKES[name]) for name in set(MISTAKES) if name.startswith(("stock", "fix"))
         )

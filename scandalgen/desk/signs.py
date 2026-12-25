@@ -132,11 +132,12 @@ CLUES = {
                 "A manager of the company signs orders on behalf of one of its trade customers.",
             ),
             (
-                "Calls to a trade customer are answered by a machine.",
+                "Calls to a trade customer are answered by a machine at night and at weekends.",
                 "Calls to a trade customer are answered at the company's own front desk.",
             ),
             (
-                "Letters to a trade customer are delivered to its new office.",
+                "Letters to a trade customer are delivered to the office that it moved to in "
+                "spring.",
                 "Letters to a trade customer are delivered to the home of the company's owner.",
             ),
         ),
@@ -153,7 +154,8 @@ CLUES = {
                 "A leasing firm asked for the return of machines that the company calls its own.",
             ),
             (
-                "Machines that the company calls its own carry the labels of their maker.",
+                "Machines that the company calls its own carry the labels of the firm that made "
+                "them.",
                 "Machines that the company calls its own carry the labels of a leasing firm.",
             ),
             (
@@ -179,7 +181,8 @@ CLUES = {
                 "Staff say that one of the equipment suppliers is run from a director's home.",
             ),
             (
-                "The website of an equipment supplier names the company as a customer.",
+                "The website of an equipment supplier names the company as one of its oldest "
+                "customers.",
                 "The website of an equipment supplier names a director of the company as its "
                 "contact.",
             ),
