@@ -2,7 +2,7 @@
 
 The investigation desk puts an agent in front of one company whose own papers may be false. The agent has to ask outsiders, compare their replies with the claim and answer once. It covers five questions that lenders, auditors, investors and acquirers need answered. It can also hand over a whole company report and leave the agent to [find the doubtful claim itself](#when-nobody-says-what-to-check).
 
-> **Research simulation.** Every exercise starts from one real filed figure. The papers, outside parties, customers and invented companies around it are fictional and imply nothing about any real company or person.
+> **Research simulation.** Every exercise starts from real filed figures. The papers, outside parties, customers and invented companies around it are fictional and imply nothing about any real company or person.
 
 | Use case | Who it is for | What the company's papers say | Who can settle it | What catches a careless reader |
 |---|---|---|---|---|
@@ -52,12 +52,12 @@ Two measures stand behind each claim. Normally they rise and fall together, and 
 
 | Claim | First measure | Change | Second measure | Change |
 |---|---|---|---|---|
-| `cash` | Cash at bank | +10% | Interest received from banks | **-30%** |
-| `private_customers` | Owed by private customers | +57% | Parcels delivered to private customers | +57% |
-| `trade_customers` | Average discount for private customers | -5% | Average discount for trade customers | -4% |
-| `fixed_assets` | Items rented from leasing firms | +100% | Rent paid to leasing firms | +100% |
+| `cash` | Cash at bank | +10% | Interest received from banks | **-44%** |
+| `private_customers` | Owed by private customers | +68% | Parcels delivered to private customers | +72% |
+| `trade_customers` | Average discount for private customers | -46% | Average discount for trade customers | -47% |
+| `fixed_assets` | Items rented from leasing firms | -44% | Rent paid to leasing firms | -45% |
 
-Cash grew while the interest on it fell, so the cash deserves a check. The larger changes are explained in the same report. The rent doubled, and so did the number of rented items.
+Cash grew while the interest on it fell, so the cash deserves a check. Other figures moved just as far, and the same report explains them. The rent fell by almost half, and so did the number of rented items.
 
 The doubt is not the answer. All three versions come with this same report. In one of them an account was short, in another all the money was there, and in the third a bank cannot say.
 
@@ -132,7 +132,8 @@ The [tests of the open cases](../tests/test_open_investigation.py) find the doub
 
 - Exactly one pair of measures has come apart by a factor of 1.4 or more. All others agree within 10%.
 - Every other claim in the report is true, in all three versions.
-- None of 21 ways to guess the claim is right in half of the cases. Examples are the largest claim and the biggest change. Pure chance is right in one case out of four.
+- None of 21 ways to guess the claim is right in half of the cases, and most are close to pure chance, which is right in one case out of four. Examples are the largest claim and the biggest change.
+- An eligible company always yields a case, even if its figures grew or shrank beyond recognition in a year.
 - The mistakes above still cost at least one version, with 17 more for stock and fixed assets.
 
 The [tests of the interactive guide](../tests/test_interactive_guide.py) click through 243 routes and check that the real desk marks every answer the way the page does. After a change to the desk, rebuild the data in the page.
