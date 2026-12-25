@@ -237,7 +237,7 @@ class NoHints(Base):
         for what, least in {
             "purchases": {5, 6},
             "lost ones": {2, 3},
-            "pages on the longest way": {2, 3},
+            "pages on the longest way": {3, 4},
             "position of the first lost one": {0, 1, 2},
             "unclear ones": {1, 2},
         }.items():

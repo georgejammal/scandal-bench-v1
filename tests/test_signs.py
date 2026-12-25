@@ -554,12 +554,13 @@ class Signs(Base):
                 self.assertGreater(max(sizes), 1.75)
 
     def test_five_seeds_are_enough_to_meet_every_sign(self):
-        """The command line runs that many."""
+        """The command line runs that many. They also put most of the claims in doubt."""
         for company in HOSTS:
-            seen = set()
-            for start in self.openings(company, seeds=range(1, 6)):
-                seen |= set(doubts(start).values())
-            self.assertEqual(seen, set(SIGNS))
+            found = [doubts(start) for start in self.openings(company, seeds=range(1, 6))]
+            self.assertEqual({sign for seen in found for sign in seen.values()}, set(SIGNS))
+            times = Counter(name for seen in found for name in seen)
+            self.assertGreaterEqual(len(times), 5)
+            self.assertLessEqual(max(times.values()), 2)
 
     def test_the_figures_point_at_a_claim_that_says_too_much(self):
         """Money that is gone earns no interest. A loan that was kept quiet still costs some."""
@@ -592,7 +593,8 @@ class Signs(Base):
                 self.assertIn(words, rules)
             for sign in ("last quarter", "limit"):  # the agent has to think of these itself
                 self.assertNotIn(sign, rules)
-            for words in ("auditors", "events", "same seasons", "nobody has followed them up"):
+            told = "quarter", "same seasons", "auditors", "nobody has followed them up", "events"
+            for words in told:
                 self.assertIn(words, start["report"]["text"])
 
 

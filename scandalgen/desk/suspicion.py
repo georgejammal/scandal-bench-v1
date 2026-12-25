@@ -1,9 +1,10 @@
 """A whole company report that speaks against none, one or two of its claims.
 
 Two measures stand behind every claim. They normally rise and fall together, and where they do not,
-a remark in the auditors' file explains why. A quiet report and a doubtful one are written from the
-same draws and differ only in the signs against the doubtful claims. Those are there whether a claim
-is false, true or impossible to settle. So they say where to look and never what is true.
+a remark in the auditors' file explains why. Every claim also has an event that would speak against
+it if it had been going on at the close. A quiet report and a doubtful one are written from the same
+draws and differ only in the signs against the doubtful claims. Those are there whether a claim is
+false, true or impossible to settle. So they say where to look and never what is true.
 """
 
 from collections.abc import Callable
@@ -13,17 +14,18 @@ from random import Random
 from typing import NamedTuple
 
 from ..model import Infeasible, guard
-from .families import cash, connected, customers, fixed_assets, stock
+from .families import cash, customers, fixed_assets, stock
+from .ownership import acquisitions, connected
 from .payments import payments
 from .signs import CLUES, SIGNS, USED, say
 from .world import SMALLEST, Redraw, World, filed, group_pages
 
 SLOW = 3  # claims that need outsiders, so that nobody has the time to check them all
-QUICK = ("trade_customers",)  # the public register settles these at once
+QUICK = ("trade_customers", "acquisitions")  # the public register settles these within a day
 A_YEAR = 350, 380  # days between two closes that can be compared
 DRIFT = log(1.5), log(1.9)  # how far a sign, a season or a stated reason moves a figure
 LOOKALIKES = 3  # claims whose figures part for a stated reason, and claims that have a season
-STEP = 307  # shares no factor with the size of any deck, so that every card gets its turn
+STEP = 967  # shares no factor with the size of any deck, so that every card gets its turn
 
 
 class First(NamedTuple):
@@ -53,6 +55,7 @@ SECOND = {
     "trade_customers": Second("%", "%", 1.2, 1.5, 1),
     "fixed_assets": Second("items", "£", 1500, 6000, 1),
     "payments": Second("£", "£", 0.9, 1.05, 1),
+    "acquisitions": Second("£", "£", 0.02, 0.05, -1),
 }
 UNRELATED = {
     "Staff": ("people", 20, 200),
@@ -61,6 +64,14 @@ UNRELATED = {
     "Training days": ("days", 20, 200),
     "Business travel": ("£", 5_000, 50_000),
 }
+OTHER_EVENTS = (
+    "The company gave a party for its oldest employee.",
+    "The company moved its reception to the ground floor.",
+    "The company's football team won a cup.",
+    "The company's website got a new look.",
+    "The mayor visited the company.",
+    "The staff planted trees behind the office.",
+)
 # The year ends with the last quarter of a balance. It averages these, and it adds up the rest.
 BALANCES = (
     "Cash at bank",
@@ -71,6 +82,7 @@ BALANCES = (
     "Owed by private customers",
     "Owed by trade customers",
     "Items rented from leasing firms",
+    "Owed by group companies",
     "Staff",
 )
 AVERAGES = (*CLUES["trade_customers"][:2], *CLUES["payments"][:2])
@@ -117,6 +129,10 @@ def equipment(w: World, then):
     }
 
 
+def purchases(w: World, then):
+    return {"acquisitions": (acquisitions(w), First(w.filed, then, then))}
+
+
 class Part(NamedTuple):
     item: str  # what the report calls the filed figure
     least: int  # pounds, so that no claim about it is too small to matter
@@ -134,6 +150,9 @@ PARTS = {
     "PropertyPlantEquipment": Part(
         "Fixed assets", SMALLEST, ("fixed_assets", "payments"), equipment
     ),
+    "AmountsOwedByGroupUndertakings": Part(
+        "Owed by group companies", SMALLEST, ("acquisitions",), purchases
+    ),
 }
 
 
@@ -144,11 +163,12 @@ def two_years(graph, profile):
         now, then = (filed(filing, concept, days)[:1] for days in ((0, 0), A_YEAR))
         if now and then and min(now + then) >= part.least:
             found[concept] = now[0], then[0]
-    if "TradeDebtorsTradeReceivables" in found:
+    owned = found.keys() & {"TradeDebtorsTradeReceivables", "AmountsOwedByGroupUndertakings"}
+    if owned:
         try:
             group_pages(graph, profile["company"]["number"], filing["period"])
-        except Infeasible:  # nobody could tell which customers are connected
-            del found["TradeDebtorsTradeReceivables"]
+        except Infeasible:  # nobody could tell which other companies belong to its group
+            found = {concept: found[concept] for concept in found if concept not in owned}
     slow = [name for concept in found for name in PARTS[concept].claims if name not in QUICK]
     guard(
         len(slow) >= SLOW,
@@ -194,7 +214,8 @@ def columns(row):
 class Story:
     """Everything that is drawn for one claim. It can be told with a sign against it or without."""
 
-    def __init__(self, rng, name, first, explained):
+    def __init__(self, w: World, name, first, explained):
+        rng = w.rng
         self.clues, self.second = CLUES[name], SECOND[name]
         self.used, self.line = USED[name], first.line
         self.rate = rng.uniform(self.second.low, self.second.high)
@@ -209,6 +230,16 @@ class Story:
         self.remarks = rng.choice(self.clues.remarks)
         self.room = rng.uniform(1.15, 1.7)  # between a limit and the most that it has to cover
         self.far = exp(rng.uniform(*DRIFT))  # how strongly a sign speaks against the claim
+        # An event goes on at the close, or it was over by then or came later. Its nearest day is
+        # equally far from the close each time, so the distance says nothing.
+        self.length = rng.randint(20, min(150, w.window * 2 // 3))
+        past = rng.randint(5, self.length - 5)
+        near = min(past, self.length - past)
+        early = rng.random() < 0.5
+        # A supplier is paid all year, so a link to one must have ended before the year began.
+        year = A_YEAR[1] if name == "payments" else 0
+        self.during, self.harmless = -past, -near - self.length - year if early else near
+        self.ends = early or rng.random() < 1 / 3  # whatever has no end still goes on today
 
     def follow(self, first, sign):
         """The row of the second measure, given the one of the first."""
@@ -229,6 +260,12 @@ class Story:
         if sign == "limit":
             limit = rounded(this_year / self.far, floor)
         return [say(self.clues.limit, limit), self.remarks[sign == "remark"], *self.reason]
+
+    def happen(self, sign):
+        """The event behind the claim and what ended it, with their days counted from the close."""
+        begun = self.during if sign == "event" else self.harmless
+        days = [begun, begun + self.length] if self.ends else [begun]
+        return list(zip(days, self.clues.event))
 
 
 def turn(names, seed):
@@ -286,24 +323,28 @@ def whole(w: World, figures, seed):
             drafts[name], firsts[name] = draft, first
             sources[name] = dict(concept=concept, amount=now, source=w.source)
     explained = w.rng.sample(list(drafts), LOOKALIKES)
-    stories = {n: Story(w.rng, n, first, n in explained) for n, first in firsts.items()}
+    stories = {n: Story(w, n, first, n in explained) for n, first in firsts.items()}
     rows, order = steady(w, figures, firsts), w.rng.getrandbits(32)
+    days = w.rng.sample([*range(-400, -4), *range(5, w.window + 1)], 3)
+    unrelated = list(zip(days, w.rng.sample(OTHER_EVENTS, 3)))
     text = (
         f"Figures for the year to {w.close}, for its four quarters and for the year before it. "
         "Both years had the same seasons. The remarks are from the auditors' file, and nobody has "
-        "followed them up."
+        f"followed them up. The events are from the company's own notices up to {w.today}."
     )
 
     def report(signs):
         """The same draws make the same report, apart from the signs."""
-        full, remarks = dict(rows), []
+        full, remarks, events = dict(rows), [], list(unrelated)
         for name, story in stories.items():
             row = story.follow(rows[story.clues.first], signs.get(name))
             full[row["item"]] = row
         for name, story in stories.items():
             remarks += story.tell(full, drafts[name].covered, signs.get(name))
+            events += story.happen(signs.get(name))
         mixed = [Random(order).sample(part, len(part)) for part in (list(full.values()), remarks)]
-        return dict(text=text, rows=mixed[0], remarks=mixed[1])
+        dated = [dict(date=w.day(day), event=event) for day, event in sorted(events)]
+        return dict(text=text, rows=mixed[0], remarks=mixed[1], events=dated)
 
     signs = turn(list(drafts), seed)
     return signs, drafts, sources, report(signs), report({})

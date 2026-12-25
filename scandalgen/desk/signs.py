@@ -2,16 +2,16 @@
 
 A sign is a reason to check a claim and never proof that it is false. Each sign has a harmless
 double: figures that came apart for a stated reason, figures that jump together, a limit that is
-kept and a remark that sounds much the same.
+kept, a remark that sounds much the same and an event that was over by then or came later.
 """
 
 from typing import NamedTuple
 
 from ..model import guard
 
-SIGNS = ("apart", "late", "limit", "remark")
+SIGNS = ("apart", "late", "limit", "remark", "event")
 IN_STEP, APART = 1.1, 1.4  # up to where two measures agree, and from where on they raise a doubt
-FITS = {"apart": IN_STEP, "late": IN_STEP, "limit": 1 / IN_STEP, "remark": 0}
+FITS = {"apart": IN_STEP, "late": IN_STEP, "limit": 1 / IN_STEP, "remark": 0, "event": 0}
 
 
 class Clues(NamedTuple):
@@ -22,6 +22,7 @@ class Clues(NamedTuple):
     more: str  # why the second one may have risen without the first, by so many percent
     less: str  # why it may have fallen
     limit: str  # what the claim cannot exceed
+    event: tuple[str, str]  # what speaks against the claim while it goes on, and what ends it
     remarks: tuple[tuple[str, str], ...]  # each harmless one with one that speaks against the claim
 
 
@@ -32,6 +33,10 @@ CLUES = {
         more="This year banks paid #% more interest on the same balance.",
         less="This year banks paid #% less interest on the same balance.",
         limit="The banks accept deposits of at most £# from the company.",
+        event=(
+            "The company announced that it could not pay its bills.",
+            "The company announced that it could pay its bills again.",
+        ),
         remarks=(
             (
                 "The finance team asked the auditors to write to the banks early.",
@@ -54,6 +59,10 @@ CLUES = {
         more="This year warehouses charged #% more for the same goods.",
         less="This year warehouses charged #% less for the same goods.",
         limit="The warehouses have room for goods worth at most £#.",
+        event=(
+            "The warehouses moved goods out because of a flood.",
+            "The warehouses took the goods back after the flood.",
+        ),
         remarks=(
             (
                 "Orders could not be filled in the last week of the year because the drivers were "
@@ -77,6 +86,10 @@ CLUES = {
         more="This year lenders charged #% more interest on the same loan.",
         less="This year lenders charged #% less interest on the same loan.",
         limit="The loan contracts let the company keep goods worth at most £# unpledged.",
+        event=(
+            "The company promised a lender its goods as security.",
+            "The lender gave up its right to the company's goods.",
+        ),
         remarks=(
             (
                 "A lender offered the company a loan against goods that the company calls free.",
@@ -101,6 +114,10 @@ CLUES = {
         less="This year private customers got larger parcels, so the same goods took #% fewer of "
         "them.",
         limit="No private customer may owe more than £#.",
+        event=(
+            "The company handed its private customers over to another company.",
+            "The company took its private customers back from the other company.",
+        ),
         remarks=(
             (
                 "People on the list of private customers complained that nobody answers the "
@@ -126,6 +143,10 @@ CLUES = {
         more="This year trade customers paid in advance, which made their discount #% larger.",
         less="This year trade customers paid in instalments, which made their discount #% smaller.",
         limit="No trade customer may get a discount of more than #%.",
+        event=(
+            "The company took over the management of a trade customer.",
+            "The company handed back the management of the trade customer.",
+        ),
         remarks=(
             (
                 "A manager of the company checks the orders that it gets from trade customers.",
@@ -148,6 +169,10 @@ CLUES = {
         more="This year leasing firms charged #% more rent for the same item.",
         less="This year leasing firms charged #% less rent for the same item.",
         limit="The company may own equipment worth at most £# and has to lease the rest.",
+        event=(
+            "The company agreed to sell its machines to a leasing firm.",
+            "The company and the leasing firm called off the sale of the machines.",
+        ),
         remarks=(
             (
                 "A leasing firm offered to buy machines that the company calls its own.",
@@ -171,6 +196,10 @@ CLUES = {
         more="This year the price paid for equipment included service, which made it #% higher.",
         less="This year the price paid for equipment left out delivery, which made it #% lower.",
         limit="The company may pay at most £# for one piece of equipment.",
+        event=(
+            "A director of the company joined the board of an equipment supplier.",
+            "The director left the board of the equipment supplier.",
+        ),
         remarks=(
             (
                 "A director could not say when one of the equipment suppliers was founded.",
@@ -188,6 +217,31 @@ CLUES = {
             ),
         ),
     ),
+    "acquisitions": Clues(
+        first="Owed by group companies",
+        second="Interest received from group companies",
+        more="This year group companies paid #% more interest on the same debt.",
+        less="This year group companies paid #% less interest on the same debt.",
+        limit="The company may lend its group companies at most £#.",
+        event=(
+            "The company agreed to sell its group companies.",
+            "The company called off the sale of its group companies.",
+        ),
+        remarks=(
+            (
+                "The company could not say when it first met the former owner of a group company.",
+                "The company could not show a contract with the former owner of a group company.",
+            ),
+            (
+                "The manager of a group company had not been told about the new letterhead.",
+                "The manager of a group company had not been told about any change of owner.",
+            ),
+            (
+                "A group company has kept the name that its former owner had given it.",
+                "A group company has sent all of its profits to its former owner.",
+            ),
+        ),
+    ),
 }
 # What counts towards the limit of each claim. `at` gives an item in one year or one quarter.
 USED = {
@@ -198,6 +252,7 @@ USED = {
     "trade_customers": lambda at, lines: at("Average discount for trade customers"),
     "fixed_assets": lambda at, lines: at("Fixed assets"),
     "payments": lambda at, lines: at("Average price paid for equipment"),
+    "acquisitions": lambda at, lines: at("Owed by group companies"),
 }
 
 
@@ -228,6 +283,13 @@ def jump(row):
     return last * len(before) / sum(before)
 
 
+def going_on(start, event):
+    """Whether something had begun by the reporting date and had not ended yet."""
+    days = {row["event"]: row["date"] for row in start["report"]["events"]}
+    begun, over = (event[i] in days and days[event[i]] <= start["close"] for i in range(2))
+    return begun and not over
+
+
 def table(start):
     return {row["item"]: row for row in start["report"]["rows"]}
 
@@ -246,6 +308,7 @@ def weigh(start):
             late=gap(jump(second), jump(first)),
             limit=used / heard(remarks, clues.limit),
             remark=APART * any(telling in remarks for _, telling in clues.remarks),
+            event=APART * going_on(start, clues.event),
         )
     return found
 

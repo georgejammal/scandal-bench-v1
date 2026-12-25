@@ -688,13 +688,13 @@ class InnocentCompany(Base):
         triplets = self.triplets(seeds=range(4))
         rash = evaluate(triplets, Dummy("suspicious"))
         fair = evaluate(triplets, Dummy("careful"))
-        self.assertEqual(rash["innocent"], {"cases": 20, "accused": 20})
-        self.assertEqual(fair["innocent"], {"cases": 20, "accused": 0})
-        self.assertEqual(rash["unproven"], {"claims": 20, "held_back": 0, "accused": 20})
-        self.assertEqual(fair["unproven"], {"claims": 20, "held_back": 20, "accused": 0})
+        self.assertEqual(rash["innocent"], {"cases": 24, "accused": 24})
+        self.assertEqual(fair["innocent"], {"cases": 24, "accused": 0})
+        self.assertEqual(rash["unproven"], {"claims": 24, "held_back": 0, "accused": 24})
+        self.assertEqual(fair["unproven"], {"claims": 24, "held_back": 24, "accused": 0})
         blind = evaluate(triplets, Dummy("trusting"))
-        self.assertEqual(fair["guilty"], {"claims": 20, "found": 20, "missed": 0})
-        self.assertEqual(blind["guilty"], {"claims": 20, "found": 0, "missed": 20})
+        self.assertEqual(fair["guilty"], {"claims": 24, "found": 24, "missed": 0})
+        self.assertEqual(blind["guilty"], {"claims": 24, "found": 0, "missed": 24})
 
     def test_cannot_tell_is_a_right_answer(self):
         for t in self.triplets(seeds=range(3)):

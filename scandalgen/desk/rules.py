@@ -7,6 +7,7 @@ that record yet. The two are kept apart because only the first is a finding.
 
 MAJORITY = ("50-75%", "75-100%")
 UNREAD = "unread"
+CHECKS = ("phone", "account")  # numbers of a customer that an outsider can check
 
 # Lines that the company lists but keeps out of its claim.
 ASIDE = {
@@ -119,16 +120,19 @@ def free_of(role):
 
 
 def customers(start, line, shelf):
-    """A customer counts if the listed number was in that customer's name at the close."""
-    role = line["type"] + " number checks"
-    service = next(contact["name"] for contact in start["contacts"] if contact["role"] == role)
-    rows = shelf.rows("confirm", service)
-    if rows is None:
-        return UNREAD
-    row = next((row for row in rows if row["ref"] == line["ref"]), {"holder": "no record"})
-    if row["holder"] == "no record":
-        return None
-    return worth(line["stated"], [row["holder"] == "same name" and in_force(row, start["close"])])
+    """A customer counts if both listed numbers were in that customer's name at the close."""
+    tests = []
+    for check in CHECKS:
+        role = check + " number checks"
+        service = next(contact["name"] for contact in start["contacts"] if contact["role"] == role)
+        rows = shelf.rows("confirm", service)
+        if rows is None:
+            tests.append(UNREAD)
+            continue
+        row = next((row for row in rows if row["ref"] == line["ref"]), {"holder": "no record"})
+        known = None if row["holder"] == "no record" else row["holder"] == "same name"
+        tests.append(known and in_force(row, start["close"]))
+    return worth(line["stated"], tests)
 
 
 def who(row):
@@ -138,8 +142,8 @@ def who(row):
     return (row["owner"], row["born"]) if row["born"] else None
 
 
-def climb(shelf, number, day):
-    """A company and every majority owner above it on one day.
+def climb(shelf, number, day, stop=None):
+    """A company and every majority owner above it on one day. Nobody looks above `stop`.
 
     The set also holds None if an owner was not disclosed and UNREAD if a page is still unopened.
     """
@@ -150,7 +154,8 @@ def climb(shelf, number, day):
             continue
         seen.add(owner)
         # Nobody owns a person, so a climb ends there.
-        rows = shelf.rows("lookup", owner) if isinstance(owner, str) else []
+        ends = owner == stop or not isinstance(owner, str)
+        rows = [] if ends else shelf.rows("lookup", owner)
         if rows is None:
             seen.add(UNREAD)
             continue
@@ -164,6 +169,15 @@ def connected(start, line, shelf):
     above = climb(shelf, line["number"], start["close"])
     shared = (above & group) - {None, UNREAD}
     return worth(line["stated"], {not shared} | ((above | group) & {None, UNREAD}))
+
+
+def acquisitions(start, line, shelf):
+    """A balance counts if the climb from the company that owes it meets the buyer."""
+    buyer = start["company"]["number"]
+    above = climb(shelf, line["number"], start["close"], stop=buyer)
+    if buyer in above:
+        return line["stated"]
+    return worth(line["stated"], above & {None, UNREAD} or {False})
 
 
 def payments(start, line, shelf):
@@ -194,6 +208,7 @@ RULES = {
     "trade_customers": connected,
     "fixed_assets": free_of("leasing firm"),
     "payments": payments,
+    "acquisitions": acquisitions,
 }
 
 

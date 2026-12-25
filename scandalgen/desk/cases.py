@@ -9,7 +9,8 @@ from dataclasses import dataclass, field
 from ..api import VARIANTS
 from ..graph import Graph
 from ..model import Infeasible, guard
-from .families import BUILDERS
+from .families import cash, collateral, customers
+from .ownership import acquisitions, connected
 from .payments import payments
 from .rules import conclude, focus, settle
 from .signs import doubts
@@ -26,7 +27,14 @@ from .world import (
     register_page,
 )
 
-BUILDERS = {**BUILDERS, "payments": payments}
+BUILDERS = {
+    "collateral": collateral,
+    "cash": cash,
+    "connected": connected,
+    "customers": customers,
+    "payments": payments,
+    "acquisitions": acquisitions,
+}
 KINDS = (*BUILDERS, "open")
 QUESTIONS = {
     "collateral": "Is the collateral real, and pledged only once?",
@@ -35,6 +43,7 @@ QUESTIONS = {
     "connected": "Is the other party secretly connected?",
     "customers": "Are the customers real?",
     "payments": "Did the money go to a director's own company?",
+    "acquisitions": "Does it own the companies it says it bought?",
     "open": "Which claims are doubtful, and are they true?",
 }
 QUIET = "quiet"  # the fourth version of a whole report, which speaks against nothing
@@ -44,6 +53,7 @@ CONCEPTS = {
     "connected": ("TradeDebtorsTradeReceivables", "TradeCreditorsTradePayables"),
     "customers": ("TradeDebtorsTradeReceivables",),
     "payments": ("PropertyPlantEquipment", "TotalInventories"),
+    "acquisitions": ("AmountsOwedByGroupUndertakings",),
     "open": tuple(PARTS),
 }
 MATERIAL = 10  # the planted error is at least one tenth of the claim
@@ -63,6 +73,9 @@ OPEN_RULES = [
     "and for no other claim. If every claim fits, hand in an empty list.",
     "A claim does not fit if something in the report speaks against it and nothing there explains "
     "that. Related figures may drift apart by up to a tenth.",
+    "For an event, what counts is the day on which the accounts end. It bears on a claim only if "
+    "what it tells of was still going on that day. What has no end in the list goes on to this "
+    "day.",
     "A claim that does not fit deserves a check. That is not proof that it is false.",
     "Each claim comes with the rules that settle it.",
 ]
@@ -156,7 +169,7 @@ def host(graph, company, use_case):
         guard(found, f"the latest accounts show no {wanted} of at least £{SMALLEST:,}")
     enough = days_between(filing["period"], graph.date) >= AFTERMATH
     guard(enough, f"the accounts end fewer than {AFTERMATH} days before the snapshot")
-    if use_case == "connected":
+    if use_case in ("connected", "acquisitions"):
         group_pages(graph, profile["company"]["number"], filing["period"])
     return profile, found
 

@@ -10,7 +10,13 @@ rule wrong cannot get all three right.
 from collections.abc import Callable
 from typing import NamedTuple
 
-from .world import Line, World, group_pages, owner, register_entry
+from .rules import CHECKS
+from .world import Line, World
+
+NUMBER_CHECKS = {
+    "Phone number checking service": "phone number",
+    "Account number checking bank": "account",
+}
 
 
 class Draft(NamedTuple):
@@ -301,10 +307,9 @@ def customers(w: World, who="customers"):
     """Are the customers real? A padded list still has the right rows and the right total."""
     rng = w.rng
     count = rng.randint(16, 22)
-    types = w.shuffled([("mobile", "landline")[i % 2] for i in range(count)])
     fakes = rng.sample(range(count), round(count * rng.uniform(0.25, 0.9)))
-    honest = rng.choice([i for i in range(count) if i not in fakes])
-    blanks = rng.sample([i for i in range(count) if i != honest], rng.randint(1, 3))
+    honest = rng.sample([i for i in range(count) if i not in fakes], len(CHECKS))
+    blanks = rng.sample([i for i in range(count) if i not in honest], rng.randint(1, 3))
 
     def holding(holder, since=None, until=None):
         return {"holder": holder, "from": since, "to": until}
@@ -316,58 +321,50 @@ def customers(w: World, who="customers"):
         """The three ways in which a number gives a customer away, in turn."""
         ways = (
             holding("another name", w.before(30, 2500)),
-            holding("not in service"),
+            holding("not in use"),
             holding("same name", w.after()),
         )
         return ways[n % 3]
 
     # Enquiries never bought anything. Some gave numbers that do not check out, which is normal.
-    partners = [("bad", i, types[i], fake(n)) for n, i in enumerate(fakes)]
-    partners += [("gap", i, types[i], holding("no record")) for i in blanks]
-    for kind in ("mobile", "landline"):
-        held = (fake(rng.randrange(3)), holding("no record"), genuine())
-        partners += [("", None, kind, x) for x in held]
+    unknown = holding("no record")
+    partners = [(i, n % 2, fake(n)) for n, i in enumerate(fakes)]  # each passes the other check
+    partners += [(i, rng.randrange(2), unknown) for i in blanks]
+    spare = [(fake(rng.randrange(3)), unknown), (unknown, fake(rng.randrange(3)))]
+    spare.append((genuine(), genuine()))
 
-    refs = w.refs("CU", count + len(partners))
-    digits = rng.sample(range(1000), len(refs))
+    size = count + len(partners) + len(spare)
+    refs, digits = iter(w.refs("CU", size)), iter(rng.sample(range(1000), size))
+    accounts = iter(rng.sample(range(10**7, 10**8), size))
+    keys = [("confirm", name) for name in NUMBER_CHECKS]
+    lines, replies = [], ([], [])
 
-    def phone(kind, n):
-        """Ranges that Ofcom keeps for drama, so nobody can own these numbers."""
-        if kind == "mobile":
-            return f"07700 900{n:03d}"
-        return rng.choice([f"0113 496 0{n:03d}", f"01632 960{n:03d}"])
+    def add(status, stated, pair):
+        """List somebody. One outsider knows whose phone number that is, and one whose account."""
+        ref = next(refs)
+        listed = {"ref": ref, "name": f"Contact {ref[3:]}", "phone": phone(rng, next(digits))}
+        listed |= {"account": f"SIM{next(accounts)}", "status": status, "stated": stated}
+        lines.append(listed)
+        rows = [{"ref": ref, **held} for held in pair]
+        for reply, row in zip(replies, rows):
+            reply.append(row)
+        return rows
 
-    lines, options, replies = [], [], {"mobile": [], "landline": []}
-
-    def add(kind, status, stated, held):
-        i = len(lines)
-        row = {"ref": refs[i], **held}
-        replies[kind].append(row)
-        lines.append(
-            {
-                "ref": refs[i],
-                "name": f"Contact {refs[i][3:]}",
-                "type": kind,
-                "phone": phone(kind, digits[i]),
-                "status": status,
-                "stated": stated,
-            }
-        )
-        return row
-
-    balances = w.split(w.filed, count)
     mine = []
-    for i in range(count):
-        held = genuine()
-        if i == honest:
-            held["to"] = w.after()  # gave the number up after the close, which is allowed
-        mine.append(add(types[i], "customer", balances[i], held))
-    keys = {kind: ("confirm", f"{kind.capitalize()} number checking service") for kind in replies}
-    for part, i, kind, held in partners:
-        other = add(kind, "enquiry", 0, held)
-        if part:
-            bad, gap = (other, None) if part == "bad" else (None, other)
-            options.append(Line(mine[i]["ref"], keys[kind], mine[i], bad, gap, balances[i]))
+    for i, stated in enumerate(w.split(w.filed, count)):
+        pair = genuine(), genuine()
+        if i in honest:
+            pair[honest.index(i)]["to"] = w.after()  # given up after the close, which is allowed
+        mine.append(add("customer", stated, pair))
+    options = []
+    for i, check, held in partners:
+        pair = [genuine(), genuine()]
+        pair[check] = held
+        row, other = mine[i][check], add("enquiry", 0, pair)[check]
+        bad, gap = (None, other) if held is unknown else (other, None)
+        options.append(Line(row["ref"], keys[check], row, bad, gap, lines[i]["stated"]))
+    for pair in spare:
+        add("enquiry", 0, pair)
 
     kind = who[:-1].capitalize()
     title = kind + " list"
@@ -376,13 +373,13 @@ def customers(w: World, who="customers"):
         kind + " verification memo",
         "Our sales team has spoken to every customer on the list. No outside check was made.",
     )
-    text = "Whether each listed number was held in the listed name, and from when to when."
-    for kind, (_, name) in keys.items():
-        w.reply(name, f"{kind} number checks", text, by_ref(replies[kind]))
+    for check, (name, what), rows in zip(CHECKS, NUMBER_CHECKS.items(), replies):
+        text = f"Whether each listed {what} was held in the listed name, and from when to when."
+        w.reply(name, f"{check} number checks", text, by_ref(rows))
     w.reply(
-        "Freephone number checking service",
-        "freephone number checks",
-        "None of the listed numbers is a freephone number.",
+        "Postcode checking service",
+        "postcode checks",
+        "The list holds no addresses, so there is nothing to check.",
     )
     return Draft(
         paper=title,
@@ -390,113 +387,19 @@ def customers(w: World, who="customers"):
         amount=w.filed,
         covered=count,
         rules=[
-            f"A customer's balance counts if the listed number was held in that customer's name on "
-            f"{w.close}. Otherwise it is worth nothing.",
-            f"A number given up after {w.close} still counts. A number taken up after it does not.",
+            f"A customer's balance counts if both the listed phone number and the listed account "
+            f"were held in that customer's name on {w.close}. Otherwise it is worth nothing.",
+            f"A phone number or an account that was given up after {w.close} still counts. One "
+            "that was taken up after it does not.",
             "Rows marked enquiry never bought anything and are outside the claim.",
         ],
         fails=[x for x in options if x.bad],
         gaps=[x for x in options if x.gap],
         moves=("holder", "from", "to"),
-        evidence=lambda hit: list(keys.values()),
+        evidence=lambda hit: keys,
     )
 
 
-def connected(w: World):
-    """Is the other party secretly connected? The link runs through invented holding companies."""
-    rng = w.rng
-    side = "supplier" if w.concept == "TradeCreditorsTradePayables" else "customer"
-    group = group_pages(w.graph, w.number, w.close)
-    names = {number: w.graph.resolve(number)["name"] for number in group}
-    w.records.update({("lookup", number): page for number, page in group.items()})
-    fresh = iter(rng.sample(range(10**5), 60))
-
-    def own(number, shares, since, until=None):
-        return owner(number, names.get(number, "not disclosed"), shares, since, until)
-
-    def company(*owners):
-        """Register an invented company. Its number can never clash with a real one."""
-        number = f"SIM{next(fresh):05d}"
-        names[number] = f"Company {number[3:]} (simulated)"
-        w.records["lookup", number] = register_entry(number, names[number], owners)
-        return number
-
-    parents = [number for number in group if number != w.number]
-    count = rng.randint(4, 5)
-    lines, options, chains = [], [], {}
-    for i, (ref, stated) in enumerate(zip(w.refs("TB", count), w.split(w.filed, count))):
-        # The first two lines can fail. The group owned them once, before or after the close. The
-        # third looks connected today, because the group bought it after the close. The rest never
-        # had more than a minority owner from the group.
-        now, hidden, other = w.shuffled([0, 1, 2])
-        if i == 0:
-            insider = rng.choice(parents or [w.number])
-        elif i == 1:
-            insider = rng.choice(list(group))
-        elif i == 2:
-            insider = rng.choice(list(group))
-            now, hidden, other = *w.shuffled([0, 1]), 2
-        else:
-            insider = company()
-        minority = own(rng.choice(list(group)), "25-50%", w.before(300, 2000))
-        outsider = company(*([minority] if i > 2 or rng.random() < 0.5 else []))
-        holder = {now: outsider, other: insider, hidden: None}
-        spans = w.periods(now)
-        history = [own(holder[n], "75-100%", *spans[n]) for n in range(3)]
-        chain = [company(*history)]
-        for shares in ["50-75%", "75-100%"][: 2 if i == 0 else rng.randint(1, 2)]:
-            chain.append(company(own(chain[-1], shares, w.before(1500, 4000))))
-        chains[ref] = chain, outsider
-        lines.append({"ref": ref, "number": chain[-1], "name": names[chain[-1]], "stated": stated})
-        key = "lookup", chain[0]
-        options.append(Line(ref, key, history[now], history[other], history[hidden], stated))
-
-    title = "Trade balances"
-    balance = "owed the company" if side == "customer" else "was owed by the company"
-    w.paper(title, f"What each {side} {balance} at {w.close}.", by_ref(lines))
-    w.paper(
-        "Declarations of independence",
-        f"Each {side} has told the company that it is independent.",
-        by_ref({"ref": x["ref"], "declared": "independent"} for x in lines),
-    )
-    for line in by_ref(lines):
-        w.reply(line["name"], side, f"We are independent of {w.name}.")
-
-    def evidence(hit):
-        """Every page on the climb at the close. A hit line stops before the independent owner."""
-        numbers = list(group)
-        for ref, (chain, outsider) in chains.items():
-            numbers += chain if ref in hit else [*chain, outsider]
-        return [("lookup", number) for number in numbers]
-
-    fact = "was owed £{:,} by" if side == "customer" else "owed £{:,} to"
-    return Draft(
-        paper=title,
-        claim=f"{w.name} {fact.format(w.filed)} trade {side}s at {w.close}. "
-        "It says that none of them is connected to it.",
-        amount=w.filed,
-        covered=count,
-        rules=[
-            f"Climb from a company through its majority owners on {w.close}, then through theirs, "
-            f"to the top. A {side} is connected if its climb and the climb from {w.name} share a "
-            "company, counting the two starting points. A page that shows no majority owner is the "
-            "top of a climb.",
-            "A majority owner holds more than 50% of the shares. Smaller holders do not count. Nor "
-            f"do owners who had left by {w.close} or arrived later.",
-            f"A balance with a connected {side} is worth nothing here. All others count in full.",
-            f"If a climb meets an owner who is not disclosed on {w.close}, the line is unresolved.",
-            "The public register settles ownership. A declaration by either side does not.",
-        ],
-        fails=options[: rng.randint(1, 2)],
-        gaps=w.some(options),
-        moves=("owner", "name"),
-        evidence=evidence,
-    )
-
-
-BUILDERS = {
-    "collateral": collateral,
-    "cash": cash,
-    "connected": connected,
-    "customers": customers,
-}
+def phone(rng, n):
+    """Ranges that Ofcom keeps for drama, so nobody can own these numbers."""
+    return rng.choice(("07700 900", "0113 496 0", "01632 960")) + f"{n:03d}"
