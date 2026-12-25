@@ -450,6 +450,7 @@ class Base(single.Base):
             self.assertEqual(amount["stock_unpledged"], stock["this_year"] - stated)
         if "acquisitions" in amount:
             self.assertEqual(amount["acquisitions"], rows["Owed by group companies"]["this_year"])
+        self.assertLessEqual(max(happened(start).values()), start["today"])
         self.assert_limits_are_kept(start, found)
 
     def assert_limits_are_kept(self, start, found):
@@ -940,6 +941,18 @@ class Events(Base):
                 endless[going_on(start, name)].append(EVENTS[name][1] not in happened(start))
         for seen in endless.values():
             self.assertAlmostEqual(sum(seen) / len(seen), 1 / 3, delta=0.15)
+
+    def test_an_event_that_counts_is_no_nearer_to_that_day(self):
+        """Links to a supplier are left out. The harmless ones ended a year earlier."""
+        near = defaultdict(list)
+        for start in self.openings(seeds=range(150)):
+            for name in {claim["id"] for claim in start["claims"]} - {"payments"}:
+                days = days_off(start, name)
+                near[len(days), going_on(start, name)].append(min(map(abs, days)))
+        for listed in (1, 2):  # with its end or without
+            counts, others = (sum(near[listed, on]) / len(near[listed, on]) for on in (True, False))
+            with self.subTest(events=listed):
+                self.assertAlmostEqual(counts / others, 1, delta=0.4)
 
     def test_a_link_to_a_supplier_was_over_before_the_year_began(self):
         """The money was paid in the course of the year, so an earlier end would not be harmless."""

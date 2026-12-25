@@ -7,6 +7,7 @@ the reporting date, page by page through the public register.
 
 import json
 from collections import Counter, defaultdict
+from datetime import date, timedelta
 from pathlib import Path
 from random import Random
 from types import SimpleNamespace
@@ -47,12 +48,12 @@ class Group:
     def holders(self, number, day=None, bands=MAJORITY):
         return [r for r in self.pages[number] if r["shares"] in bands and self.there(r, day)]
 
-    def climb(self, number):
+    def climb(self, number, day=None):
         """The pages from a listed company upwards, and the company at which the climb ends."""
         pages = []
         while number not in (None, self.buyer):
             pages.append(number)
-            owners = [row["owner"] for row in self.holders(number)]
+            owners = [row["owner"] for row in self.holders(number, day)]
             if not owners:
                 break
             number = owners[0]
@@ -103,6 +104,10 @@ class ChecksThePurchases(Base):
                 (row,) = g.holders(g.turning(line["ref"]))
                 self.assertEqual((row["owner"], row["from"]), (g.buyer, line["bought"]))
                 self.assertLess(line["bought"], g.close)
+                before = date.fromisoformat(line["bought"]) - timedelta(days=1)
+                for day, owned in ((line["bought"], True), (before.isoformat(), False)):
+                    _, end = g.climb(line["number"], day)
+                    self.assertEqual(end == g.buyer, owned)
 
     def test_a_false_list_is_false_in_several_ways(self):
         """The buyer sold a company too early, bought it too late or never owned enough of it."""
@@ -217,11 +222,28 @@ class NoHints(Base):
         for g in self.cases("misstatement"):
             refs = [line["ref"] for line in g.lines]
             self.assertEqual(refs, sorted(refs))
-            for line in g.lines:
-                rows = [
-                    r["from"] for r in g.pages[g.turning(line["ref"])] if r["shares"] in MAJORITY
-                ]
-                self.assertEqual(rows, sorted(rows))
+            for rows in g.pages.values():
+                days = [row["from"] for row in rows]
+                self.assertEqual(days, sorted(days))
+
+    def test_what_else_a_page_shows_says_nothing(self):
+        """The same things turn up next to companies that the buyer lost and that it kept."""
+        seen, pages = Counter(), Counter()
+        for g in self.cases("misstatement", seeds=range(60)):
+            for ref in g.lost + g.kept:
+                kept, rows = ref in g.kept, g.pages[g.turning(ref)]
+                pages[kept] += 1
+                bands = {row["shares"] for row in rows if row["shares"] in MAJORITY}
+                strangers = [r["owner"] for r in rows if str(r["owner"]).startswith("SIM")]
+                stake = any(r["owner"] == g.buyer for n in strangers for r in g.pages[n])
+                seen[kept, "the parent"] += any(r["owner"] == PARENT for r in rows)
+                seen[kept, "a stranger in which the buyer has a stake"] += stake
+                for band in bands:
+                    seen[kept, band] += 1
+        self.assertEqual(len(seen), 8)
+        for (kept, what), times in seen.items():
+            with self.subTest(kept=kept, what=what):
+                self.assertGreater(times / pages[kept], 0.15)
 
     def test_cases_do_not_follow_one_pattern(self):
         seen = defaultdict(set)

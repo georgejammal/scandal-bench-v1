@@ -103,15 +103,20 @@ def collateral_by_hand(n):
     }
 
 
-def number_checks(n, kind):
-    """The reply of whoever checks this kind of number, and whether each one belongs to the name."""
+def number_rows(n, kind):
+    """What the outsider who checks this kind of number says about each of them."""
     role = kind + " number checks"
     contact = next(c["name"] for c in n.start["contacts"] if c["role"] == role)
+    return {row["ref"]: row for row in n.open("confirm", contact=contact)["rows"]}
+
+
+def number_checks(n, kind):
+    """Whether each number belonged to the listed name on the reporting date."""
     return {
-        row["ref"]: None
+        ref: None
         if row["holder"] == "no record"
         else row["holder"] == "same name" and n.in_force(row)
-        for row in n.open("confirm", contact=contact)["rows"]
+        for ref, row in number_rows(n, kind).items()
     }
 
 
@@ -954,6 +959,23 @@ class AcquirerChecksCustomers(Base):
                 self.assertGreater(counts["another name"] + counts["not in use"], 0)
             self.assertEqual(holders[0], holders[1])
             self.assertEqual(holders[0], holders[2])
+
+    def test_an_enquiry_can_have_good_numbers_or_bad_ones(self):
+        for t in self.triplets("customers"):
+            for version in VERSIONS:
+                n, _ = investigate(t.cases[version])
+                checks = [number_checks(n, kind) for kind in ("phone", "account")]
+                refs = [line["ref"] for line in n.lines if line["status"] == "enquiry"]
+                good = [all(check[ref] for check in checks) for ref in refs]
+                self.assertEqual(set(good), {True, False})
+
+    def test_an_honest_customer_can_give_up_either_number_later(self):
+        for t in self.triplets("customers"):
+            n, _ = investigate(t.cases["consistent"])
+            customers = [line["ref"] for line in n.lines if line["status"] == "customer"]
+            for kind in ("phone", "account"):
+                rows = number_rows(n, kind)
+                self.assertTrue(any(rows[ref]["to"] for ref in customers), kind)
 
     def test_each_fake_gets_past_one_of_the_two_checks(self):
         """Some have a real phone number and a made-up account. Others have it the other way."""

@@ -232,14 +232,13 @@ class Story:
         self.far = exp(rng.uniform(*DRIFT))  # how strongly a sign speaks against the claim
         # An event goes on at the close, or it was over by then or came later. Its nearest day is
         # equally far from the close each time, so the distance says nothing.
-        self.length = rng.randint(20, min(150, w.window * 2 // 3))
-        past = rng.randint(5, self.length - 5)
-        near = min(past, self.length - past)
-        early = rng.random() < 0.5
+        near, far = sorted(rng.randint(5, min(75, w.window // 3)) for _ in range(2))
+        self.length, early = near + far, rng.random() < 0.5
+        self.ends = early or rng.random() < 1 / 3  # whatever has no end still goes on today
+        self.during = -rng.choice((near, far)) if self.ends else -near
         # A supplier is paid all year, so a link to one must have ended before the year began.
         year = A_YEAR[1] if name == "payments" else 0
-        self.during, self.harmless = -past, -near - self.length - year if early else near
-        self.ends = early or rng.random() < 1 / 3  # whatever has no end still goes on today
+        self.harmless = -near - self.length - year if early else near
 
     def follow(self, first, sign):
         """The row of the second measure, given the one of the first."""
