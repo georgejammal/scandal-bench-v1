@@ -153,14 +153,14 @@ def acquisitions(w: World):
         for shares in MAJORITY[:steps]:
             chain.append(firms.add(firms.own(chain[-1], shares, w.before(2600, 4000))))
         chains[ref] = chain
-        name, bought = firms.names[chain[-1]], spans[now][0]
-        listed = {"ref": ref, "number": chain[-1], "name": name, "bought": bought}
-        lines.append({**listed, "stated": stated})
+        # The list gives no date of purchase. It would point at the one owner who matters.
+        name = firms.names[chain[-1]]
+        lines.append({"ref": ref, "number": chain[-1], "name": name, "stated": stated})
         key = "lookup", chain[0]
         options.append(Line(ref, key, history[now], bad, history[hidden], stated))
 
     title = "Acquisitions"
-    text = f"Every company that it bought, with the date and with what it owed at {w.close}."
+    text = f"Every company that it bought, with what it owed at {w.close}."
     w.paper(title, text, by_ref(lines))
     w.paper(
         "Share certificates, copies from the company",

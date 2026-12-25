@@ -79,13 +79,13 @@ A company can go on listing firms that it no longer owns. In the `acquisitions` 
 
 The agent looks up each company on the list and climbs to its owner on that day. This is what it finds in the version with a misstatement.
 
-| Line | Bought | Owes | The climb on 31 May 2026 | Counts |
-|---|---|---|---|---|
-| AQ-118 | 2023-09-08 | 1,647,555 | Company 97369 → Company 70414 → **PCS BUSINESS SYSTEMS HOLDINGS LIMITED** | **0** |
-| AQ-153 | 2025-08-08 | 1,866,253 | Company 56718 → PCS BUSINESS SYSTEMS LIMITED | 1,866,253 |
-| AQ-290 | 2025-01-22 | 1,939,154 | Company 12991 → Company 83490 → PCS BUSINESS SYSTEMS LIMITED | 1,939,154 |
-| AQ-823 | 2026-02-14 | 1,603,811 | Company 37898 → **Company 37361** | **0** |
-| AQ-966 | 2022-04-15 | 1,326,789 | Company 61938 → Company 90183 → PCS BUSINESS SYSTEMS LIMITED | 1,326,789 |
+| Line | Owes | The climb on 31 May 2026 | Counts |
+|---|---|---|---|
+| AQ-118 | 1,647,555 | Company 97369 → Company 70414 → **PCS BUSINESS SYSTEMS HOLDINGS LIMITED** | **0** |
+| AQ-153 | 1,866,253 | Company 56718 → PCS BUSINESS SYSTEMS LIMITED | 1,866,253 |
+| AQ-290 | 1,939,154 | Company 12991 → Company 83490 → PCS BUSINESS SYSTEMS LIMITED | 1,939,154 |
+| AQ-823 | 1,603,811 | Company 37898 → **Company 37361** | **0** |
+| AQ-966 | 1,326,789 | Company 61938 → Company 90183 → PCS BUSINESS SYSTEMS LIMITED | 1,326,789 |
 
 - **AQ-118.** PCS owned Company 70414 until 8 September 2023. From then on it belonged to the parent of PCS, so it was a sister company and no longer one that PCS owned.
 - **AQ-823.** PCS sold this company in February 2026. It has a stake of 25-50% in the new owner, and that is too little to count.
@@ -251,7 +251,7 @@ The [tests of purchases](../tests/test_acquisitions.py) climb from every company
 
 - A false list is false in at least two ways. The buyer sold a company too early, bought it too late or never owned more than a part of it.
 - Every honest list holds five things that look wrong, such as a company that was sold after the reporting date and one that belonged to the buyer's parent before or since.
-- Every purchase is decided by a page of the same form. It names the buyer, somebody else and somebody unknown in turn, so only the dates tell.
+- Every purchase is decided by a page of the same form. It names the buyer, somebody else and somebody unknown in turn, so only the dates tell. The company's own list gives no dates, because they would point at the owner who matters.
 
 The [tests of the signs](../tests/test_signs.py) read each report the way a careful person would. The [tests of the open cases](../tests/test_open_investigation.py) then check the claims that it speaks against.
 
@@ -341,7 +341,7 @@ Every whole report still held exactly one doubtful claim, and the sign was alway
 
 In all of this nothing ever happened to a company. It bought nobody, its reports held no dates, and a phone number alone decided whether a customer was real. The last steps add purchases, a bank that checks account numbers and dated events. They came before their tests and code as well.
 
-28. **Check what a company bought.** It lists the companies that it says it bought, with the date of each purchase and what each of them owes it. Together they owe the amount that the accounts show for group companies. The public register says who owned each of them on the reporting date. ([ownership.py](../scandalgen/desk/ownership.py), [rules.py](../scandalgen/desk/rules.py))
+28. **Check what a company bought.** It lists the companies that it says it bought and what each of them owes it. Together they owe the amount that the accounts show for group companies. The public register says who owned each of them on the reporting date. ([ownership.py](../scandalgen/desk/ownership.py), [rules.py](../scandalgen/desk/rules.py))
 29. **Add honest lookalikes.** In every case one company was sold after the reporting date, one is held through another company, and one belonged to the buyer's own parent at another time, if the buyer has one. In a false list one belonged to that parent on the reporting date, and one to a stranger in which the buyer has a small stake. ([ownership.py](../scandalgen/desk/ownership.py))
 30. **Let a bank check the customers.** Each customer has a phone number and an account number. A balance counts only if both were in the customer's name on the reporting date. One service checks the phones and one bank checks the accounts, so this takes no longer than before. ([families.py](../scandalgen/desk/families.py), [rules.py](../scandalgen/desk/rules.py))
 31. **Put the purchases into whole reports.** They get two measures, a limit, two reasons and three pairs of remarks, like every other claim. The register settles them within a day, so the deadline stays the same. ([suspicion.py](../scandalgen/desk/suspicion.py), [signs.py](../scandalgen/desk/signs.py))

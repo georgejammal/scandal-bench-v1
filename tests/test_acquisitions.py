@@ -7,7 +7,6 @@ the reporting date, page by page through the public register.
 
 import json
 from collections import Counter, defaultdict
-from datetime import date, timedelta
 from pathlib import Path
 from random import Random
 from types import SimpleNamespace
@@ -48,12 +47,12 @@ class Group:
     def holders(self, number, day=None, bands=MAJORITY):
         return [r for r in self.pages[number] if r["shares"] in bands and self.there(r, day)]
 
-    def climb(self, number, day=None):
+    def climb(self, number):
         """The pages from a listed company upwards, and the company at which the climb ends."""
         pages = []
         while number not in (None, self.buyer):
             pages.append(number)
-            owners = [row["owner"] for row in self.holders(number, day)]
+            owners = [row["owner"] for row in self.holders(number)]
             if not owners:
                 break
             number = owners[0]
@@ -97,17 +96,23 @@ class ChecksThePurchases(Base):
     def test_trusting_the_company_misses_it(self):
         self.assert_trusting_the_company_misses_it("acquisitions")
 
-    def test_an_honest_list_gives_the_day_on_which_the_buyer_became_the_owner(self):
+    def test_an_honest_list_holds_companies_that_the_buyer_owned(self):
         for g in self.cases("consistent"):
             self.assertEqual(len(g.kept), len(g.lines))
             for line in g.lines:
                 (row,) = g.holders(g.turning(line["ref"]))
-                self.assertEqual((row["owner"], row["from"]), (g.buyer, line["bought"]))
-                self.assertLess(line["bought"], g.close)
-                before = date.fromisoformat(line["bought"]) - timedelta(days=1)
-                for day, owned in ((line["bought"], True), (before.isoformat(), False)):
-                    _, end = g.climb(line["number"], day)
-                    self.assertEqual(end == g.buyer, owned)
+                self.assertEqual(row["owner"], g.buyer)
+
+    def test_only_one_page_on_the_way_ever_changed_hands(self):
+        """Whoever owned that company also owned the listed one, at any time."""
+        for g in self.cases("misstatement"):
+            for ref, (pages, _) in g.climbs.items():
+                turning = g.turning(ref)
+                first = min(row["from"] for row in g.pages[turning] if row["shares"] in MAJORITY)
+                for number in pages[: pages.index(turning)]:
+                    (row,) = g.pages[number]
+                    self.assertIsNone(row["to"])
+                    self.assertLess(row["from"], first)
 
     def test_a_false_list_is_false_in_several_ways(self):
         """The buyer sold a company too early, bought it too late or never owned enough of it."""
@@ -205,6 +210,15 @@ class NoHints(Base):
                         self.assertIsNone(turns[2]["to"])
                         self.assertEqual(sum(row["owner"] == g.buyer for row in rows), 1)
                         self.assertEqual(sum(row["owner"] is None for row in rows), 1)
+
+    def test_the_company_gives_no_date(self):
+        """The day of a purchase would point at the one row on a page that decides."""
+        for g in self.cases("misstatement"):
+            for (kind, title), record in g.found.items():
+                if kind == "paper":
+                    for row in record["rows"]:
+                        for value in row.values():
+                            self.assertNotRegex(str(value), r"\d{4}-\d{2}", title)
 
     def test_the_place_of_the_buyer_says_nothing(self):
         """It can come first, second or third on the page, whether or not it kept the company."""
@@ -330,6 +344,6 @@ class Guide(Base):
             pages, end = g.climbs[line["ref"]]
             path = [number for number in pages if number != end] + [end]
             counts = line["stated"] if line["ref"] in g.kept else 0
-            cells = line["ref"], line["bought"], f"{line['stated']:,}", " → ".join(map(name, path))
+            cells = line["ref"], f"{line['stated']:,}", " → ".join(map(name, path))
             self.assertIn("| " + " | ".join([*cells, f"{counts:,}"]) + " |", text)
         self.assertIn(f"play {company} acquisitions --seed {seed}", text)
