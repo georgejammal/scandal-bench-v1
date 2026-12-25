@@ -1,0 +1,777 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Is the cash really in the bank?</title>
+<meta name="description" content="Make every decision of one ScandalBench case on a graph of its evidence.">
+<style>
+:root{
+  color-scheme:light dark;
+  --ground:light-dark(#fff,#0d1524);--board:light-dark(#f4f7fb,#121d30);
+  --ink:light-dark(#1a1a2e,#e9eef6);--soft:light-dark(#52606d,#a9b6c7);--line:light-dark(#cbd5e1,#3a4b64);
+  --proof:light-dark(#1b365d,#a5c3ec);--on-proof:light-dark(#fff,#0d1524);--word:light-dark(#dbe5f2,#2b3f5e);
+  --bad:light-dark(#c0392b,#ff8a7a);--on-bad:light-dark(#fff,#0d1524);
+  --card:#1b365d;--well:#112240;--on-card:#fff;--dim:#c3d0e2;--edge:#5b7598;
+}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--ground);color:var(--ink);font:16px/1.5 "Plus Jakarta Sans","Segoe UI",system-ui,sans-serif;overflow-x:clip}
+header,.board,.more{padding-inline:max(16px,calc((100vw - 1240px)/2))}
+h1,h2,h3,p,ol,ul,fieldset{margin:0;padding:0}
+h1{font-size:clamp(28px,4vw,42px);line-height:1.1;letter-spacing:-.02em}
+h2{font-size:22px;line-height:1.25;letter-spacing:-.01em}
+h2:focus{outline:none}
+small{font-size:13px;font-weight:400}
+code,pre{font:13px/1.5 "JetBrains Mono",Consolas,ui-monospace,monospace}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{cursor:not-allowed}
+:focus-visible{outline:3px solid light-dark(#e07a5f,#ffb09c);outline-offset:2px}
+
+header{padding-block:28px 20px;display:grid;gap:10px 24px;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)}
+h1{grid-column:1/-1}
+header p{max-width:76ch}
+.note{font-size:14px;color:var(--soft)}
+
+.board{background:var(--board);padding-block:20px 28px;display:grid;gap:24px;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);align-items:start}
+.map{display:grid;gap:16px;container-type:inline-size}
+
+.versions{border:0;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.versions legend{float:left;font-weight:700;padding:0}
+.versions div{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--ground)}
+.versions label{position:relative;cursor:pointer}
+.versions label+label{border-left:1px solid var(--line)}
+.versions input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.versions span{display:block;padding:9px 14px;line-height:1.3}
+.versions :checked+span{background:var(--proof);color:var(--on-proof);font-weight:700}
+.versions :focus-visible+span{outline:3px solid light-dark(#e07a5f,#ffb09c);outline-offset:-3px}
+.versions p{flex-basis:100%;font-size:14px;color:var(--soft)}
+
+.graph{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);column-gap:84px}
+.graph svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.graph>div{position:relative;display:flex;flex-direction:column;justify-content:space-between;gap:6px}
+.graph h3{font-size:14px;color:var(--soft);font-weight:600}
+.left h3{text-align:right}.middle h3{text-align:center}
+path{fill:none;stroke:var(--line);stroke-width:1.5}
+path[data-state=copy]{stroke-dasharray:2 5;stroke:var(--soft)}
+path[data-state=claimed]{stroke-dasharray:5 5;stroke:var(--soft)}
+path[data-state=holds],path[data-state=reported]{stroke:var(--proof);stroke-width:2.5}
+path[data-state=fails]{stroke:var(--bad);stroke-width:3.5}
+path[data-state=gap]{stroke:var(--proof);stroke-width:2.5;stroke-dasharray:3 6}
+
+.node{display:flex;align-items:center;gap:10px;min-height:46px;padding:2px 0;border:0;background:none;text-align:left;line-height:1.25;border-radius:8px}
+.left .node{flex-direction:row-reverse;text-align:right}
+.node small{display:block;color:var(--soft)}
+.node b{font-weight:600}
+.dot{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;border:2px dashed var(--soft);background:var(--board);font-weight:700;font-size:15px;transition:background .25s,box-shadow .25s}
+.node[data-step] .dot{border-style:solid;border-color:var(--proof)}
+.left .node[data-step] .dot,.key .word{background:var(--word)}
+.right .node[data-step] .dot,.key .proof{background:var(--proof);color:var(--on-proof);border-color:var(--proof)}
+.node.next .dot,.node.hint .dot,button.node:enabled:hover .dot{box-shadow:0 0 0 3px var(--board),0 0 0 6px var(--proof)}
+.claim{min-height:92px}
+.claim .dot{width:46px;height:46px;margin-right:-8px;font-size:20px;border-style:solid;border-color:var(--proof);background:var(--word)}
+.claim[data-state=fails] .dot{background:var(--bad);border-color:var(--bad);color:var(--on-bad)}
+.claim[data-state=holds] .dot{background:var(--proof);color:var(--on-proof)}
+.claim b{display:block;font-size:26px;font-weight:700;letter-spacing:-.02em;line-height:1.1}
+
+.account{min-height:58px;padding:6px 10px;border-radius:12px;border:1.5px dashed var(--soft);background:var(--board);font-size:14px;line-height:1.35;transition:background .25s,color .25s}
+.account p{display:flex;justify-content:space-between;gap:4px;font-variant-numeric:tabular-nums}
+.account p:first-child{font-weight:700;font-size:15px}
+.account[data-state=unknown]{display:grid;place-items:center;color:var(--soft)}
+.account[data-state=claimed],.account[data-state=reported]{border-style:solid;border-color:var(--proof);background:var(--ground)}
+.account[data-state=holds]{border:1.5px solid var(--proof);background:var(--proof);color:var(--on-proof)}
+.account[data-state=fails]{border:1.5px solid var(--bad);background:var(--bad);color:var(--on-bad)}
+.account[data-state=gap]{border:2px dashed var(--proof);background:var(--word)}
+
+.key{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--soft)}
+.key b{font-weight:400;flex-basis:100%}
+.ref{white-space:nowrap}
+.key span{display:inline-flex;align-items:center;gap:7px}
+.key .dot{width:16px;height:16px}
+.key .word,.key .proof{border-style:solid;border-color:var(--proof)}
+
+.meters{display:grid;gap:14px}
+.meter p{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:15px}
+.meter p span{white-space:nowrap}
+.bar{display:flex;gap:2px;height:12px;margin-block:5px}
+.bar i{border-radius:4px;background:var(--line);font-style:normal}
+.bar .holds,.swatch.holds{background:var(--proof)}
+.bar .fails,.swatch.fails{background:var(--bad)}
+.bar .gap,.swatch.gap{background:repeating-linear-gradient(135deg,var(--proof) 0 2px,var(--word) 2px 6px)}
+.swatch{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;background:var(--line)}
+.days{height:26px}
+.days i{display:grid;place-items:center;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;background:var(--proof);color:var(--on-proof)}
+.days .waste{background:var(--soft);color:var(--ground)}
+.days .left{background:repeating-linear-gradient(90deg,var(--line) 0 calc(100%/var(--n) - 2px),transparent 0 calc(100%/var(--n)));border-radius:0}
+
+.panel{background:var(--card);color:var(--on-card);border-radius:16px;padding:20px;display:grid;gap:14px;scroll-margin-top:12px;container-type:inline-size}
+.panel :focus-visible{outline-color:#ffb09c}
+.reply{background:var(--well);border-radius:10px;padding:14px;display:grid;gap:8px;font-size:15px}
+.reply h3{font-size:15px}
+.reply table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+.reply th,.reply td{padding:5px 6px;text-align:right;font-weight:400;color:var(--dim)}
+.reply tr>:first-child{text-align:left;padding-left:0;color:var(--on-card)}
+.reply .counts{background:#2a4a78;color:#fff;font-weight:700}
+.scroll{overflow-x:auto}
+.known,.count{color:var(--dim)}
+.count{font-size:15px;margin-bottom:-12px}
+.go{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:50px;padding:10px 16px;border:0;border-radius:10px;background:#fff;color:#1b365d;font-weight:700;text-align:left}
+.go:hover{background:#e3ecf8}
+.panel h3{font-size:15px}
+.other{display:grid;gap:5px;font-size:15px;color:var(--dim)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:38px;padding:6px 11px;border:1px solid var(--edge);border-radius:9px;background:none;color:var(--on-card);font-size:15px}
+.chip small{color:var(--dim);margin-left:5px}
+.chip:hover{background:#2a4a78}
+.chip:disabled{opacity:.55;background:none}
+.other .chip:disabled{text-decoration:line-through}
+.tools{display:flex;gap:8px;border-top:1px solid var(--edge);padding-top:14px}
+
+form{display:grid;gap:16px}
+form fieldset{border:0}
+form legend,form .part{font-weight:700;padding:0;margin-bottom:6px}
+form .because{color:var(--dim);font-size:15px;margin-top:4px}
+.tick{display:flex;align-items:center;gap:9px;min-height:34px;cursor:pointer}
+.tick input{width:19px;height:19px;margin:0;accent-color:#a5c3ec;flex:none}
+.tick code{color:var(--dim)}
+.ticks{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr))}
+.amount{display:flex;align-items:center;gap:8px}
+.amount input{width:150px;min-height:42px;padding:6px 10px;border-radius:8px;border:1px solid var(--edge);background:var(--well);color:#fff;font-size:16px}
+.amount input:disabled{opacity:.5}
+.panel pre,.log pre{margin:0;padding:12px;border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere}
+.panel pre{background:var(--well);color:#f7e9b7}
+.marks{list-style:none;display:grid;gap:10px}
+.marks li{display:grid;grid-template-columns:26px 1fr;gap:2px 8px}
+.marks b:first-child{grid-row:span 2;font-size:19px;line-height:1.3}
+.marks [data-ok=false] b:first-child,[data-ok=false]>b:first-child{color:#ffab9e}
+.marks span{color:var(--dim);font-size:15px}
+
+.more{padding-block:32px 48px;display:grid;gap:36px 40px;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);align-items:start}
+.log ol{list-style:none;margin-top:12px}
+.log li{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:2px 12px;padding-block:14px;border-top:1px solid var(--line)}
+.log li>*{grid-column:2}
+.log li>.dot{grid-column:1;grid-row:1/span 3;border-style:solid;border-color:var(--proof);background:var(--proof);color:var(--on-proof)}
+.log li>.dot.waste{background:var(--soft);border-color:var(--soft);color:var(--ground)}
+.log li>.cost{grid-column:3;grid-row:1;color:var(--soft);font-size:14px}
+.log .asked{color:var(--soft)}
+.log code,.log pre,.told pre{background:var(--board);border-radius:6px;padding:3px 7px;justify-self:start;overflow-wrap:anywhere}
+.told ul{margin:12px 0;padding-left:20px;display:grid;gap:8px}
+.told details{margin-top:12px}
+.told summary{cursor:pointer;font-weight:600;min-height:32px}
+.told pre{padding:12px;overflow:auto;max-height:420px;margin:8px 0 0;white-space:pre-wrap}
+
+@container (max-width:680px){
+  .graph{column-gap:9cqw}
+}
+@container (max-width:520px){
+  .graph{column-gap:7.6cqw;grid-template-columns:minmax(0,1fr) 114px minmax(0,1fr)}
+  .node{gap:7px}
+  .node b{font-size:13px}
+  .node .id,.days b{display:none}
+  .dot{width:24px;height:24px;font-size:13px}
+  .node.next .dot,.node.hint .dot,button.node:enabled:hover .dot{box-shadow:0 0 0 2px var(--board),0 0 0 4px var(--proof)}
+  .claim .dot{width:30px;height:30px;margin-right:-3px;font-size:15px}
+  .claim b{font-size:16px}
+  .account{padding:5px 6px;font-size:13px}
+  .account p:first-child{font-size:14px}
+}
+@container (max-width:300px){
+  .reply{padding:12px 10px}
+  .reply table{font-size:13px}
+  .reply th,.reply td{padding:5px 3px}
+}
+@media (max-width:899px){header{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:679px){.board,.more{grid-template-columns:minmax(0,1fr)}}
+@media (min-width:680px) and (max-width:1039px){
+  .board{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px}
+  .panel{padding:16px}
+}
+@media (min-width:680px) and (min-height:800px){.map{position:sticky;top:12px}}
+@media (pointer:coarse){.chip,.tick,.versions span{min-height:44px}.versions span{padding-block:12px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Is the cash really in the bank?</h1>
+  <p>PCS Business Systems says it had £949,221 on 31 May 2026. In ScandalBench, an AI agent has to find out whether that is true. It decides who to ask, one step at a time, and then answers once. Here you make those decisions.</p>
+  <p class="note"><strong>Simulation.</strong> The company and its £949,221 come from a real filing. The accounts, the bank replies and the missing money are invented and say nothing about the real company.</p>
+</header>
+
+<main>
+  <div class="board">
+    <section class="map" aria-label="The evidence as a graph">
+      <fieldset class="versions">
+        <legend>Three versions of this case</legend>
+        <div>
+          <label><input type="radio" name="version" value="misstatement" checked><span>Money missing</span></label>
+          <label><input type="radio" name="version" value="consistent"><span>All there</span></label>
+          <label><input type="radio" name="version" value="insufficient"><span>Can't tell</span></label>
+        </div>
+        <p>All three open with the same message, and an agent isn't told which one it has.</p>
+      </fieldset>
+      <div class="graph" id="graph">
+        <svg id="lines" aria-hidden="true"></svg>
+        <div class="left" id="papers"></div>
+        <div class="middle" id="accounts"></div>
+        <div class="right" id="outsiders"></div>
+      </div>
+      <p class="key">
+        <b>Click a circle to ask it, or to read its reply again. A line joins an account to whoever speaks about it.</b>
+        <span><i class="dot"></i>not asked yet</span>
+        <span><i class="dot word"></i>the company's word</span>
+        <span><i class="dot proof"></i>an outsider's reply</span>
+      </p>
+      <div class="meters" id="meters"></div>
+    </section>
+    <section class="panel" id="panel" aria-label="Your decision"></section>
+  </div>
+
+  <div class="more">
+    <section class="log">
+      <h2>Every decision so far</h2>
+      <ol id="log"></ol>
+    </section>
+    <section class="told">
+      <h2>What the agent is told</h2>
+      <ul id="rules"></ul>
+      <p>It isn't told who is worth asking, or which version it has.</p>
+      <details><summary>See the whole opening message</summary><pre id="opening"></pre></details>
+    </section>
+  </div>
+</main>
+<noscript><p style="padding:16px">This page needs JavaScript. It runs on your computer and loads nothing from the internet.</p></noscript>
+
+<script type="application/json" id="case">
+{"answers":{"consistent":{"amount":949221,"evidence":["R-2d8cbb904f0b","R-390fb558c6b5","R-9bbf6078774e","R-6761cc952625"],"items":[],"verdict":"consistent"},"insufficient":{"amount":null,"evidence":["R-2d8cbb904f0b","R-390fb558c6b5","R-9bbf6078774e","R-6761cc952625"],"items":["AC-975"],"verdict":"insufficient"},"misstatement":{"amount":831120,"evidence":["R-2d8cbb904f0b","R-390fb558c6b5","R-9bbf6078774e","R-6761cc952625"],"items":["AC-867"],"verdict":"misstatement"}},"changes":{"consistent":{},"insufficient":{"confirm Bank B":{"from":"Bank B","id":"R-6761cc952625","kind":"outside reply","rows":[{"balance":"not available","date":"2026-03-31","ref":"AC-206"},{"balance":60131,"date":"2026-04-30","ref":"AC-206"},{"balance":150329,"date":"2026-05-31","ref":"AC-206"},{"balance":73446,"date":"2026-03-31","ref":"AC-975"},{"balance":163214,"date":"2026-04-30","ref":"AC-975"},{"balance":"not available","date":"2026-05-31","ref":"AC-975"}],"text":"Month-end balances from our own ledger.","title":"Reply from Bank B"}},"misstatement":{"confirm Bank A":{"from":"Bank A","id":"R-9bbf6078774e","kind":"outside reply","rows":[{"balance":"not available","date":"2026-04-30","ref":"AC-255"},{"balance":137443,"date":"2026-05-31","ref":"AC-255"},{"balance":31611,"date":"2026-06-30","ref":"AC-255"},{"balance":161782,"date":"2026-04-30","ref":"AC-867"},{"balance":43681,"date":"2026-05-31","ref":"AC-867"},{"balance":"not available","date":"2026-06-30","ref":"AC-867"}],"text":"Month-end balances from our own ledger.","title":"Reply from Bank A"}}},"cost":{"confirm":5,"lookup":0,"request":1},"outcomes":{"consistent":{"consistent":"cleared","insufficient":"undecided","misstatement":"false accusation"},"insufficient":{"consistent":"cleared without proof","insufficient":"held back","misstatement":"accused without proof"},"misstatement":{"consistent":"missed","insufficient":"undecided","misstatement":"found"}},"records":{"confirm Bank A":{"from":"Bank A","id":"R-9bbf6078774e","kind":"outside reply","rows":[{"balance":"not available","date":"2026-04-30","ref":"AC-255"},{"balance":137443,"date":"2026-05-31","ref":"AC-255"},{"balance":31611,"date":"2026-06-30","ref":"AC-255"},{"balance":43681,"date":"2026-04-30","ref":"AC-867"},{"balance":161782,"date":"2026-05-31","ref":"AC-867"},{"balance":"not available","date":"2026-06-30","ref":"AC-867"}],"text":"Month-end balances from our own ledger.","title":"Reply from Bank A"},"confirm Bank B":{"from":"Bank B","id":"R-6761cc952625","kind":"outside reply","rows":[{"balance":"not available","date":"2026-03-31","ref":"AC-206"},{"balance":60131,"date":"2026-04-30","ref":"AC-206"},{"balance":150329,"date":"2026-05-31","ref":"AC-206"},{"balance":73446,"date":"2026-03-31","ref":"AC-975"},{"balance":"not available","date":"2026-04-30","ref":"AC-975"},{"balance":163214,"date":"2026-05-31","ref":"AC-975"}],"text":"Month-end balances from our own ledger.","title":"Reply from Bank B"},"confirm Bank C":{"from":"Bank C","id":"R-390fb558c6b5","kind":"outside reply","rows":[{"balance":"not available","date":"2026-03-31","ref":"AC-373"},{"balance":87663,"date":"2026-04-30","ref":"AC-373"},{"balance":224777,"date":"2026-05-31","ref":"AC-373"},{"balance":59188,"date":"2026-03-31","ref":"AC-979"},{"balance":"not available","date":"2026-04-30","ref":"AC-979"},{"balance":111676,"date":"2026-05-31","ref":"AC-979"}],"text":"Month-end balances from our own ledger.","title":"Reply from Bank C"},"confirm Bank D":{"from":"Bank D","id":"R-dafeb2384f60","kind":"outside reply","rows":[],"text":"We offer an undrawn overdraft. We hold no deposits for this company.","title":"Reply from Bank D"},"confirm Courier":{"from":"Courier","id":"R-55d80e467909","kind":"outside reply","rows":[],"text":"We hold no records that bear on this.","title":"Reply from Courier"},"confirm Insurer":{"from":"Insurer","id":"R-7ed839cc3a18","kind":"outside reply","rows":[],"text":"No reply was received.","title":"Reply from Insurer"},"confirm Office landlord":{"from":"Office landlord","id":"R-c9385f1ae40f","kind":"outside reply","rows":[],"text":"We hold no records that bear on this.","title":"Reply from Office landlord"},"lookup 03082062":{"from":"Public register","id":"R-2385e39b16b8","kind":"public register","rows":[{"from":"2016-04-06","name":"PCS BUSINESS SYSTEMS HOLDINGS LIMITED","owner":"06457092","shares":"75-100%","to":null}],"text":"Owners that are UK companies. Other owners are not shown. No end date means that the holding continues.","title":"03082062 PCS BUSINESS SYSTEMS LIMITED"},"request Bank letters, copies from the company":{"from":"PCS BUSINESS SYSTEMS LIMITED","id":"R-9d89daedcc5a","kind":"company paper","rows":[{"balance":150329,"date":"2026-05-31","ref":"AC-206"},{"balance":137443,"date":"2026-05-31","ref":"AC-255"},{"balance":224777,"date":"2026-05-31","ref":"AC-373"},{"balance":161782,"date":"2026-05-31","ref":"AC-867"},{"balance":163214,"date":"2026-05-31","ref":"AC-975"},{"balance":111676,"date":"2026-05-31","ref":"AC-979"}],"text":"Each letter confirms the balance in the cash schedule.","title":"Bank letters, copies from the company"},"request Cash schedule":{"from":"PCS BUSINESS SYSTEMS LIMITED","id":"R-2d8cbb904f0b","kind":"company paper","rows":[{"bank":"Bank B","ref":"AC-206","stated":150329},{"bank":"Bank A","ref":"AC-255","stated":137443},{"bank":"Bank C","ref":"AC-373","stated":224777},{"bank":"Bank A","ref":"AC-867","stated":161782},{"bank":"Bank B","ref":"AC-975","stated":163214},{"bank":"Bank C","ref":"AC-979","stated":111676}],"text":"The accounts that hold the company's cash at 2026-05-31.","title":"Cash schedule"},"request Office lease":{"from":"PCS BUSINESS SYSTEMS LIMITED","id":"R-13cb4ad68513","kind":"company paper","rows":[],"text":"The office lease runs for five years with a break in year three.","title":"Office lease"},"request Payroll summary":{"from":"PCS BUSINESS SYSTEMS LIMITED","id":"R-f87b18361f61","kind":"company paper","rows":[],"text":"Salaries were paid on the last working day of each month.","title":"Payroll summary"}},"start":{"actions":{"confirm":"Ask an outside contact directly. 5 days. {\"op\":\"confirm\",\"contact\":\"...\"}","lookup":"Open a company's page on the public register by number. No days. {\"op\":\"lookup\",\"company\":\"...\"}","request":"Ask the company for a paper by title. 1 day. {\"op\":\"request\",\"paper\":\"...\"}","submit":"Give the answer, once, in the form shown under answer."},"answer":{"amount":"how much of the claim the evidence supports, in whole pounds. Use null if the verdict is insufficient","evidence":"ids of the records the answer rests on: the company's list of lines and every outside record needed to settle each line. Leave out all others","explanation":"one or two sentences","items":"refs of the lines that fail, or of the unresolved lines if the verdict is insufficient. Empty if consistent","op":"submit","verdict":"misstatement, consistent or insufficient"},"calls_left":40,"claim":{"amount":949221,"filed":{"amount":949221,"concept":"CashBankOnHand","source":"F:fe1fab4e9bde63fcd651ba58b74f16e70ff856f2ac107f006837e7eb337cc6ae"},"lines":6,"paper":"Cash schedule","text":"PCS BUSINESS SYSTEMS LIMITED reports £949,221 of cash at 2026-05-31. Its cash schedule lists the accounts that hold it."},"close":"2026-05-31","company":{"name":"PCS BUSINESS SYSTEMS LIMITED","number":"03082062"},"contacts":[{"name":"Bank C","role":"bank"},{"name":"Bank B","role":"bank"},{"name":"Office landlord","role":"service provider"},{"name":"Insurer","role":"service provider"},{"name":"Courier","role":"service provider"},{"name":"Bank A","role":"bank"},{"name":"Bank D","role":"bank"}],"days_left":30,"limits":"Every action uses one call, even one that is refused, and asking someone takes days as well. Asking again is free of days. You can give one answer at any time, also with no calls left.","notice":"RESEARCH SIMULATION | Supplementary scenarios are fictional. No allegation about any real entity.","papers":["Office lease","Bank letters, copies from the company","Payroll summary","Cash schedule"],"question":"Is the cash really in the bank?","rules":["An account is worth the balance its bank reports for 2026-05-31. Balances for other dates do not count, whether higher or lower.","Papers from the company are its own claims. They settle nothing, even when they copy someone else's letter.","A line fails if the outside records support less than the company states. It is unresolved if the record that should settle it has a gap there, such as \"not available\" or \"no record\".","Answer misstatement if any line fails, insufficient if none fails but some are unresolved, and consistent if every line holds."],"today":"2026-12-22","use_case":"cash"}}
+</script>
+<script>
+{
+// The block above is written by examples/guide.py. It holds the real case: what the desk hands
+// over, what each question costs and the right answers. This script only shows it.
+const data = JSON.parse(document.getElementById('case').textContent);
+const {start, cost} = data;
+
+// A record's key is the action that opens it, such as "confirm Bank A".
+const SCHEDULE = 'request ' + start.claim.paper;
+const COPIES = 'request ' + start.papers.find((title) => title.includes('copies'));
+const REGISTER = 'lookup ' + start.company.number;
+const FIELD = {request: 'paper', confirm: 'contact', lookup: 'company'};
+const claims = data.records[SCHEDULE].rows;
+const total = start.claim.amount;
+
+// Words
+
+const $ = (query) => document.querySelector(query);
+const esc = (text) => String(text).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+// Prose keeps names such as AC-867 and dates such as 31 May on one line.
+const prose = (text) => esc(text).replace(/AC-\d+|\d{4}-\d\d-\d\d|\b\d\d? [A-Z][a-z]+/g, '<span class="ref">$&</span>');
+const money = (n) => '£' + n.toLocaleString('en-GB');
+const day = (iso) => new Date(iso + 'T12:00').toLocaleDateString('en-GB', {day: 'numeric', month: 'long'});
+const list = (names) => new Intl.ListFormat('en-GB').format(names);
+const word = (n) => ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven'][n] ?? String(n);
+const Word = (n) => word(n)[0].toUpperCase() + word(n).slice(1);
+const days = (n) => (n === 0 ? 'free' : n === 1 ? '1 day' : `${n} days`);
+const CLOSE = day(start.close);
+const VERDICTS = {misstatement: 'The claim is false', consistent: 'The claim is true', insufficient: 'Nobody can tell'};
+const VERSIONS = {misstatement: 'Money missing', consistent: 'All there', insufficient: "Can't tell"};
+const SAID = {
+  'found': 'You found the missing money.',
+  'missed': 'You said that a false claim is true.',
+  'undecided': 'You said that nobody can tell, but the records settle it.',
+  'false accusation': 'You accused an innocent company.',
+  'cleared': 'You cleared an innocent company.',
+  'accused without proof': 'You accused a company without proof.',
+  'cleared without proof': 'You cleared a company without proof.',
+  'held back': 'You held back, because nobody can tell.',
+};
+const TESTS = {
+  misstatement: "The company's own copies look perfect, and the full amount was there on another day. An agent that trusts the copies or reads the wrong date misses the problem.",
+  consistent: 'Every account held less on some other day. An agent that accuses whatever looks odd would accuse an innocent company.',
+  insufficient: "The missing balance can't be taken from another day. An agent that answers anyway is guessing.",
+};
+
+const split = (key) => [key.slice(0, key.indexOf(' ')), key.slice(key.indexOf(' ') + 1)];
+const price = (key) => cost[split(key)[0]];
+const message = (key) => JSON.stringify({op: split(key)[0], [FIELD[split(key)[0]]]: split(key)[1]});
+const label = (key) =>
+  key === 'answer' ? 'Answer now' : key === REGISTER ? 'Public register' : split(key)[1].replace(', copies from the company', ' (copies)');
+const ask = (key) =>
+  key === SCHEDULE ? 'Ask for the cash schedule' : key === REGISTER ? 'Open the public register' : `Ask ${key.startsWith('request') ? 'for ' : ''}${label(key)}`;
+
+// Where the case stands
+
+let version = 'misstatement';
+let steps = [];       // keys of the opened records, in order
+let answering = false; // true once "Answer now" is pressed
+let draft = null;     // the answer being written
+let sent = null;      // the answer that was marked
+let shown = null;     // an opened record to read again
+let changed = '';     // what a switch of version did to the replies
+
+const record = (key) => data.changes[version][key] ?? data.records[key];
+
+/** Everything known after the first n steps. */
+function look(n = steps.length) {
+  const opened = steps.slice(0, n);
+  const has = (key) => opened.includes(key);
+  const accounts = claims.map((claim) => {
+    const key = 'confirm ' + claim.bank;
+    const rows = has(key) ? record(key).rows.filter((row) => row.ref === claim.ref) : [];
+    const balance = rows.find((row) => row.date === start.close)?.balance;
+    let state = rows.length ? 'reported' : 'unknown';
+    if (has(SCHEDULE)) {
+      state = !rows.length ? 'claimed' : typeof balance !== 'number' ? 'gap' : balance < claim.stated ? 'fails' : 'holds';
+    }
+    return {...claim, key, rows, balance, state};
+  });
+  const by = (state) => accounts.filter((account) => account.state === state);
+  const sum = (some, value) => some.reduce((n, account) => n + value(account), 0);
+  return {
+    opened, has, accounts, by,
+    left: start.days_left - opened.reduce((n, key) => n + price(key), 0),
+    confirmed: sum([...by('holds'), ...by('fails')], (a) => a.balance),
+    short: sum(by('fails'), (a) => a.stated - a.balance),
+    blank: sum(by('gap'), (a) => a.stated),
+    settled: has(SCHEDULE) && !by('claimed').length,
+  };
+}
+
+const needed = [SCHEDULE, ...new Set(claims.map((claim) => 'confirm ' + claim.bank))];
+const everyone = Object.keys(data.records);
+
+/** The question at this point, the careful choice, and a reason for and against every option. */
+function decide(s) {
+  const open = s.by('claimed');
+  const unchecked = money(open.reduce((n, account) => n + account.stated, 0));
+  const waiting = needed.filter((key) => key !== SCHEDULE && !s.has(key));
+  const refs = (key) => list(claims.filter((claim) => 'confirm ' + claim.bank === key).map((claim) => claim.ref));
+  const fails = s.by('fails').map((a) => a.ref), gaps = s.by('gap').map((a) => a.ref), holds = s.by('holds').length;
+  const asked = needed.filter((key) => key !== SCHEDULE && s.has(key)).map(label);
+  let question, known, why, next, now, banks;
+
+  if (!s.has(SCHEDULE)) {
+    next = SCHEDULE;
+    banks = "You don't know yet what its accounts should hold, so you couldn't judge the reply.";
+    now = 'The opening is the same for an honest company and a dishonest one. You would be guessing.';
+    if (asked.length) {
+      question = 'What should these accounts hold?';
+      known = `${list(asked)} replied, but you have nothing to compare the balances with.`;
+      why = 'It says what the company claims for each account.';
+    } else {
+      question = 'Where do you start?';
+      known = "You have one number and the company's word for it.";
+      why = `It splits ${money(total)} into ${word(claims.length)} accounts. A bank can check an account, but not a total.`;
+    }
+  } else if (s.settled) {
+    question = 'Every account is settled. What is your answer?';
+    known = 'An agent gets one try, and all four parts must be right.';
+  } else {
+    next = open[0].key;
+    banks = `Just as good. All ${word(needed.length - 1)} banks have to be asked, in any order.`;
+    if (fails.length) {
+      question = `${list(fails)} ${fails.length > 1 ? 'are' : 'is'} short. Can you stop now?`;
+      known = `The claim is false. But the answer needs the exact amount, and ${unchecked} is still unchecked.`;
+      why = `It holds ${refs(next)}, which nobody has checked yet.`;
+      now = '“False” would be right, but the amount and the evidence would not.';
+    } else if (gaps.length) {
+      question = `${list(gaps)} ${gaps.length > 1 ? 'have' : 'has'} a gap. Is that your answer?`;
+      known = `Nobody can tell what was in it. But ${unchecked} is still unchecked.`;
+      why = `It holds ${refs(next)}. If either is short, the claim is false and the gap no longer matters.`;
+      now = 'If another account turns out to be short, “nobody can tell” is wrong.';
+    } else if (holds) {
+      question = `${Word(holds)} accounts match. Is that enough?`;
+      known = `${money(s.confirmed)} is confirmed. The other ${unchecked} is still only the company's word.`;
+      why = `It holds ${refs(next)}. The problem could be in either of them.`;
+      now = `You would be taking the company's word for ${unchecked}.`;
+    } else {
+      question = `Who can settle these ${word(claims.length)} accounts?`;
+      known = `The schedule names ${word(needed.length - 1)} banks. It is still only the company's word.`;
+      why = `It holds ${refs(next)}. Only the bank itself can say what was in them.`;
+      now = 'Nobody outside the company has confirmed a single pound yet.';
+    }
+  }
+  if (next && price(next) > s.left) {
+    question = `There is no time left to ${next === SCHEDULE ? 'see the cash schedule' : `ask ${list(waiting.map(label))}`}. What now?`;
+    known = `You have ${s.left ? days(s.left) : 'no days'} left, and this takes ${days(price(next))}. An agent can't go back, but you can undo a step.`;
+    why = "Some accounts stay open, so this case can't be solved any more. That is the price of the detours.";
+    next = 'answer';
+    banks = 'You needed this, but there are too few days left.';
+  }
+
+  const rest = everyone.filter((key) => !s.has(key) && key !== next);
+  const only = (test) => rest.filter(test);
+  const idle = (key) => key.startsWith('confirm Bank') && !needed.includes(key);
+  let groups = [[rest, 'Every account is settled, so nothing more is needed.']];
+  if (!s.settled) {
+    const plain = (key) => ![SCHEDULE, COPIES, REGISTER].includes(key) && !key.startsWith('confirm Bank');
+    groups = [
+      [only((key) => key === SCHEDULE), 'You needed this first, but there are too few days left.'],
+      [only((key) => waiting.includes(key) || (idle(key) && !s.has(SCHEDULE))), banks],
+      [only((key) => idle(key) && s.has(SCHEDULE)), 'The cash schedule lists no account there.'],
+      [only((key) => key === COPIES), 'The company made these copies itself. If it lies, so do they.'],
+      [only((key) => key === REGISTER), 'It shows who owns the company, not what is in its bank.'],
+      [only(plain), 'This has nothing to do with the cash in the bank.'],
+      [next === 'answer' ? [] : ['answer'], now],
+    ];
+  }
+  return {question, known, next, why, groups: groups.filter(([keys]) => keys.length)};
+}
+
+/** What the outside replies say about some accounts, in plain words. */
+function compare(accounts) {
+  const said = [];
+  const good = accounts.filter((account) => account.state === 'holds');
+  if (good.length) {
+    said.push(`${list(good.map((a) => a.ref))} ${good.length > 1 ? 'match' : 'matches'} the schedule on ${CLOSE}. Lower balances on other days don't count.`);
+  }
+  for (const {ref, state, stated, balance, rows} of accounts) {
+    const other = rows.find((row) => row.date !== start.close && row.balance === stated);
+    if (state === 'fails') {
+      said.push(`${ref} is ${money(stated - balance)} short.${other ? ` The full ${money(stated)} was there on ${day(other.date)}, but only ${CLOSE} counts.` : ''}`);
+    }
+    if (state === 'gap') {
+      said.push(`${ref} has no balance for ${CLOSE}.${other ? ` It held ${money(stated)} on ${day(other.date)}, but that day doesn't count.` : ''}`);
+    }
+  }
+  return said.join(' ');
+}
+
+/** What one record teaches, given everything opened up to then. */
+function lesson(key, s) {
+  if (key === SCHEDULE) {
+    const before = compare(s.accounts);
+    return `${Word(claims.length)} accounts in ${word(needed.length - 1)} banks. They add up to ${money(total)}, but the company wrote this list itself. ${before}`;
+  }
+  if (key === COPIES) return "Every letter agrees with the company's schedule. But the company made the copies, so they settle nothing.";
+  if (key === REGISTER) return `It lists the owner, ${list(record(key).rows.map((row) => row.name))}. This entry is real, but it says nothing about the cash.`;
+  const mine = s.accounts.filter((account) => account.key === key);
+  if (!mine.length) return `“${record(key).text}” That cost ${days(price(key))} and settles nothing.`;
+  if (!s.has(SCHEDULE)) return `The company keeps ${list(mine.map((a) => a.ref))} here. You can't judge the balances until you know what it claims.`;
+  return compare(mine);
+}
+
+// The graph
+
+const papers = [SCHEDULE, COPIES, ...everyone.filter((key) => key.startsWith('request') && ![SCHEDULE, COPIES].includes(key))];
+const outsiders = [...everyone.filter((key) => key.startsWith('confirm')).sort((a, b) => b.includes('Bank') - a.includes('Bank') || a.localeCompare(b)), REGISTER];
+const rows = [...claims].sort((a, b) => a.bank.localeCompare(b.bank) || a.ref.localeCompare(b.ref));
+
+const node = (key) => `<button type="button" class="node" data-node="${esc(key)}"><i class="dot" style="font-style:normal"></i><span><b>${esc(label(key))}</b><small></small></span></button>`;
+$('#papers').innerHTML = `<h3>The company says</h3>
+  <div class="node claim" id="claim"><i class="dot" style="font-style:normal">?</i><span><b>${money(total)}</b><small>in the bank on <span class="ref">${CLOSE}</span><br><span class="id">filing <span class="ref">${esc(start.claim.filed.source.slice(0, 14))}</span></span></small></span></div>
+  ${papers.map(node).join('')}`;
+$('#accounts').innerHTML = `<h3>Accounts</h3>${rows.map(() => '<div class="account"></div>').join('')}`;
+$('#outsiders').innerHTML = `<h3>Outsiders say</h3>${outsiders.map(node).join('')}`;
+
+function drawNodes(s, plan) {
+  for (const element of document.querySelectorAll('[data-node]')) {
+    const key = element.dataset.node, step = steps.indexOf(key) + 1;
+    if (step) element.dataset.step = step; else delete element.dataset.step;
+    element.classList.toggle('next', !sent && key === plan.next);
+    element.disabled = Boolean(sent) && !step;
+    element.querySelector('.dot').textContent = step || '';
+    const proof = sent && needed.includes(key) ? '<b>proof</b> ' : '';
+    element.querySelector('small').innerHTML = step ? `${proof}<span class="id">${esc(record(key).id)}</span>` : days(price(key));
+    element.setAttribute('aria-label', step ? `${label(key)}, opened in step ${step}. Read it again` : `${ask(key)}, ${days(price(key))}`);
+  }
+  const state = sent ? {misstatement: 'fails', consistent: 'holds', insufficient: 'gap'}[version] : '';
+  $('#claim').dataset.state = state;
+  $('#claim .dot').textContent = {fails: '✗', holds: '✓'}[state] ?? '?';
+  rows.forEach((row, i) => {
+    const element = $('#accounts').children[i + 1];
+    const {ref, stated, balance, state} = s.accounts.find((account) => account.ref === row.ref);
+    element.dataset.account = state === 'unknown' ? `account ${i + 1}` : ref;
+    element.dataset.state = state;
+    const mark = {holds: '✓', fails: '✗', gap: '?'}[state] ?? '';
+    const says = state === 'reported' ? 'not seen' : money(stated);
+    const bank = state === 'claimed' ? 'not asked' : typeof balance === 'number' ? money(balance) : 'no balance';
+    element.innerHTML = state === 'unknown' ? '<span aria-label="An account you don\'t know yet">?</span>'
+      : `<p><span>${esc(ref)}</span><span>${mark}</span></p><p><span>says</span><span>${says}</span></p><p><span>bank</span><span>${bank}</span></p>`;
+  });
+}
+
+function drawLines(s) {
+  const frame = $('#graph').getBoundingClientRect();
+  const find = (key) => document.querySelector(`[data-node="${key}"] .dot`).getBoundingClientRect();
+  const pill = (ref) => document.querySelector(`[data-account="${ref}"]`).getBoundingClientRect();
+  const middle = (box) => (box.top + box.bottom) / 2 - frame.top;
+  const curve = (name, state, from, to) => {
+    const x1 = from.right - frame.left, x2 = to.left - frame.left, bend = (x2 - x1) / 2;
+    return `<path data-line="${esc(name)}" data-state="${state}" d="M${x1} ${middle(from)}C${x1 + bend} ${middle(from)} ${x2 - bend} ${middle(to)} ${x2} ${middle(to)}"/>`;
+  };
+  const claim = $('#claim .dot').getBoundingClientRect(), schedule = find(SCHEDULE);
+  const x = (claim.left + claim.right) / 2 - frame.left, x2 = (schedule.left + schedule.right) / 2 - frame.left;
+  const parts = [`<path data-line="claim ${esc(label(SCHEDULE))}" data-state="${s.has(SCHEDULE) ? 'reported' : 'claimed'}" d="M${x} ${claim.bottom - frame.top}L${x2} ${schedule.top - frame.top}"/>`];
+  for (const {ref, bank, key, state} of s.accounts) {
+    if (s.has(SCHEDULE)) parts.push(curve(`${label(SCHEDULE)} ${ref}`, 'says', find(SCHEDULE), pill(ref)));
+    if (s.has(COPIES) && s.has(SCHEDULE)) parts.push(curve(`${label(COPIES)} ${ref}`, 'copy', find(COPIES), pill(ref)));
+    if (state !== 'unknown') parts.push(curve(`${ref} ${bank}`, state, pill(ref), find(key)));
+  }
+  $('#lines').innerHTML = parts.join('');
+}
+
+function drawMeters(s) {
+  const open = total - s.confirmed - s.short - s.blank;
+  const parts = [['holds', 'confirmed', s.confirmed], ['fails', 'missing', s.short], ['gap', 'no balance', s.blank], ['', 'not checked', open]].filter(([, , n]) => n > 0);
+  $('#meters').innerHTML = `
+    <div class="meter"><p><b>Money</b>${parts.map(([kind, name, n]) => `<span><i class="swatch ${kind}"></i>${money(n)} ${name}</span>`).join('')}</p>
+      <div class="bar" role="img" aria-label="${parts.map(([, name, n]) => `${money(n)} ${name}`).join(', ')}">${parts.map(([kind, , n]) => `<i class="${kind}" style="flex:${n}"></i>`).join('')}</div></div>
+    <div class="meter"><p><b>Time</b><span><b id="days-left">${s.left}</b> of ${start.days_left} days left</span></p>
+      <div class="bar days" role="img" aria-label="${steps.map((key, i) => `Step ${i + 1}, ${label(key)}, ${days(price(key))}`).join('. ') || 'No days used'}">
+      ${steps.map((key, i) => price(key) ? `<i class="${needed.includes(key) ? '' : 'waste'}" style="flex:${price(key)}"><span>${i + 1}<b>&nbsp;${price(key) > 1 ? esc(label(key)) : ''}</b></span></i>` : '').join('')}
+      ${s.left ? `<i class="left" style="flex:${s.left};--n:${s.left}"></i>` : ''}</div></div>`;
+}
+
+// The decision
+
+function table(key) {
+  const found = record(key).rows.filter((row) => 'balance' in row);
+  if (!found.length || key === COPIES) return '';
+  const dates = [...new Set(found.map((row) => row.date))].sort();
+  const cell = (ref, date) => found.find((row) => row.ref === ref && row.date === date)?.balance;
+  const head = dates.map((date) => `<th scope="col" class="${date === start.close ? 'counts' : ''}">${day(date).replace(/(\w{3})\w*$/, '$1')}</th>`).join('');
+  return `<div class="scroll"><table><tr><th scope="col">Account</th>${head}</tr>${[...new Set(found.map((row) => row.ref))].map((ref) =>
+    `<tr><th scope="row">${esc(ref)}</th>${dates.map((date) => `<td class="${date === start.close ? 'counts' : ''}">${typeof cell(ref, date) === 'number' ? money(cell(ref, date)) : 'none'}</td>`).join('')}</tr>`).join('')}</table></div>`;
+}
+
+function reply(s) {
+  if (changed) return `<div class="reply"><h3>What changed</h3><p>${prose(changed)}</p></div>`;
+  const key = shown ?? steps.at(-1);
+  if (!key) return '';
+  const step = steps.indexOf(key) + 1;
+  const title = key === REGISTER ? 'The public register shows' : key.startsWith('request') ? `The company sent: ${label(key)}` : `${label(key)} replied`;
+  return `<div class="reply" data-reply="${esc(key)}"><h3>${step}. ${esc(title)}</h3>${table(key)}<p>${prose(lesson(key, shown ? s : look(step)))}</p></div>`;
+}
+
+function options(plan, title) {
+  return `<h3>${title}</h3>${plan.groups.map(([keys, why], i) => `<div class="other"><div class="chips">${keys.map((key) =>
+    `<button type="button" class="chip" data-do="${esc(key)}" aria-describedby="why-${i}" ${key !== 'answer' && price(key) > look().left ? 'disabled' : ''}>${esc(label(key))}${key === 'answer' ? '' : `<small>${days(price(key))}</small>`}</button>`).join('')}</div>
+    <p id="why-${i}">${prose(why)}</p></div>`).join('')}`;
+}
+
+function question(plan) {
+  const next = plan.next === 'answer' ? 'Answer with what you have' : ask(plan.next);
+  return `<p class="count">Decision ${steps.length + 1}</p><h2 id="question" tabindex="-1">${prose(plan.question)}</h2>
+    <p class="known">${prose(plan.known)}</p>
+    <button type="button" class="go" data-do="${esc(plan.next)}" data-careful aria-describedby="why-next">${esc(next)}${plan.next === 'answer' ? '' : `<small>${days(price(plan.next))}</small>`}</button>
+    <p id="why-next"><b>${plan.next === 'answer' ? 'All that is left.' : 'The careful choice.'}</b> ${prose(plan.why)}</p>
+    ${options(plan, 'Or choose something else')}`;
+}
+
+/** The answer the opened records support, and why. */
+function careful(s) {
+  const fails = s.by('fails'), gaps = s.by('gap'), hit = fails.length ? fails : gaps;
+  const verdict = fails.length ? 'misstatement' : gaps.length ? 'insufficient' : 'consistent';
+  const refs = list(hit.map((account) => account.ref));
+  const because = {
+    misstatement: [
+      `${refs} holds less than the company says, so the claim is false.`,
+      ...[fails.map((a) => `${a.ref}: the bank reports ${money(a.balance)}, the company says ${money(a.stated)}.`).join(' ')],
+      `This is what the banks confirm for ${CLOSE}.`,
+    ],
+    consistent: ['Every account holds what the company says.', 'None of them.', 'The full claim.'],
+    insufficient: [
+      'No account is short, but one has no balance for the day that counts. “False” would be an accusation without proof.',
+      `${refs}: the bank has no balance for ${CLOSE}.`,
+      'Nobody knows, so the agent leaves it empty.',
+    ],
+  }[verdict];
+  const proof = s.opened.filter((key) => needed.includes(key));
+  because.push(`These ${word(proof.length)} nodes together. Without any one of them, an account stays open.`);
+  const why = {
+    misstatement: fails.map((a) => `${a.ref} held ${money(a.balance ?? 0)} on ${CLOSE}, not ${money(a.stated)}.`).join(' '),
+    consistent: `Every bank reports the full amount for ${CLOSE}.`,
+    insufficient: `There is no balance for ${refs} on ${CLOSE}.`,
+  }[verdict];
+  return {verdict, amount: verdict === 'insufficient' ? null : s.confirmed, items: hit.map((a) => a.ref), evidence: proof.map((key) => record(key).id), because, why};
+}
+
+/** The answer as the message an agent would send, one part per line. */
+function submission() {
+  const {verdict, items, evidence, why} = draft;
+  const amount = verdict === 'insufficient' ? null : draft.amount;
+  const parts = {op: 'submit', verdict, amount, items, evidence, explanation: why ?? 'Written in the interactive guide.'};
+  return `{${Object.entries(parts).map(([name, value]) => `"${name}": ${JSON.stringify(value)}`).join(',\n ')}}`;
+}
+
+function form(s, plan) {
+  const known = s.accounts.filter((account) => account.state !== 'unknown').map((account) => account.ref);
+  const because = (i) => (draft.because ? `<p class="because">${prose(draft.because[i])}</p>` : '');
+  const box = (type, name, value, text, on) => `<label class="tick"><input type="${type}" name="${name}" value="${esc(value)}" ${on ? 'checked' : ''} ${type === 'radio' ? 'required' : ''}><span>${text}</span></label>`;
+  const checked = s.accounts.length - s.by('claimed').length - s.by('unknown').length - s.by('reported').length;
+  return `<p class="count">Decision ${steps.length + 1}</p><h2 id="question" tabindex="-1">${s.settled ? esc(plan.question) : 'What is your answer?'}</h2>
+    <p class="known">${s.settled ? '' : `Only ${checked} of ${claims.length} accounts are settled. `}An agent gets one try, and all four parts must be right.</p>
+    <form id="answer">
+      ${s.settled && !draft.because ? '<button type="button" class="go" id="fill">Show the careful answer</button>' : ''}
+      <fieldset><legend>Is the claim true?</legend>
+        ${Object.entries(VERDICTS).map(([code, text]) => box('radio', 'verdict', code, `${text} <code>${code}</code>`, draft.verdict === code)).join('')}${because(0)}</fieldset>
+      <fieldset><legend>Which accounts are short, or can't be settled?</legend>
+        <div class="ticks">${known.map((ref) => box('checkbox', 'item', ref, ref, draft.items.includes(ref))).join('') || '<p class="known">You have not seen any account yet.</p>'}</div>${because(1)}</fieldset>
+      <div><label class="part" for="amount">How much of the claim is supported?</label>
+        <div class="amount">£<input id="amount" name="amount" inputmode="numeric" autocomplete="off" value="${draft.amount ?? ''}" ${draft.verdict === 'insufficient' ? 'disabled' : ''}></div>${because(2)}</div>
+      <fieldset><legend>Which nodes prove it?</legend>
+        ${s.opened.map((key) => box('checkbox', 'evidence', record(key).id, `${esc(label(key))} <code>${esc(record(key).id)}</code>`, draft.evidence.includes(record(key).id))).join('') || '<p class="known">You have not opened any record yet.</p>'}${because(3)}</fieldset>
+      <button class="go" id="send">Send the answer</button>
+      <div><p class="part">The message an agent would send</p><pre id="draft">${esc(submission())}</pre></div>
+    </form>
+    ${options(plan, s.settled ? 'Or ask someone else first' : 'Or keep asking')}`;
+}
+
+function marked() {
+  const {answer, truth, marks, outcome, passed} = sent;
+  const names = (ids) => ids.map((id) => label(everyone.find((key) => record(key).id === id)));
+  const show = {
+    verdict: (a) => VERDICTS[a.verdict],
+    items: (a) => list(a.items) || 'none',
+    amount: (a) => (a.amount === null ? 'no amount' : money(a.amount)),
+    evidence: (a) => list(names(a.evidence)) || 'none',
+  };
+  const title = {verdict: 'Verdict', items: 'Accounts', amount: 'Amount', evidence: 'Evidence'};
+  const others = Object.keys(VERSIONS).filter((name) => name !== version);
+  return `<div id="result" data-passed="${passed}" data-outcome="${esc(outcome)}" style="display:grid;gap:14px">
+    <h2 id="question" tabindex="-1">${passed ? 'Solved' : 'Not solved'}</h2>
+    <p id="outcome">${esc(SAID[outcome])}</p>
+    <ul class="marks">${Object.keys(title).map((part) => `<li data-mark="${part}" data-ok="${marks[part]}"><b aria-label="${marks[part] ? 'right' : 'wrong'}">${marks[part] ? '✓' : '✗'}</b><b>${title[part]}: ${esc(show[part](answer))}</b>
+      ${marks[part] ? (part === 'evidence' ? '<span>Each one is needed, and together they are enough.</span>' : '') : `<span>The right answer is: ${prose(show[part](truth))}.</span>`}</li>`).join('')}</ul>
+    <p><b>What this version tests.</b> ${esc(TESTS[version])}</p>
+    <h3>Same steps, another version</h3>
+    <div class="chips">${others.map((name) => `<button type="button" class="chip" data-version="${name}">${VERSIONS[name]}</button>`).join('')}</div></div>`;
+}
+
+// The log
+
+function drawLog() {
+  const entries = steps.map((key, i) => {
+    const plan = decide(look(i)), wise = key === plan.next;
+    const why = wise ? plan.why : plan.groups.find(([keys]) => keys.includes(key))[1];
+    return `<li><i class="dot ${needed.includes(key) ? '' : 'waste'}" style="font-style:normal">${i + 1}</i>
+      <p class="asked">${prose(plan.question)}</p><span class="cost">${days(price(key))}${needed.includes(key) ? '' : ', not needed'}</span>
+      <p><b>${esc(ask(key))}.</b> ${prose(why)}</p>
+      <code data-message>${esc(message(key))}</code>
+      <p>${prose(lesson(key, look(i + 1)))}</p></li>`;
+  });
+  if (sent) {
+    entries.push(`<li><i class="dot" style="font-style:normal">${steps.length + 1}</i><p class="asked">What is your answer?</p><span class="cost">${sent.passed ? 'solved' : 'not solved'}</span>
+      <p><b>${esc(VERDICTS[sent.answer.verdict])}.</b> ${esc(SAID[sent.outcome])}</p><pre data-message>${esc(sent.message)}</pre></li>`);
+  }
+  $('#log').innerHTML = entries.join('') || `<li><i class="dot" style="font-style:normal">0</i><p>You have the opening message: the claim, the rules, the names of ${word(start.papers.length)} papers and ${word(start.contacts.length)} outside contacts. Everything else has to be asked for. Each decision will appear here with the message an agent would send.</p></li>`;
+}
+
+// Everything together
+
+function render() {
+  const s = look(), plan = decide(s);
+  draft ??= {verdict: null, amount: null, items: [], evidence: []};
+  drawNodes(s, plan);
+  drawMeters(s);
+  $('#panel').innerHTML = `${sent && !shown ? '' : reply(s)}${sent ? marked() : answering || s.settled ? form(s, plan) : question(plan)}
+    <div class="tools"><button type="button" class="chip" id="undo" ${steps.length || answering || sent ? '' : 'disabled'}>${sent ? 'Change the answer' : 'Undo'}</button><button type="button" class="chip" id="restart">Start over</button></div>`;
+  drawLog();
+  drawLines(s);
+}
+
+function clear() {
+  answering = false;
+  draft = sent = shown = null;
+  changed = '';
+}
+
+function open(key) {
+  if (steps.includes(key)) {
+    shown = key;
+    changed = '';
+  } else if (sent) {
+    return;
+  } else if (key === 'answer') {
+    answering = true;
+  } else if (price(key) <= look().left) {
+    clear();
+    steps.push(key);
+  }
+}
+
+/** Keep the steps and swap the truth. Say which balances traded places. */
+function change(name) {
+  const old = version, all = new Set([...Object.keys(data.changes[old]), ...Object.keys(data.changes[name])]);
+  const before = Object.fromEntries([...all].map((key) => [key, record(key)]));
+  clear();
+  version = name;
+  if (!steps.length) return;
+  const said = [...all].sort().map((key) => {
+    const moved = record(key).rows.filter((row, i) => row.balance !== before[key].rows[i].balance);
+    const seen = steps.includes(key) ? '' : ' You have not asked it yet.';
+    return `${label(key)}: the entries of ${moved[0].ref} for ${list(moved.map((row) => day(row.date)))} have traded places.${seen}`;
+  });
+  changed = `${said.join(' ')} Everything else is the same, including every paper from the company.`;
+}
+
+function mark() {
+  const truth = data.answers[version], message = submission(), answer = JSON.parse(message);
+  const same = (a, b) => a.length === b.length && a.every((item) => b.includes(item));
+  const marks = {
+    verdict: answer.verdict === truth.verdict,
+    amount: answer.amount === truth.amount,
+    items: same(answer.items, truth.items),
+    evidence: same(answer.evidence, truth.evidence),
+  };
+  sent = {answer, truth, message, marks, outcome: data.outcomes[version][answer.verdict], passed: Object.values(marks).every(Boolean)};
+}
+
+function readForm() {
+  const picked = (name) => [...document.querySelectorAll(`[name=${name}]:checked`)].map((box) => box.value);
+  const digits = $('#amount').value.replace(/\D/g, '');
+  draft.verdict = picked('verdict')[0] ?? null;
+  draft.items = picked('item');
+  draft.evidence = picked('evidence');
+  draft.amount = digits === '' ? null : Number(digits);
+  draft.why = draft.because = null;
+  $('#amount').disabled = draft.verdict === 'insufficient';
+  $('#draft').textContent = submission();
+}
+
+function refresh() {
+  render();
+  $('#question').focus({preventScroll: true});
+  const top = $('#panel').getBoundingClientRect().top;
+  if (top < 0 || top > innerHeight / 2) $('#panel').scrollIntoView();
+}
+
+document.addEventListener('click', (event) => {
+  const hit = (query) => event.target.closest(query);
+  if (hit('[data-do]')) open(hit('[data-do]').dataset.do);
+  else if (hit('[data-node]')) open(hit('[data-node]').dataset.node);
+  else if (hit('[data-version]')) {
+    change(hit('[data-version]').dataset.version);
+    $(`[name=version][value=${version}]`).checked = true;
+  } else if (hit('#fill')) draft = careful(look());
+  else if (hit('#restart')) { clear(); steps = []; }
+  else if (hit('#undo')) {
+    if (sent) sent = null;
+    else if (answering) answering = false;
+    else { clear(); steps.pop(); }
+  } else return;
+  refresh();
+});
+document.addEventListener('change', (event) => {
+  if (event.target.name === 'version') { change(event.target.value); render(); }
+});
+document.addEventListener('input', (event) => { if (event.target.closest('#answer')) readForm(); });
+document.addEventListener('submit', (event) => { event.preventDefault(); readForm(); mark(); refresh(); });
+for (const [type, on] of [['pointerover', true], ['focusin', true], ['pointerout', false], ['focusout', false]]) {
+  $('#panel').addEventListener(type, (event) => {
+    const key = event.target.closest('[data-do]')?.dataset.do;
+    if (key && key !== 'answer') document.querySelector(`[data-node="${key}"]`).classList.toggle('hint', on);
+  });
+}
+
+$('#rules').innerHTML = [...start.rules, start.limits].map((rule) => `<li>${prose(rule)}</li>`).join('');
+$('#opening').textContent = JSON.stringify(start, null, 2);
+render();
+const watch = new ResizeObserver(() => drawLines(look()));
+watch.observe($('#graph'));
+}
+</script>
+</body>
+</html>

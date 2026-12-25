@@ -20,7 +20,7 @@ python3.11 -m venv .venv
 .venv/bin/python -m scandalgen --db runs/first-look/demo.sqlite verify runs/first-look/03082062
 ```
 
-Expect 220 tests to pass. On Windows, two tests of Unix file permissions fail. The portable run builds a small database and reproduces three example triplets with saved planning choices. It needs no API key or bulk download. Choose a fresh output directory for each run. Open [docs/review.html](docs/review.html) locally to explore the evidence and reveal each solution.
+Expect 234 tests to pass. Nine of them click through a web page and are skipped without Chrome or Edge. On Windows, two tests of Unix file permissions fail. The portable run builds a small database and reproduces three example triplets with saved planning choices. It needs no API key or bulk download. Choose a fresh output directory for each run. Open [docs/review.html](docs/review.html) locally to explore the evidence and reveal each solution.
 
 ## Investigate a company whose papers may be false
 
@@ -31,7 +31,7 @@ The investigation desk covers five use cases. Is the collateral real and pledged
 .venv/bin/python -m scandalgen.desk --db runs/first-look/demo.sqlite evaluate
 ```
 
-A dummy model plays the investigator, so this runs offline. [Five use cases](docs/use-cases.md) has a worked example, the limits and the way to connect a real model.
+A dummy model plays the investigator, so this runs offline. [Five use cases](docs/use-cases.md) has a worked example, the limits and the way to connect a real model. Open the [interactive guide](docs/interactive-guide.html) locally to make each decision of the cash example yourself.
 
 ## Generate a new case
 

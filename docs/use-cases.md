@@ -26,6 +26,8 @@ Every case comes in three versions. In one, some lines fail. In another, every l
 
 PCS Business Systems Limited filed £949,221 of cash at 31 May 2026. In the `cash` case with seed 1, its schedule spreads that amount over six accounts. Each bank then reports its balances for three month-ends. The rule says that an account is worth the balance its bank reports for 31 May.
 
+Open the [interactive guide](interactive-guide.html) locally to make each decision of this case yourself and watch the evidence join up as a graph.
+
 The last three columns show that balance in each version, in pounds.
 
 | Account | Bank | Company says | Misstatement | Consistent | Insufficient |
@@ -90,6 +92,12 @@ The [tests](../tests/test_use_cases.py) were written before the code. They work 
 - The opening message and the company's papers are identical in all three versions.
 - The planted error is at least 10% of the claim.
 - Nothing contacts a network.
+
+The [tests of the interactive guide](../tests/test_interactive_guide.py) click through 243 routes and check that the real desk marks every answer the way the page does. After a change to the desk, rebuild the data in the page.
+
+```sh
+.venv/bin/python -m examples.guide runs/first-look/demo.sqlite docs/interactive-guide.html
+```
 
 ## Limits
 

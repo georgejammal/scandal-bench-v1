@@ -12,6 +12,7 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from random import Random
 
@@ -51,8 +52,17 @@ DRIVER = """
   const all = (q) => [...document.querySelectorAll(q)];
   const gather = (name, value) =>
     Object.fromEntries(all(`[data-${name}]`).map((n) => [n.dataset[name], n.dataset[value] ?? '']));
+  const wide = document.documentElement.clientWidth;
+  const isCut = (n) =>
+    n.getBoundingClientRect().right > wide + 1 ||
+    (n.matches('.scroll') && n.scrollWidth > n.clientWidth + 1);
+  const cut = () =>
+    all('body *:not(#report)').filter(isCut).map((n) => n.outerHTML.slice(0, 80));
   const read = (withText) => ({
     question: $('#question').textContent,
+    claim: $('#claim').textContent,
+    cut: withText ? cut() : [],
+    panelTop: $('#panel').getBoundingClientRect().top / innerHeight,
     daysLeft: Number($('#days-left').textContent),
     form: Boolean($('#answer')),
     options: all('[data-do]').map((b) => ({
@@ -71,12 +81,17 @@ DRIVER = """
     const wrong = (box) => wanted.includes(box.value) !== box.checked;
     all(`[name=${name}]`).filter(wrong).forEach((box) => box.click());
   };
-  const run = ({version, steps, answer}) => {
+  const run = ({version, steps, answer, map}) => {
     $(`[name=version][value=${version}]`).click();
     $('#restart').click();
-    const seen = [read(!steps)];
-    const press = (button) => { button?.click(); seen.push(read(!steps)); };
-    if (steps) steps.forEach((key) => press($(`[data-do="${key}"]`)));
+    const full = map || !steps;
+    const seen = [read(full)];
+    const press = (button) => {
+      if (map) scrollTo(0, 0);
+      button?.click();
+      seen.push(read(full));
+    };
+    if (steps) steps.forEach((key) => press($(`[data-${map ? 'node' : 'do'}="${key}"]`)));
     else for (let i = 0; i < 20 && !$('#answer'); i++) press($('[data-careful]'));
     if (!$('#answer')) $('[data-do=answer]').click();
     if (answer) {
@@ -87,6 +102,11 @@ DRIVER = """
       $('[name=amount]').dispatchEvent(new Event('input', {bubbles: true}));
     } else $('#fill').click();
     $('#send').click();
+    const again = () => all('[data-node]').map((n) => {
+      n.click();
+      const card = $('[data-reply]')?.dataset.reply;
+      return {key: n.dataset.node, disabled: n.disabled, card, marked: Boolean($('#result'))};
+    });
     return {
       seen,
       messages: all('[data-message]').map((c) => c.textContent),
@@ -94,6 +114,7 @@ DRIVER = """
       passed: $('#result').dataset.passed === 'true',
       outcome: $('#result').dataset.outcome,
       said: $('#outcome').textContent,
+      again: again(),
     };
   };
   let report;
@@ -104,7 +125,7 @@ DRIVER = """
 """
 
 
-def click_through(plays):
+def click_through(plays, width=1200):
     """Play every route in one browser run and return what the page showed."""
     page = PAGE.read_text(encoding="utf-8") + DRIVER.replace("PLAYS", json.dumps(plays))
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
@@ -121,7 +142,7 @@ def click_through(plays):
             "--disable-extensions",
             "--disable-sync",
             "--host-resolver-rules=MAP * ~NOTFOUND",
-            "--window-size=1200,1000",
+            f"--window-size={width},1000",
             f"--user-data-dir={Path(d) / 'profile'}",
             "--dump-dom",
             copy.as_uri(),
@@ -190,7 +211,8 @@ class Page(Base):
             self.assertEqual(data["outcomes"][version], OUTCOMES[version])
 
     def test_it_is_up_to_date(self):
-        self.assertEqual(embed(self.text, export(self.graph)), self.text)
+        remedy = "rebuild it with examples/guide.py, as docs/use-cases.md explains"
+        self.assertEqual(embed(self.text, export(self.graph)), self.text, remedy)
 
     def test_it_loads_nothing_from_anywhere(self):
         self.assertNotRegex(self.text, r"(?i)https?:|\bsrc=|@import|url\(|fetch\(|XMLHttpRequest")
@@ -216,9 +238,16 @@ class Clicks(Base):
         super().setUpClass()
         guided = [{"version": version} for version in VERSIONS]
         others = [cls.wander(Random(seed), VERSIONS[seed % 3]) for seed in range(240)]
-        played = click_through(guided + others)
+        needed = [" ".join(key) for key in cls.cases["consistent"].answer["evidence"]]
+        cheap = [key for key in cls.records["consistent"] if cls.cost(key) < 5]
+        route = [*(key for key in cheap if key not in needed), *needed[::-1]]
+        taps = [{"version": version, "steps": route, "map": True} for version in VERSIONS]
+        with ThreadPoolExecutor() as pool:
+            narrow = pool.submit(click_through, taps, width=500)
+            played = click_through(guided + others)
         cls.guided = dict(zip(VERSIONS, played))
         cls.others = list(zip(others, played[3:]))
+        cls.narrow = narrow.result()
 
     @classmethod
     def wander(cls, rng, version):
@@ -356,6 +385,30 @@ class Clicks(Base):
         rows = [row for row in rows if date is None or row.get("date", date) == date]
         values = [row.get("stated", row.get("balance")) for row in rows]
         return {f"£{value:,}" for value in values if type(value) is int}
+
+    def test_the_claim_names_the_filing_it_comes_from(self):
+        source = self.start["claim"]["filed"]["source"]
+        for result in self.guided.values():
+            for view in result["seen"]:
+                self.assertIn(source[:14], view["claim"])
+
+    def test_replies_can_be_read_again_after_the_answer_and_nobody_new_can_be_asked(self):
+        for result in [*self.guided.values(), *(result for _, result in self.others)]:
+            opened = {key for key, step in result["seen"][-1]["records"].items() if step}
+            for node in result["again"]:
+                self.assertTrue(node["marked"])
+                self.assertEqual(node["disabled"], node["key"] not in opened)
+                if node["key"] in opened:
+                    self.assertEqual(node["card"], node["key"])
+
+    def test_a_narrow_window_shows_the_reply_and_cuts_nothing_off(self):
+        for result in [*self.guided.values(), *self.narrow]:
+            for view in result["seen"]:
+                self.assertEqual(view["cut"], [])
+        for result in self.narrow:
+            for before, view in zip(result["seen"], result["seen"][1:]):
+                if before["records"] != view["records"]:
+                    self.assertLess(view["panelTop"], 0.5)
 
     def test_every_outcome_is_explained(self):
         said = {}
