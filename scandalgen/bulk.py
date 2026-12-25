@@ -30,10 +30,13 @@ CREATE TABLE IF NOT EXISTS filing(id TEXT PRIMARY KEY,company TEXT,period TEXT,a
 
 
 def private(path):
-    """Let nobody but the owner open this file. Windows ignores the mode and needs a list."""
-    os.chmod(path, 0o600)
-    if os.name == "nt":  # the owner, the system and the administrators, as for a private folder
-        who = "*S-1-3-4:F", "*S-1-5-18:F", "*S-1-5-32-544:F"
+    """Let nobody but the owner open this file or folder. Windows ignores modes and needs a list."""
+    folder = Path(path).is_dir()
+    os.chmod(path, 0o700 if folder else 0o600)
+    if os.name == "nt":
+        full = "(OI)(CI)F" if folder else "F"  # new files take over the list of their folder
+        people = "S-1-3-4", "S-1-5-18", "S-1-5-32-544"  # the owner, system and administrators
+        who = [f"*{person}:{full}" for person in people]
         command = ["icacls", path, "/inheritance:r", "/grant:r", *who]
         subprocess.run(command, check=True, capture_output=True)
 

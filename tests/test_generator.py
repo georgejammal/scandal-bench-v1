@@ -1,11 +1,13 @@
 import copy
 import io
 import json
+import os
 import sqlite3
 import tempfile
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 from scandalgen import F, Infeasible, Replay, verify, verify_directory
 from scandalgen.api import recorded
@@ -406,6 +408,17 @@ class ConsistencyTests(Base):
             self.assertEqual(main(prefix + ["verify", dest]), 0)
             self.assertEqual(access(dest), 0o700)
             self.assertEqual(access(dest + ".jsonl"), 0o600)
+
+    def test_exported_folder_is_private_on_any_python(self):
+        """On Windows, Python ignored the mode of a new folder until 3.11.10."""
+        mkdir = os.mkdir
+        with tempfile.TemporaryDirectory() as d:
+            open_to_all(d)
+            with mock.patch.object(os, "mkdir", lambda path, mode=0o777: mkdir(path)):
+                path = self.generate().export(Path(d) / "case")
+            self.assertEqual(access(path), 0o700)
+            if os.name == "nt":  # elsewhere nobody gets past the folder
+                self.assertEqual(access(path / "private.json"), 0o600)
 
     def test_sample_is_private(self):
         with tempfile.TemporaryDirectory() as d:

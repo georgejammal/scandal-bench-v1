@@ -11,6 +11,7 @@ from pathlib import Path
 from pydantic import ValidationError
 
 from . import planner
+from .bulk import private
 from .engine import render, simulate
 from .graph import NOTICE, Graph
 from .model import Infeasible, digest, encode, guard
@@ -62,6 +63,7 @@ class Case:
     def export(self, directory):
         path = Path(directory)
         path.mkdir(exist_ok=False, parents=True, mode=0o700)
+        private(path)
         write_json(path / "private.json", self.payload)
         for name in VARIANTS:
             folder = path / self.payload["folders"][name]
