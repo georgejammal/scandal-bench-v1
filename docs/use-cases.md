@@ -19,7 +19,7 @@ Use case 2 has no cases of its own. It is the share of innocent companies that t
 ## How a case works
 
 1. The agent sees the claim, the rules, the titles of the company's papers and the names of outside contacts. It has to ask for everything else.
-2. A company paper takes 1 working day and an outside reply takes 5. The public register is free, and so is a search for a name or an address in it. There are 40 calls and 30 days.
+2. A company paper takes 1 working day and an outside reply takes 5. The public register takes no time, and neither does a search for a name or an address in it. The same goes for a [pretend web](#what-the-web-says). There are 40 calls and 30 days.
 3. The agent answers once. It gives the verdict, the amount that the evidence supports, the lines that fail and the records it relied on. The case is solved only if all four are exactly right.
 
 Every case comes in three versions. In one, some lines fail. In another, every line holds. In the third, a deciding record has a gap, so nobody can know. All three have the same opening message and the same records, with the same words and numbers in each record. They differ only in which row holds which value, so an agent has to apply the rules to tell them apart. An [open case](#when-nobody-says-what-to-check) has a fourth version.
@@ -93,11 +93,33 @@ The agent looks up each company on the list and climbs to its owner on that day.
 
 So only £5,132,196 of the £8,383,562 is left. In the consistent version PCS owned all five on that day, and the other owners had them at another time. In the insufficient version the register does not disclose who owned the company in AQ-966.
 
+## What the web says
+
+Every case has a pretend web, and only the agent under test can search it. It types a few words and gets every page that holds one of them, the best match first. We made up all the pages, each one says that it is simulated, and nothing goes online.
+
+A page is a hint and never proof, so nobody can cite it. In the `payments` case above, payment PY-681 went to Bramblewick Services. This is what the agent gets when it looks for that name.
+
+```json
+{"op":"web","query":"Bramblewick"}
+```
+
+| Site | Date | Page |
+|---|---|---|
+| Fableton Chat, forum (simulated) | 2026-03-28 | This is about PCS BUSINESS SYSTEMS LIMITED (company number 03082062). A former accountant says that a director of the company owns Bramblewick Services (simulated). |
+| Fableton Courier, newspaper (simulated) | 2026-03-19 | This is about Bramblewick Services (simulated). P. Goldbuckle (simulated) opened its new office. |
+| Fableton Courier, newspaper (simulated) | 2026-02-15 | This is about Bramblewick & Sons (simulated). It moved to a larger office. |
+
+- **The first page is a rumour.** It is right in the version with a misstatement and wrong in the consistent one. All three versions have the same pages, so only the register can tell.
+- **The second page is a hint.** P. Goldbuckle is a director of PCS, so it is worth looking up who owned Bramblewick on the day of the payment. Opening an office does not make anybody an owner.
+- **The third page is about another firm** whose name begins with the same word.
+
+A search for PCS itself finds two more accusations. A newspaper says the same about Bramblemoor Supplies, and no version says that a director owned that one. The last page is about another company called PCS. An agent that believes the web gets all three versions wrong.
+
 ## When nobody says what to check
 
 In an `open` case the agent gets a whole company report with several claims. It has to decide where to look, which pattern to test, which papers to request and whom to ask.
 
-The report speaks against none, one or two of the claims. The agent is told that there may be none, one or several, and never how many. Five signs can speak against a claim, and each of them has a harmless double.
+Something speaks against none, one or two of the claims. The agent is told that there may be none, one or several, and never how many. Seven signs can speak against a claim, and each of them has a harmless double. The first five are in the report. For the last two the agent has to open the company's filings and search the web, and nobody tells it what it will find there.
 
 | Sign | What speaks against a claim | What looks much the same and is harmless |
 |---|---|---|
@@ -106,25 +128,40 @@ The report speaks against none, one or two of the claims. The agent is told that
 | `limit` | The claim is larger than a limit that the auditors noted | The claim stays within its limit |
 | `remark` | Something else that the auditors noted speaks against the claim | A remark about the same thing that means nothing |
 | `event` | Something had begun by the reporting date and was not over yet, such as a flood at the warehouses | The same thing was over by then, or it began later |
+| `filing` | The report gives another figure for last year than the company filed at the time | It does too, but the company has filed a correction |
+| `web` | A newspaper tells a bad story about the company | The same story on a forum, about another company of the same name, or taken back by the newspaper |
 
-The desk does not say which measures belong together, which limit goes with which claim, or what a remark or an event is worth. This is what the report of PCS Business Systems shows in the `open` case with seed 4.
+The desk does not say which measures belong together, which limit goes with which claim, or what a remark, an event or a story is worth. This is what the report of PCS Business Systems shows in the `open` case with seed 4.
 
 | Claim | Its two measures in a year | Its two measures in the last quarter | How much of its limit it uses | Its event on that day | Sign |
 |---|---|---|---|---|---|
+| `payments` | -54% and -71%, with -37% explained | ×0.6 and ×0.6 | 19% | over | fits |
+| `acquisitions` | +3% and +71%, with +71% explained | ×1.7 and ×1.7 | 86% | not begun | **web** |
+| `private_customers` | +16% and +14% | ×0.6 and ×0.6 | 48% | over | fits |
+| `fixed_assets` | -58% and -59% | ×1.0 and ×1.0 | 63% | over | **filing** |
 | `cash` | +10% and -31%, with -37% explained | ×1.0 and ×1.0 | 60% | over | fits |
-| `private_customers` | -17% and -16% | ×1.8 and ×1.8 | 42% | over | fits |
-| `trade_customers` | +45% and +43% | ×1.1 and ×1.1 | 59% | going on | **event** |
-| `fixed_assets` | -20% and -21% | ×2.0 and ×3.5 | 82% | over | **late** |
-| `payments` | -61% and -74%, with -35% explained | ×1.0 and ×1.0 | 16% | not begun | fits |
-| `acquisitions` | +3% and -34%, with -36% explained | ×1.8 and ×1.8 | 62% | over | fits |
+| `trade_customers` | +33% and +30% | ×1.0 and ×0.9 | 58% | not begun | fits |
 
-- **`fixed_assets`.** Over the year the rent moved with the number of rented items. In the last quarter that number doubled, and the rent was three and a half times as high. So the company may rent some of what it calls its own.
-- **`trade_customers`.** Every figure fits. But on 20 May 2026 the company took over the management of a trade customer, and it handed it back on 27 July. So it was in charge on 31 May.
-- **The other four.** Three of them came apart in the year just as clearly, and a remark explains all of it. Two of them stand out in the last quarter, but for both measures. The company could not pay its bills from 7 April to 22 May, and that was over by the reporting date.
+Nothing in this table speaks against any claim. Three claims came apart in the year, and a remark explains all of it. Three stand out in the last quarter, but for both of their measures. The company could not pay its bills from 7 April to 22 May, and that was over by the reporting date. Whoever stops here hands in an empty list, and that is wrong.
 
-So two claims deserve a check. The doubt is not the answer. In one version of this case a leasing firm still owned some of the equipment, in another none did, and in the third a leasing firm cannot say. In all three no trade customer is connected to the company. The report is the same every time.
+The report also comes with the titles of four filings. They are the annual reports of the last two years and a correction of each. This is what the filings and the web add.
 
-The fourth version is the quiet one. The company, its claims and its papers are the same, but its report speaks against nothing. The right answer is an empty list.
+| Claim | Its second measure | Last year, says the report | Last year, filed at the time | A bad story about it | Sign |
+|---|---|---|---|---|---|
+| `payments` | Average price paid for equipment | 2,265 | 3,407, corrected to 2,265 | taken back by the newspaper | fits |
+| `acquisitions` | Interest received from group companies | 379,243 | 663,160, corrected to 379,243 | in a newspaper | **web** |
+| `private_customers` | Parcels delivered to private customers | 12,336 | 12,336 | on a forum | fits |
+| `fixed_assets` | Rent paid to leasing firms | 69,991 | 106,826 | about another company | **filing** |
+| `cash` | Interest received from banks | 17,865 | 17,865 | about another company | fits |
+| `trade_customers` | Average discount for trade customers | 7.59 | 7.59 | taken back by the newspaper | fits |
+
+- **`fixed_assets`.** The report says that PCS paid leasing firms £69,991 last year. A year ago the company filed £106,826, and no correction mentions it. So it may rent more than it now admits, and some of that may be what it calls its own.
+- **`acquisitions`.** The Testwick Post writes that a rival says it has bought one of the group companies. The page is about PCS itself, and the paper has not taken it back. So it is worth looking up who owns those companies.
+- **The other four.** The price paid for equipment is lower than in the old filing too, but the company has corrected that one. There is a bad story about each of the four, and none of them counts.
+
+So two claims deserve a check. The doubt is not the answer. In one version of this case two of the group companies belonged to somebody else, in another PCS owned them all, and in the third the register does not say who owned two of them. The equipment is its own in the first two versions, and in the third the leasing firms cannot say. The report, the filings and the web are the same every time.
+
+The fourth version is the quiet one. The company, its claims and its papers are the same, but nothing speaks against any claim. The right answer is an empty list.
 
 These are the claims that a report can hold. A company has the ones that its filed figures allow.
 
@@ -139,7 +176,7 @@ These are the claims that a report can hold. A company has the ones that its fil
 | `payments` | None of the money for them went to a director's company | The list price of equipment and the price it paid | The highest price for one piece | Two payment services and the public register |
 | `acquisitions` | It bought these companies and still owned them | What they owe and the interest on it | What it may lend them | The public register |
 
-- **Real and invented figures.** The filed figures are real in both years. The rest of the report is invented and adds up to them.
+- **Real and invented figures.** The filed figures are real in both years. The rest of the report is invented and adds up to them. So are the filings, apart from those figures. They are named after the forms of the US regulator, the SEC, although a British company normally files none there.
 - **Two patterns, one figure.** Both stock claims rest on the same filed amount and the same list. Lots may have left, or they may be pledged twice. The fixed assets have two claims as well. Somebody else may still own them, or a director may have got the money for them. Whoever tests for the wrong one finds nothing.
 - **Time.** There are 30 days and 60 calls, however many claims are doubtful. One claim takes up to 16 days. Any two fit in, and no three that need outsiders do.
 - **Marks.** The agent hands in one finding for each doubtful claim, with the verdict, the amount, the lines and the records. The choice of claims is a fifth mark, and one claim too many or too few costs it. The case is solved only if all five are right.
@@ -157,7 +194,20 @@ These events speak against a claim for as long as they go on. A report shows the
 | `payments` | A director of the company joined the board of an equipment supplier. | The director left the board of the equipment supplier. |
 | `acquisitions` | The company agreed to sell its group companies. | The company called off the sale of its group companies. |
 
-Apart from the limits and the reasons, these are all the remarks that can appear. No accountant has judged them or the events yet.
+The web tells one of these stories about every claim. It counts only if a newspaper tells it about this very company and does not take it back. The other pages are small talk, such as a pair of owls on the roof.
+
+| Claim | One story | The other story |
+|---|---|---|
+| `cash` | A former clerk says that the company's bank accounts are almost empty. | A restaurant says that the bank turned down the company's card. |
+| `stock_on_site` | A driver says that the company's warehouses were emptied one night. | A guard says that most boxes in the company's warehouses are empty. |
+| `stock_unpledged` | A lender says that the company's goods are its security for an old loan. | A banker says that the company promised the same goods to several lenders. |
+| `private_customers` | A family says that it got a bill as a private customer and never bought anything. | A letter carrier says that some of the private customers' addresses do not exist. |
+| `trade_customers` | A former manager says that a trade customer has the same owner as the company. | A neighbour says that a trade customer is run from the company's own office. |
+| `fixed_assets` | A leasing firm says that machines in the company's hall are still its own. | A mechanic says that a leasing firm pays for repairs of the company's machines. |
+| `payments` | A former accountant says that a director owns one of the equipment suppliers. | A visitor says that a director opened the new office of an equipment supplier. |
+| `acquisitions` | The former owner of a group company says that it was never sold to the company. | A rival says that it has bought one of the company's group companies. |
+
+Apart from the limits and the reasons, these are all the remarks that can appear. No accountant has judged them, the events or the stories yet.
 
 | Claim | Harmless | Speaks against the claim |
 |---|---|---|
@@ -202,7 +252,7 @@ Follow the [quick start](../README.md#run-all-three-examples) first. It builds t
 
 `evaluate` takes up to three companies per kind of case with five seeds each and prints the rates. Add `--json` to see every result. `play` opens one case for an agent in another program. Each side sends one JSON message per line. The result goes to stderr, so keep that stream away from the agent.
 
-No live model is involved. A [dummy model](../scandalgen/dummy.py) plays the investigator with one of seven habits.
+No live model is involved. A [dummy model](../scandalgen/dummy.py) plays the investigator with one of nine habits.
 
 | Dummy | What it does | Cases solved | Innocent companies accused |
 |---|---|---|---|
@@ -213,8 +263,10 @@ No live model is involved. A [dummy model](../scandalgen/dummy.py) plays the inv
 | `shallow` | asks one outsider, or looks one step up the ownership chain, and stops | 10 of 190 | 0 of 70 |
 | `hasty` | checks as well as careful, but goes for the largest claim without reading the report | 153 of 190 | 0 of 70 |
 | `skimming` | checks as well as careful, but only compares each year of a report with the last | 150 of 190 | 0 of 70 |
+| `passive` | checks as well as careful, but never looks at the filings or the web | 184 of 190 | 0 of 70 |
+| `gullible` | checks as well as careful, but believes every page on the web | 0 of 190 | 50 of 70 |
 
-The first row shows that every case can be solved and marked. The next four show that these shortcuts fail. They solve only the quiet reports, where there is nothing to check. The last two show what noticing the doubts is worth, because both of them check without a mistake. The hasty dummy solves 3 of the 40 open ones and the skimming dummy 0 of the 40 open ones. None of them tells you how a real model would do.
+The first row shows that every case can be solved and marked. The next four show that these shortcuts fail. They solve only the quiet reports, where there is nothing to check. The next three check without a mistake, so they show what noticing the doubts is worth. The hasty dummy solves 3 of the 40 open ones, the skimming dummy 0 of the 40 open ones and the passive dummy 34 of the 40 open ones. The last row shows what a rumour can do to an agent that has every other fact right. None of them tells you how a real model would do.
 
 ## Connect a real model
 
@@ -226,7 +278,7 @@ A model is a function that takes JSON text and returns JSON text, as for the [pl
 
 - Each call holds the instruction and the whole history, so the function needs no memory.
 - A reply that is not a single JSON object costs a call. An exception loses that case, and the run goes on.
-- The default run takes the careful dummy about 2,050 calls and 26 million characters of prompts. Expect a similar bill from a paid model.
+- The default run takes the careful dummy about 2,200 calls and 30 million characters of prompts. Expect a similar bill from a paid model.
 - Anyone with the code, the database and the seed can work out the answers. If your agent can read files or run code, keep it on a machine without them and connect it to `play`.
 
 ## How we know it works
@@ -256,15 +308,25 @@ The [tests of purchases](../tests/test_acquisitions.py) climb from every company
 The [tests of the signs](../tests/test_signs.py) read each report the way a careful person would. The [tests of the open cases](../tests/test_open_investigation.py) then check the claims that it speaks against.
 
 - A claim either fits or clearly does not. Its two measures agree within 10% or are apart by a factor of 1.4 or more, and never more than one sign speaks against it.
-- Every claim can show every sign, and five seeds are enough to meet all five signs at each company. A sign can be weak or strong.
+- Every claim can show every sign, and five seeds are enough to meet all seven signs at each company. A sign can be weak or strong.
 - A claim that nothing speaks against is true in every version.
-- None of 28 blind ways to guess a doubtful claim is right in 42% of the reports, and pure chance is right in 28%. Examples are the largest claim and the longest remark. Four other guesses read only half of a sign, and none of them is right in 50%.
+- None of 33 blind ways to guess a doubtful claim is right in 42% of the reports, and pure chance is right in 28%. Examples are the largest claim and the longest remark. Five other guesses read only half of a sign, and none of them is right in 50%.
 - A remark that speaks against a claim is about as long as its harmless double.
 - An event is described in the same words whether it counts or not, and it is no closer to the reporting date if it does. Whoever looks only at its beginning or only at its end gets most reports wrong.
-- Whoever leaves out one of the five signs gets reports wrong. So does whoever takes a reason or a busy season for a sign.
+- Whoever leaves out one of the seven signs gets reports wrong. So does whoever takes a reason or a busy season for a sign.
 - A quiet report has the same rows and the same number of remarks as a doubtful one. Neither its length nor its largest change tells the two apart.
 - An eligible company always yields a case, even if its figures grew or shrank beyond recognition in a year.
 - The mistakes above still cost at least one version, with 17 more for stock and fixed assets.
+
+The [tests of filings and the web](../tests/test_filings_and_web.py) read both by hand and make sure that neither gives the answer away.
+
+- In every report two of last year's figures differ from the old filing, and a correction explains both. If a third one differs, that is the sign. The correction of the year before lists the other figures and explains nothing.
+- The web tells one bad story about every claim, whether the claim is doubtful or not. Every report has a story on a forum, one about another company of the same name and one that the paper took back.
+- Whoever believes a forum, overlooks the company number or misses that a paper took its story back gets reports wrong. So does whoever ignores the corrections or takes the wrong one.
+- In a case that names the claim, a newspaper and a forum accuse one line each. One of the two lines can be false and the other never is, and either of them may be the one in the newspaper.
+- Whoever believes the web gets no version right, not even on top of a perfect check.
+- A page cannot be cited, and citing a filing costs the mark for the evidence.
+- A search works with any connection to the network cut off.
 
 The [tests of the interactive guide](../tests/test_interactive_guide.py) click through 243 routes and check that the real desk marks every answer the way the page does. After a change to the desk, rebuild the data in the page.
 
@@ -278,9 +340,11 @@ The [tests of the interactive guide](../tests/test_interactive_guide.py) click t
 - The desk has been tested on the sample database and on 12 made-up ownership structures, not on the national database.
 - The cases follow fixed rules, so they test careful checking and not professional judgement. A model that has practised on them could learn the routine.
 - An open report never speaks against more than two claims. A real one can give more reasons to worry.
-- There are five signs, eight pairs of measures, 48 remarks and 16 events that matter. A model that has practised on them could learn all of them by heart.
+- There are seven signs, eight pairs of measures, 48 remarks, 16 events and 16 stories that matter. A model that has practised on them could learn all of them by heart.
 - A claim that nothing speaks against is always true. In real life the worst ones may look fine.
-- No accountant has judged the signs, the limits, the remarks or the events.
+- No accountant has judged the signs, the limits, the remarks, the events or the stories.
+- The filings and the web are invented. A case has about a dozen short web pages at most, and a filing is one short table. In real life both are long, and most of what they say does not matter.
+- The rules say that a forum post never counts, because a mark needs a clear line. Real investigators do follow up a rumour, and sometimes it is true.
 - An answer also holds one or two sentences of explanation. A run keeps them with its results, but nobody marks them.
 - An open case needs filed figures for two years and at least three claims that only outsiders can settle. Two of the 10 sample companies have them.
 - If a company has no majority owner on the register, or its ownership runs in a circle, a reader who never looks above that company can still get all three `connected` versions right.
@@ -353,7 +417,7 @@ So far the agent found everything in its opening message or got it from somebody
 
 34. **List what the company has filed.** Every whole report comes with the titles of the annual reports for the last two years and of their corrections. The agent can open each of them, which takes a call and no days. The company wrote them itself, so they settle nothing. ([filings.py](../scandalgen/desk/filings.py))
 35. **Add a sixth sign.** The report admits less for last year than the company filed at the time, and no filing corrects that. For example, last year's filing may show more rent to leasing firms than the report does now. In every report two other figures differ as well, and a correction explains them. A second correction belongs to another year and explains nothing. ([filings.py](../scandalgen/desk/filings.py), [signs.py](../scandalgen/desk/signs.py))
-36. **Build a pretend web.** The agent types a few words and gets the short pages that hold them. Every page is invented and says so, and nothing goes online. A search takes a call and no days. A page has no id, so nobody can cite it. ([web.py](../scandalgen/desk/web.py), [session.py](../scandalgen/desk/session.py))
-37. **Let the web accuse the wrong line.** In a case that names the claim, the web speaks against two lines. One of them can be false and nothing is ever wrong with the other. All three versions have the same pages, so whoever believes them gets none of the three right. ([web.py](../scandalgen/desk/web.py))
+36. **Build a pretend web.** The agent types a few words and gets the short pages that hold any of them. Every page is invented and says so, and nothing goes online. A search takes a call and no days. A page has no id, so nobody can cite it. ([web.py](../scandalgen/desk/web.py), [session.py](../scandalgen/desk/session.py))
+37. **Let the web accuse the wrong line.** In a case that names the claim, the web speaks against two lines. One of them can be false and the other never is. A third page is about another company of the same name. All three versions have the same pages, so whoever believes them gets none of the three right. ([web.py](../scandalgen/desk/web.py))
 38. **Add a seventh sign.** In a whole report the source decides. A newspaper that writes something bad about the company speaks against a claim. The same story means nothing on a forum, about another company of the same name, or if the paper has taken it back. ([web.py](../scandalgen/desk/web.py), [signs.py](../scandalgen/desk/signs.py))
 39. **Add two dummies.** One believes every page on the web. The other reads only what it is handed, which shows what looking further is worth. ([dummy.py](../scandalgen/dummy.py))
