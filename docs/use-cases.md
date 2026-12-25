@@ -186,3 +186,12 @@ That version told the agent which claim to check. The next steps make it find th
 12. **Leave time for one claim.** Checking all of them takes longer than the deadline allows. ([session.py](../scandalgen/desk/session.py))
 13. **Mark the choice.** The answer names the claim, which is a fifth mark. The report shows how often the right claim was picked, apart from how well it was checked. ([score.py](../scandalgen/desk/score.py), [report.py](../scandalgen/desk/report.py))
 14. **Add a hasty dummy.** It checks as well as the careful one but goes for the largest claim, which shows what the choice is worth. ([dummy.py](../scandalgen/dummy.py))
+
+Until then the desk knew only companies. It could not tell the story of a director who secretly owns a supplier. The last steps add people, addresses and payments, and they too came before their tests and code.
+
+15. **Invent people and addresses.** The company gets directors, and other companies get owners who are people. Each person has a name, a month of birth and an address. All of them are made up and marked as simulated, because the importer leaves real people out on purpose. ([payments.py](../scandalgen/desk/payments.py))
+16. **Let outsiders say where the money went.** The company lists its payments by supplier. A payment service says which company got each one, and when. ([payments.py](../scandalgen/desk/payments.py))
+17. **Search the register by name.** The agent can search for a person, a company or an address and learns which pages to open. A search proves nothing, so nobody can cite it. ([cases.py](../scandalgen/desk/cases.py), [session.py](../scandalgen/desk/session.py))
+18. **Judge each payment by its own day.** It fails if the company that got it belonged to someone who was a director on that day, directly or through other companies. ([rules.py](../scandalgen/desk/rules.py))
+19. **Add honest lookalikes.** Every case holds a namesake of a director, a shared address, someone who was a director at another time, a small stake, a company that a director bought later and a supplier that is paid through another company. ([payments.py](../scandalgen/desk/payments.py))
+20. **Put the claim into whole reports.** The sign of doubt is that the price paid for equipment outgrows its list price. ([suspicion.py](../scandalgen/desk/suspicion.py))

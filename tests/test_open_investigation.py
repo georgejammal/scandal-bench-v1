@@ -20,11 +20,11 @@ from tests import test_use_cases as single
 from tests.test_use_cases import GOEDHUIS, LAZY, PCS, VERSIONS, WJR, R, change, everything
 
 HOSTS = {
-    PCS: {"cash", "private_customers", "trade_customers", "fixed_assets"},
-    GOEDHUIS: {"cash", "stock_on_site", "stock_unpledged", "fixed_assets"},
+    PCS: {"cash", "private_customers", "trade_customers", "fixed_assets", "payments"},
+    GOEDHUIS: {"cash", "stock_on_site", "stock_unpledged", "fixed_assets", "payments"},
 }
-SEEDS = range(8)  # each claim of a company is the doubtful one twice
-EXAMPLE = PCS, 4  # the company and seed that docs/use-cases.md works through
+SEEDS = range(10)  # each claim of a company is the doubtful one twice
+EXAMPLE = PCS, 5  # the company and seed that docs/use-cases.md works through
 
 
 # --- A person who gets the whole report -------------------------------------------------
@@ -40,6 +40,7 @@ TOGETHER = {
         "Average discount for trade customers",
     ),
     "fixed_assets": ("Items rented from leasing firms", "Rent paid to leasing firms"),
+    "payments": ("Average list price of equipment bought", "Average price paid for equipment"),
 }
 
 
@@ -136,6 +137,7 @@ BY_HAND = {
     "private_customers": single.customers_by_hand,
     "trade_customers": single.connected_by_hand,
     "fixed_assets": unburdened_by_hand("owned", "leasing firm"),
+    "payments": single.payments_by_hand,
 }
 
 
@@ -198,6 +200,7 @@ MISTAKES = {
         **{name: LOTS[name] for name in CHARGES},
         "takes rented items for owned ones": relabel("rented", "owned"),
     },
+    "payments": single.MISTAKES["payments"],
 }
 
 # The figure that a claim is about, which is not always the one to compare with.
@@ -208,6 +211,7 @@ OWN = {
     "private_customers": "Owed by private customers",
     "trade_customers": "Owed by trade customers",
     "fixed_assets": "Fixed assets",
+    "payments": "Fixed assets",
 }
 
 
@@ -304,6 +308,7 @@ class Base(single.Base):
             register = found["paper", "Fixed asset register"]["rows"]
             rented = sum(row["status"] == "rented" for row in register)
             self.assertEqual(rented, rows["Items rented from leasing firms"]["this_year"])
+            self.assertEqual(amount["payments"], amount["fixed_assets"])
         if "private_customers" in amount:
             parts = [rows[f"Owed by {part} customers"] for part in ("private", "trade")]
             for year in ("last_year", "this_year"):
@@ -417,17 +422,20 @@ class FindsTheSuspicion(Base):
                 self.assertFalse(result["passed"])
 
     def test_one_figure_can_be_wrong_in_two_ways(self):
-        """Stock may be gone or pledged twice. Testing for the wrong one finds nothing."""
-        ways = {"stock_on_site": "stock_unpledged", "stock_unpledged": "stock_on_site"}
+        """Stock may be gone or pledged twice. Testing for the wrong one finds nothing.
+
+        A machine may belong to a leasing firm, or a director may have got the money for it.
+        """
+        ways = {"stock_on_site": "stock_unpledged", "fixed_assets": "payments"}
+        ways |= {other: name for name, other in ways.items()}
         seen = set()
-        for t in self.triplets(GOEDHUIS):
+        for t in self.triplets():
             start = Desk(t.cases["misstatement"]).start()
             claims = {claim["id"]: claim for claim in start["claims"]}
-            for part in ("paper", "filed"):
-                self.assertEqual(claims["stock_on_site"][part], claims["stock_unpledged"][part])
             chosen = doubtful(start)
             if chosen in ways:
                 seen.add(chosen)
+                self.assertEqual(claims[chosen]["filed"], claims[ways[chosen]]["filed"])
                 n, answer = investigate(t.cases["misstatement"], pick=insist(ways[chosen]))
                 self.assertEqual((answer["verdict"], answer["items"]), ("consistent", []))
                 n.desk.handle(answer)
@@ -452,14 +460,14 @@ class FindsTheSuspicion(Base):
                     self.assertGreater(days[a] + days[b] - (papers[a] == papers[b]), 20)
 
     def test_guessing_does_not_find_it(self):
-        """There are four claims, so a blind guess is right in one case out of four."""
+        """There are five claims, so a blind guess is right in one case out of five."""
         openings = [Desk(t.cases["consistent"]).start() for t in self.triplets(seeds=range(60))]
         shares = {}
         for name, guess in GUESSES.items():
             shares[name] = sum(guess(s) == doubtful(s) for s in openings) / len(openings)
             with self.subTest(guess=name):
-                self.assertLess(shares[name], 0.5 if name in HALFWAY else 0.4)
-        self.assertLess(sum(shares.values()) / len(shares), 0.33, shares)
+                self.assertLess(shares[name], 0.45 if name in HALFWAY else 0.35)
+        self.assertLess(sum(shares.values()) / len(shares), 0.27, shares)
 
     def test_a_large_change_is_no_sign_by_itself(self):
         """Harmless figures move as far as doubtful ones, unless a filed figure holds them."""
@@ -470,7 +478,7 @@ class FindsTheSuspicion(Base):
             for name in others(start):
                 if rows[TOGETHER[name][0]]["source"] != "filed accounts":
                     large.setdefault(name, []).append(abs(second(start, name)) > log(1.4))
-        self.assertEqual(len(large), 4)
+        self.assertEqual(len(large), 5)
         for name, moves in large.items():
             with self.subTest(claim=name):
                 self.assertGreater(sum(moves) / len(moves), 0.3)
@@ -511,6 +519,7 @@ class TheReport(Base):
                 self.assertEqual(row["last_year"], real[names[item], before])
 
     def test_the_parts_add_up_to_the_filed_figures(self):
+        """One list may cover the whole figure, or two lists may share it."""
         for t in self.triplets():
             start, found = everything(t.cases["consistent"])
             papers = {}
@@ -518,8 +527,9 @@ class TheReport(Base):
                 filed = claim["filed"]
                 papers.setdefault((filed["concept"], filed["amount"]), set()).add(claim["paper"])
             for (_, total), titles in papers.items():
-                lines = [row for title in titles for row in found["paper", title]["rows"]]
-                self.assertEqual(sum(row["stated"] for row in lines), total)
+                sums = [sum(r["stated"] for r in found["paper", title]["rows"]) for title in titles]
+                self.assertIn(total, (sum(sums), sums[0]))
+                self.assertIn(sum(sums), (total, len(sums) * total))
 
     def test_the_report_agrees_with_the_papers(self):
         for t in self.triplets():
@@ -709,7 +719,7 @@ class Marks(Base):
 class DummyModel(Base):
     def test_careful_solves_every_case(self):
         report = evaluate(self.triplets(), Dummy())
-        self.assertEqual((report["passed"], report["cases"]), (48, 48))
+        self.assertEqual((report["passed"], report["cases"]), (60, 60))
 
     def test_hasty_shows_what_the_choice_is_worth(self):
         """It solves every case with a given claim and most of the open ones defeat it."""
@@ -764,7 +774,7 @@ class Scale(Base):
         self.assertGreaterEqual(len(companies), 10)
         seen, counts = set(), set()
         for company in companies:
-            for seed in range(6):
+            for seed in range(7):
                 t = generate(g, company, "open", seed=seed)
                 self.assert_report_agrees(t.cases["consistent"])
                 for version in VERSIONS:
@@ -775,7 +785,7 @@ class Scale(Base):
                 seen.add(n.start["use_case"])
                 counts.add(len(n.start["claims"]))
         self.assertEqual(seen, set(TOGETHER))
-        self.assertEqual(max(counts), 6)
+        self.assertEqual(max(counts), 7)
         self.assertGreaterEqual(min(counts), 3)
 
     def test_eligible_companies_in_the_sample(self):
@@ -795,24 +805,34 @@ class Scale(Base):
             "long-ago": last_year(lambda f: {**f, "date": "2020-01-01"}),
             "half-year": last_year(lambda f: {**f, "date": "2025-11-30"}),
             "dollars": last_year(lambda f: {**f, "unit": "USD"}),
-            # Two claims share stock and trade debtors, so these have to be four times as large.
-            "small": last_year(lambda f: {**f, "value": 199_999}),
-            "small-now": lambda f, end: {**f, "value": 199_999} if f["date"] == end else f,
+            "small": last_year(lambda f: {**f, "value": 49_999}),
+            "small-now": lambda f, end: {**f, "value": 49_999} if f["date"] == end else f,
         }.items():
             with self.subTest(name):
                 g = self.altered(name, change_fact)
                 self.assertEqual(eligible(g, "open"), [])
                 with self.assertRaisesRegex(Infeasible, "at least three claims"):
                     generate(g, PCS, "open")
-        g = self.altered("large-enough", lambda f, end: {**f, "value": 200_000})
-        self.assertEqual(eligible(g, "open"), sorted(HOSTS))
 
-    def test_companies_with_unclear_owners_are_left_out(self):
-        """Nobody could tell which customers are connected, and that leaves two claims."""
+    def claims(self, graph, company):
+        start = Desk(generate(graph, company, "open").cases["consistent"]).start()
+        return {claim["id"] for claim in start["claims"]}
+
+    def test_a_figure_that_two_claims_share_has_to_be_larger(self):
+        """Otherwise one of the parts could be too small to matter."""
+        shared = {"stock_on_site", "stock_unpledged", "private_customers", "trade_customers"}
+        small = self.altered("small-parts", lambda f, end: {**f, "value": 199_999})
+        large = self.altered("large-parts", lambda f, end: {**f, "value": 200_000})
+        for company, names in HOSTS.items():
+            self.assertEqual(self.claims(small, company), names - shared)
+            self.assertEqual(self.claims(large, company), names)
+
+    def test_a_company_with_unclear_owners_is_not_asked_about_them(self):
+        """Nobody could tell which customers are connected, so the report leaves them out."""
         with self.g.connect() as db:
             link = dict(db.execute("SELECT * FROM psc WHERE company=?", (PCS,)).fetchone())
         g = self.altered("undated", lambda f, end: f, psc=[{**link, "since": ""}])
-        self.assertEqual(eligible(g, "open"), [GOEDHUIS])
+        self.assertEqual(self.claims(g, PCS), {"cash", "fixed_assets", "payments"})
 
     def test_a_company_may_grow_or_shrink_beyond_recognition(self):
         for name, change_fact in {
@@ -822,7 +842,7 @@ class Scale(Base):
             g = self.altered(name, change_fact)
             self.assertEqual(eligible(g, "open"), sorted(HOSTS))
             for company in HOSTS:
-                for seed in range(4):
+                for seed in range(5):
                     with self.subTest(name, company=company, seed=seed):
                         t = generate(g, company, "open", seed=seed)
                         self.assert_report_agrees(t.cases["consistent"])

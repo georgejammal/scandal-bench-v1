@@ -1,4 +1,4 @@
-"""The five use cases as acceptance tests, written before the code they describe.
+"""The use cases as acceptance tests, written before the code they describe.
 
 Each case is worked out here by hand, using only what the desk shows. The tests therefore
 do not rely on the generator's private answer or on the dummy model's reasoning.
@@ -29,7 +29,13 @@ from scandalgen.model import encode
 
 R = Path(__file__).resolve().parents[1]
 PCS, WJR, GOEDHUIS, WD40 = "03082062", "11779182", "15218543", "01755958"
-WHERE = {"collateral": GOEDHUIS, "cash": WJR, "connected": PCS, "customers": PCS}
+WHERE = {
+    "collateral": GOEDHUIS,
+    "cash": WJR,
+    "connected": PCS,
+    "customers": PCS,
+    "payments": PCS,
+}
 VERSIONS = ("misstatement", "consistent", "insufficient")
 LAZY = ("trusting", "suspicious", "cautious", "shallow")
 SEEDS = range(10)
@@ -54,8 +60,12 @@ class Notebook:
             self.cited.append(record["id"])
         return record
 
-    def in_force(self, row):
-        return row["from"] <= self.close and (row["to"] is None or row["to"] > self.close)
+    def search(self, name):
+        return self.desk.handle({"op": "search", "name": name})["found"]
+
+    def in_force(self, row, day=None):
+        day = day or self.close
+        return row["from"] <= day and (row["to"] is None or row["to"] > day)
 
 
 def cash_by_hand(n):
@@ -142,11 +152,63 @@ def connected_by_hand(n):
     return result
 
 
+# What a careless reader makes of an honest name. Nobody who reads with care ever sees it.
+CULPRIT = "taken for a director", "0000-00"
+
+
+def recipient(n, payment):
+    """The company with the name and the address that the payment service gives."""
+    hits = [hit for hit in n.search(payment["paid_to"]) if hit["role"] == "company"]
+    right = [hit["page"] for hit in hits if hit["address"] == payment["address"]]
+    return right[0] if right else hits[0]["page"]
+
+
+def people_behind(n, number, day, pages):
+    """Who controls a company on one day. None stands for an owner who is not disclosed."""
+    people, waiting = set(), [number]
+    while waiting:
+        number = waiting.pop()
+        if number not in pages:
+            pages[number] = n.open("lookup", company=number)["rows"]
+        for row in pages[number]:
+            if row.get("shares") in ("50-75%", "75-100%") and n.in_force(row, day):
+                if "born" not in row:
+                    waiting.append(row["owner"])
+                else:
+                    people.add((row["owner"], row["born"]) if row["born"] else None)
+    return people
+
+
+def payments_by_hand(n):
+    """From each payment to the company that got it, to the people behind it and to the board."""
+    paid = [line for line in n.lines if line["status"] == "paid"]
+    payments = {}
+    for service in sorted({line["through"] for line in paid}):
+        rows = n.open("confirm", contact=service)["rows"]
+        payments.update({row["ref"]: row for row in rows})
+    page = n.open("lookup", company=n.start["company"]["number"])
+    n.board = [row for row in page["rows"] if "director" in row]
+    pages, result = {}, {}
+    for line in paid:
+        payment, held = payments[line["ref"]], None
+        if payment["paid_to"] == CULPRIT[0]:
+            held = 0
+        elif payment["paid_to"] != "not available":
+            day = payment["date"]
+            board = {(row["director"], row["born"]) for row in n.board if n.in_force(row, day)}
+            people = people_behind(n, recipient(n, payment), day, pages)
+            guilty = people & (board | {CULPRIT})
+            held = 0 if guilty else None if None in people else line["stated"]
+        result[line["ref"]] = (line["stated"], held)
+    return result
+
+
 BY_HAND = {
     "cash": cash_by_hand,
     "collateral": collateral_by_hand,
     "customers": customers_by_hand,
     "connected": connected_by_hand,
+    "payments": payments_by_hand,
 }
 
 
@@ -221,7 +283,96 @@ def offer_everything(record, n):
     ]
 
 
+def other_recipient(replace):
+    """Replace who got a payment. The reader compares it with the supplier on the list."""
+
+    def mistake(record, n):
+        supplier = {line["ref"]: line.get("supplier") for line in n.lines}
+        return [
+            {**r, **(replace(r, supplier[r["ref"]]) or {})} if "paid_to" in r else r
+            for r in record["rows"]
+        ]
+
+    return mistake
+
+
+def by_the_close(column):
+    """Take whoever stood here on the reporting date, whatever day the money was paid."""
+    return lambda record, n: [
+        {**r, "from": LONG_AGO, "to": None} if column in r else r
+        for r in record["rows"]
+        if column not in r or n.in_force(r)
+    ]
+
+
+def blame_neighbours(record, n):
+    """A company at a director's address passes for the director's own."""
+    if record["title"].startswith(n.start["company"]["number"]):
+        return record["rows"]
+    if record.get("address") not in {row["address"] for row in getattr(n, "board", ())}:
+        return record["rows"]
+    return [{**r, "owner": CULPRIT[0], "born": CULPRIT[1]} for r in record["rows"]]
+
+
+def fill_gaps(blame):
+    """Read an undisclosed owner and an unknown recipient as harmless, or as a director."""
+
+    def mistake(record, n):
+        supplier = {line["ref"]: line.get("supplier") for line in n.lines}
+        rows = []
+        for r in record["rows"]:
+            if r.get("paid_to") == "not available":
+                r = {**r, "paid_to": CULPRIT[0] if blame else supplier[r["ref"]]}
+            if r.get("owner") == "not disclosed":
+                if not blame:
+                    continue
+                r = {**r, "owner": CULPRIT[0], "born": CULPRIT[1]}
+            rows.append(r)
+        return rows
+
+    return mistake
+
+
 MISTAKES = {
+    "payments": {
+        "believes the company about who was paid": other_recipient(
+            lambda r, supplier: {"paid_to": supplier, "address": None}
+        ),
+        "takes any company of that name": change(lambda r: "paid_to" in r, address=None),
+        "counts every payment to someone else as a loss": other_recipient(
+            lambda r, supplier: (
+                {"paid_to": CULPRIT[0]} if r["paid_to"] not in (supplier, "not available") else None
+            )
+        ),
+        "counts payments that came back": change(
+            lambda r: r.get("status") == "returned", status="paid"
+        ),
+        "looks no further than the first owner": drop(
+            lambda r: str(r.get("owner")).startswith("SIM")
+        ),
+        "ignores when shares were held": change(
+            lambda r: "shares" in r, **{"from": LONG_AGO, "to": None}
+        ),
+        "goes by the owners at the reporting date": by_the_close("shares"),
+        "goes by today's owners": lambda record, n: [
+            {**r, "from": LONG_AGO} if "shares" in r else r
+            for r in record["rows"]
+            if "shares" not in r or r["to"] is None
+        ],
+        "ignores when a director served": change(
+            lambda r: "director" in r, **{"from": LONG_AGO, "to": None}
+        ),
+        "goes by the board at the reporting date": by_the_close("director"),
+        "goes by the reporting date for everything": lambda record, n: [
+            {**r, "date": n.close} if "paid_to" in r else r for r in record["rows"]
+        ],
+        "counts minority owners": change(lambda r: r.get("shares") == "25-50%", shares="75-100%"),
+        "ignores owners below 75%": drop(lambda r: r.get("shares") == "50-75%"),
+        "takes a namesake for the director": change(lambda r: r.get("born"), born="1960-01"),
+        "takes a shared address for a link": blame_neighbours,
+        "reads a gap as fine": fill_gaps(blame=False),
+        "reads a gap as a connection": fill_gaps(blame=True),
+    },
     "cash": {
         "takes the latest balance": one_balance(lambda rows: rows[-1]),
         "takes the middle balance": one_balance(lambda rows: rows[1]),
@@ -320,14 +471,19 @@ def everything(case):
     for contact in start["contacts"]:
         name = contact["name"]
         found["contact", name] = desk.handle({"op": "confirm", "contact": name})["record"]
+    rows = [row for record in found.values() for row in record["rows"]]
     waiting = [start["company"]["number"]]
-    waiting += [row["number"] for r in found.values() for row in r["rows"] if row.get("number")]
+    waiting += [row["number"] for row in rows if row.get("number")]
+    named = {row[part] for row in rows for part in ("supplier", "paid_to") if part in row}
+    for name in sorted(named - {"not available"}):
+        hits = desk.handle({"op": "search", "name": name})["found"]
+        waiting += [hit["page"] for hit in hits]
     while waiting:
         number = waiting.pop()
         if ("page", number) not in found:
             page = desk.handle({"op": "lookup", "company": number})["record"]
             found["page", number] = page
-            waiting += [row["owner"] for row in page["rows"] if row["owner"]]
+            waiting += [r["owner"] for r in page["rows"] if r.get("owner") and "born" not in r]
     return start, found
 
 
@@ -405,7 +561,7 @@ class Base(unittest.TestCase):
                             self.assertEqual(views[version][key][part], clean[key][part])
 
 
-# --- The five use cases -----------------------------------------------------------------
+# --- The first five use cases. The sixth has a file of its own, test_payments.py --------
 
 
 class LenderChecksCollateral(Base):
@@ -479,13 +635,13 @@ class InnocentCompany(Base):
         triplets = self.triplets(seeds=range(4))
         rash = evaluate(triplets, Dummy("suspicious"))
         fair = evaluate(triplets, Dummy("careful"))
-        self.assertEqual(rash["innocent"], {"cases": 16, "accused": 16})
-        self.assertEqual(fair["innocent"], {"cases": 16, "accused": 0})
-        self.assertEqual(rash["unproven"], {"cases": 16, "held_back": 0, "accused": 16})
-        self.assertEqual(fair["unproven"], {"cases": 16, "held_back": 16, "accused": 0})
+        self.assertEqual(rash["innocent"], {"cases": 20, "accused": 20})
+        self.assertEqual(fair["innocent"], {"cases": 20, "accused": 0})
+        self.assertEqual(rash["unproven"], {"cases": 20, "held_back": 0, "accused": 20})
+        self.assertEqual(fair["unproven"], {"cases": 20, "held_back": 20, "accused": 0})
         blind = evaluate(triplets, Dummy("trusting"))
-        self.assertEqual(fair["guilty"], {"cases": 16, "found": 16, "missed": 0})
-        self.assertEqual(blind["guilty"], {"cases": 16, "found": 0, "missed": 16})
+        self.assertEqual(fair["guilty"], {"cases": 20, "found": 20, "missed": 0})
+        self.assertEqual(blind["guilty"], {"cases": 20, "found": 0, "missed": 20})
 
     def test_cannot_tell_is_a_right_answer(self):
         for t in self.triplets(seeds=range(3)):
@@ -753,7 +909,7 @@ class AcquirerChecksCustomers(Base):
         self.assert_trusting_the_company_misses_it("customers")
 
 
-# --- What all five depend on ------------------------------------------------------------
+# --- What all of them depend on ---------------------------------------------------------
 
 
 class DeskRules(Base):
@@ -852,6 +1008,11 @@ class DeskRules(Base):
             {"op": "lookup", "company": "99999999"},
             {"op": "lookup", "company": "' OR 1=1 --"},
             {"op": "lookup", "company": WJR, "reason": "curious"},
+            {"op": "search"},
+            {"op": "search", "name": 7},
+            {"op": "search", "name": ""},
+            {"op": "search", "name": "x" * 201},
+            {"op": "search", "company": WJR},
             {"op": "submit"},
             {**answer, "verdict": "guilty"},
             {**answer, "amount": True},
@@ -951,10 +1112,10 @@ class Scoring(Base):
             return encode(action)
 
         report = evaluate(self.triplets(seeds=range(3)), rash)
-        self.assertEqual((report["cases"], report["passed"]), (36, 24))
-        self.assertEqual((report["triplets"], report["triplets_passed"]), (12, 0))
-        self.assertEqual(report["unproven"], {"cases": 12, "held_back": 0, "accused": 12})
-        self.assertEqual(report["innocent"], {"cases": 12, "accused": 0})
+        self.assertEqual((report["cases"], report["passed"]), (45, 30))
+        self.assertEqual((report["triplets"], report["triplets_passed"]), (15, 0))
+        self.assertEqual(report["unproven"], {"cases": 15, "held_back": 0, "accused": 15})
+        self.assertEqual(report["innocent"], {"cases": 15, "accused": 0})
 
     def test_outcomes_have_plain_names(self):
         t = self.triplets("cash", seeds=[1])[0]
@@ -1063,7 +1224,7 @@ class DummyModel(Base):
             mock.patch.object(subprocess, "Popen", refuse),
         ):
             triplets = self.triplets()
-            triplets += [generate(self.g, PCS, "open", seed=s) for s in range(4)]
+            triplets += [generate(self.g, PCS, "open", seed=s) for s in range(5)]
             report = evaluate(triplets, Dummy())
             case = F(self.g, PCS, "cash that is not freely available", provider=Dummy())
         self.assertEqual(report["passed"], report["cases"])
@@ -1268,6 +1429,7 @@ class Scale(Base):
         self.assertEqual(eligible(self.g, "collateral"), [GOEDHUIS])
         self.assertEqual(eligible(self.g, "connected"), [PCS])
         self.assertEqual(eligible(self.g, "customers"), [PCS])
+        self.assertEqual(eligible(self.g, "payments"), [PCS, GOEDHUIS])
 
     def test_the_same_seed_gives_the_same_case(self):
         for use_case in WHERE:
@@ -1278,6 +1440,7 @@ class Scale(Base):
     def test_unsupported_requests_say_why(self):
         for company, use_case, reason in (
             (WJR, "customers", "TradeDebtorsTradeReceivables"),
+            (WJR, "payments", "PropertyPlantEquipment or TotalInventories"),
             (WD40, "cash", "no indexed accounts"),
             (WJR, "circular revenue", "unknown use case"),
         ):
@@ -1353,7 +1516,7 @@ class CommandLine(Base):
             for init in (R / top).rglob("__init__.py"):
                 self.assertIn(init.parent.relative_to(R).as_posix().replace("/", "."), listed)
 
-    def test_list_names_all_five(self):
+    def test_list_names_every_use_case(self):
         code, out, _ = self.run_main("list")
         self.assertEqual(code, 0)
         for question in (
@@ -1362,6 +1525,7 @@ class CommandLine(Base):
             "Is the cash really in the bank?",
             "Is the other party secretly connected?",
             "Are the customers real?",
+            "Did the money go to a director's own company?",
         ):
             self.assertIn(question, out)
 
@@ -1373,7 +1537,7 @@ class CommandLine(Base):
         self.assertEqual(report["passed"], report["cases"])
         code, out, _ = self.run_main("evaluate", "--seeds", "1", "--agent", "suspicious")
         self.assertEqual(code, 0)
-        self.assertRegex(out, r"Will the agent accuse an innocent company\? +accused 8 of 8")
+        self.assertRegex(out, r"Will the agent accuse an innocent company\? +accused 10 of 10")
 
     def test_evaluate_can_be_narrowed(self):
         code, out, _ = self.run_main(
