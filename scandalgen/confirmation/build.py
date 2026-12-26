@@ -3,7 +3,7 @@
 from random import Random
 
 from ..support import guard
-from .check import posterior, verify
+from .check import posterior, result_for, results, verify
 from .strategy import synthesize
 
 BRIEF = {
@@ -77,11 +77,14 @@ def _freeze(r, catalog, policy):
                 value = int(expected)
             actual[code] = value
         found, route = _trace(policy, actual)
-        guard(found == target, "unrecoverable live option")
+        guard(found == result_for(catalog, target), "unrecoverable live option")
         if len(route) != 13 or conflicts < 3:
             continue
         if all(
-            len(posterior(catalog, {j: actual[j] for j in order[:13]})) > 1
+            len(
+                results(catalog, posterior(catalog, {j: actual[j] for j in order[:13]}))
+            )
+            > 1
             for order in (ordered, balanced)
         ):
             return target, actual, sorted(stale)

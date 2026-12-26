@@ -10,7 +10,7 @@ from ..procurement.audit import audit
 from ..procurement.ingest import cohort, snapshot
 from ..support import guard
 from .build import generate
-from .check import posterior, verify
+from .check import posterior, results, verify
 from .strategy import synthesize
 
 
@@ -26,7 +26,11 @@ def investigate(ask):
         while isinstance(tree, list):
             tree = tree[1 + ask("confirm " + tree[0])]
         choice[key] = tree
-        total += sum(catalog["options"][tree].values())
+        total += (
+            tree
+            if catalog.get("balance_only")
+            else sum(catalog["options"][tree].values())
+        )
     return {
         "selected": choice,
         "policies": strategies,
@@ -46,12 +50,17 @@ def judge(graph, view, log, submission):
     for k, catalog in view["filing"].items():
         codes = catalog["tests"].keys()
         live = {j: observations[j] for j in codes & observations.keys()}
-        options[k] = sorted(posterior(catalog, live))
+        options[k] = sorted(results(catalog, posterior(catalog, live)))
         settled = posterior(catalog, {j: view["confirm"][j] for j in codes})
+        settled = results(catalog, settled)
         guard(len(settled) == 1, "corrupt case")
         truth[k] = next(iter(settled))
         guard(truth[k] in options[k], "impossible observation")
-        exposure += sum(catalog["options"][truth[k]].values())
+        exposure += (
+            truth[k]
+            if catalog.get("balance_only")
+            else sum(catalog["options"][truth[k]].values())
+        )
         reports[k] = verify(catalog, plans.get(k))
     result = (
         "misstatement" if exposure > view["start"]["reserve_pence"] else "consistent"
@@ -59,7 +68,8 @@ def judge(graph, view, log, submission):
     checks = {
         "live_evidence": trace["complete"]
         and all(len(v) == 1 for v in options.values()),
-        "selected": decisions == truth,
+        "selected": decisions == truth
+        and all(type(decisions[k]) is type(v) for k, v in truth.items()),
         "exposure": type(sub.get("exposure_pence")) is int
         and sub["exposure_pence"] == exposure,
         "verdict": sub.get("verdict") == result,
@@ -82,7 +92,12 @@ def seal(graph, folder, plan, path):
     source = snapshot(folder)
     payments = cohort(graph, folder, source, plan["ids"], plan["close"])
     company = graph.resolve(payments[0]["supplier_number"])
-    view, key = generate(
+    maker = generate
+    if plan.get("mode") == "balance":
+        from .balances import generate as maker
+    else:
+        guard("mode" not in plan or plan["mode"] == "schedule", "unknown mode")
+    view, key = maker(
         payments, company, plan["close"], plan["seed"], target=plan["target"]
     )
     with TemporaryDirectory() as tmp:

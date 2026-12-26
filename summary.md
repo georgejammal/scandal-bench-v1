@@ -1,5 +1,13 @@
 # ScandalBench generator · implementation and review
 
+## Payment and confirmation pilots
+
+In the [payment results](docs/payments-pilot.md), the internal and duplicate records always gave the same reference answer. Exact published payments changed two of the five chosen verdicts. Of seven blind Luna runs, five passed all checks. Both misses followed a repeated request for the directory, leaving the last posting unretrieved. In one case the assumed figure changed the verdict. Diagnostic replay using each investigator's hypothetical posting validated both conditional calculations. Both positive register cases passed. These are retrieval failures under a tight budget.
+
+The [confirmation experiment](docs/confirmation.md) instead allows seven administrative reads beyond a sufficient route and caps confirmations at 52. It represents multiple observations that depend on the same stale file. The live finding and the guarantee for alternative responses are checked independently.
+
+The [balance variant](docs/balances.md) pairs schedules that have different payment allocations but the same economic effect. The solver must carry alternative versions through a whole branch. A ledger can be settled without identifying its exact timing version. The tests compare the proof with exhaustive stale file enumeration and independently replay the live evidence. The reference strategy wins against every allowed reply sequence, while the selected live vectors also defeat two specified adaptive heuristics.
+
 ## Independent payment evidence
 
 The [payment experiment](docs/procurement.md) leaves every company and published transaction unchanged. It adds a fictional collateral assertion, alternative allocations and filing copies. The operator compares two observations of an internal schedule to one internal observation plus the real published payment. Each case has ten UUIDs under one buyer, supplier and procurement. The information boundary is a 64-call compiled client. A public route must succeed before release. An independent dynamic program verifies feasible worlds, support per lot and the attainable worst and best exposures. The operator scores the verdict, exact reconstruction and evidence receipts separately.

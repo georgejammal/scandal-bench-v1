@@ -8,6 +8,10 @@ The [procurement track](docs/procurement.md) implements a controlled first compa
 
 The [follow-up](docs/confirmation.md) separates the live investigation from an all-branches proof. Keep the 64-call cap. Allow 52 confirmations across four ledgers and seven spare calls for other lookups. Compare a full contingent strategy with static and adaptive baselines. Report losses from incomplete evidence, wrong numerical conclusions and failed contingent plans separately.
 
+## Matched balances
+
+The [paired balance exercise](docs/balances.md) retains uncertainty in the graph after monetary reconciliation. Freeze a positive stress sample across five supplier groups and use matched opposite outcomes to test the generator. Preserve the generation filters, single-attempt submissions, all passes and all failure categories. Treat this as adaptive difficulty research. Run an independently sampled, blinded and balanced study before making comparative claims.
+
 ## Proposed source comparison
 
 In the [uncertainty pilot](docs/uncertainty-pilot.md), investigators retrieved all 655 required attachments out of 2,620 available proposals. The documents are simulations. The next useful question is which additional sources change what can be established when the budget stays fixed.

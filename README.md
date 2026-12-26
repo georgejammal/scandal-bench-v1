@@ -8,7 +8,7 @@ Generate and verify **fictional financial reconciliation exercises** over a read
 
 ## Payment evidence under a fixed budget
 
-The [procurement track](docs/procurement.md) pairs real payment records with a hypothetical receivables facility. Compare internal schedules, copied advices and independently published amounts on the same ledger. A compiled executable meters 64 evidence requests. Two solvers verify the exposure bounds, possible allocations and lot counts. The [active confirmation track](docs/confirmation.md) tests how the investigator adapts when several records may share a stale original.
+The [procurement track](docs/procurement.md) pairs real payment records with a hypothetical receivables facility. Compare internal schedules, copied advices and independently published amounts on the same ledger. A compiled executable meters 64 evidence requests. Two solvers verify the exposure bounds, possible allocations and lot counts. The [active confirmation track](docs/confirmation.md) tests how the investigator adapts when several records may share a stale original. Its [paired version](docs/balances.md) accepts a known balance even when the precise invoice assignments remain uncertain. Read the [initial outcomes](docs/payments-pilot.md) and [confirmation comparison](docs/confirmation-pilot.md).
 
 ## Investigations with unresolved edges
 

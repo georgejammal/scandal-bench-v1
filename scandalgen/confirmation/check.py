@@ -36,6 +36,18 @@ def posterior(catalog, replies):
     return state
 
 
+def result_for(catalog, option):
+    return (
+        sum(catalog["options"][option].values())
+        if catalog.get("balance_only")
+        else option
+    )
+
+
+def results(catalog, state):
+    return {result_for(catalog, k) for k in state}
+
+
 def verify(catalog, policy, depth=13):
     """Either returns a proof summary or the first admissible counterexample."""
     stats = {"leaves": 0, "max_depth": 0, "nodes": 0}
@@ -45,8 +57,8 @@ def verify(catalog, policy, depth=13):
         if not state:
             return
         stats["nodes"] += 1
-        if type(tree) is str:
-            guard(state.keys() == {tree}, "wrong or ambiguous leaf")
+        if type(tree) is (int if catalog.get("balance_only") else str):
+            guard(results(catalog, state) == {tree}, "wrong or ambiguous leaf")
             stats["leaves"] += 1
             stats["max_depth"] = max(stats["max_depth"], len(trail))
             return

@@ -9,13 +9,30 @@ from functools import lru_cache
 from itertools import combinations
 
 from ..support import guard
+from .check import result_for
 
 
 def synthesize(catalog, depth=13, *, allowance=250_000):
     """Return an executable binary proof tree. Raise TimeoutError on search cutoff."""
     questions = catalog["tests"]
     codes = sorted(questions)
-    possible = sorted(catalog["options"])
+    possible = sorted(catalog["options"], key=lambda v: (result_for(catalog, v), v))
+    values = [result_for(catalog, v) for v in possible]
+    paired = catalog.get("balance_only", False)
+    if paired:
+        guard(
+            len(possible) % 2 == 0
+            and values[::2] == values[1::2]
+            and len(set(values)) * 2 == len(possible),
+            "expected two versions per balance",
+        )
+    align = sum(1 << i for i in range(0, len(possible), 2))
+
+    def fold(mask):
+        # For each answer use the largest lower bound among its surviving
+        # versions. A single leaf may validate more than one timing version.
+        return (mask | (mask >> 1)) & align if paired else mask
+
     origins = sorted({s for q in questions.values() for s in q["from"]})
     guard(len(origins) >= 3, "missing origin universe")
     pairs = list(combinations(origins, 2))
@@ -53,18 +70,16 @@ def synthesize(catalog, depth=13, *, allowance=250_000):
                 result[left] = result.get(left, 0) | different
         return tuple(sorted(result.items()))
 
-    def empty_or_single(state):
-        if not state:
-            return True
-        return len(state) == 1 and state[0][1].bit_count() == 1
-
     tried = 0
     failed = set()
 
     def search(state, available, k):
         nonlocal tried
-        if empty_or_single(state):
-            return None if not state else possible[state[0][1].bit_length() - 1]
+        if not state:
+            return None
+        valid = sum(items for _, items in state)
+        if fold(valid).bit_count() == 1:
+            return values[valid.bit_length() - 1]
         if k <= 0 or (state, available, k) in failed:
             return False
         tried += 1
@@ -73,18 +88,39 @@ def synthesize(catalog, depth=13, *, allowance=250_000):
         capacity = 1 << (k - 1)
         # An option requiring r origins admits any pattern with <=2-r
         # more deliberate discrepancies. Disjoint leaves are necessary.
-        sizes = (k + (k - 1) * (k - 2) // 2, k, 1)
-        total = sum(items.bit_count() * sizes[rank(m)] for m, items in state)
+        width = k - 1
+        clean = single = 0
+        for m, items in state:
+            if m == full:
+                clean |= items
+            if rank(m) <= 1:
+                single |= items
         proposals = []
         for j, (mask, yes, no) in enumerate(docs):
             if not available >> j & 1:
                 continue
-            left = right = total
+            lost = demote = 0
             for m, items in state:
                 rem = m & mask
-                delta = sizes[rank(m)] - (sizes[rank(rem)] if rem else 0)
-                left -= (items & yes).bit_count() * delta
-                right -= (items & no).bit_count() * delta
+                if not rem:
+                    lost |= items
+                if not rem or rank(rem) > 1:
+                    demote |= items
+
+            def price(miss, lost=lost, demote=demote, mask=mask):
+                # Retained options each occupy a leaf. A spare stale source
+                # permits a discrepancy at every remaining step. Two spare
+                # sources additionally permit any pair of discrepant steps.
+                return (
+                    fold(valid & ~(lost & miss)).bit_count()
+                    + width * fold(single & ~(demote & miss)).bit_count()
+                    + width
+                    * (width - 1)
+                    // 2
+                    * fold(clean if mask == full else clean & ~miss).bit_count()
+                )
+
+            left, right = price(yes), price(no)
             if max(left, right) <= capacity:
                 proposals.append((max(left, right), left + right, j, left < right))
         for _, __, j, reversed_order in sorted(proposals):
