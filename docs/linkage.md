@@ -28,6 +28,14 @@ Each service week has 18 units. The matching step identifies two alternatives pe
 
 For a reference cost R, the budget is R plus the ceiling of R/10. R includes the start, five terms, two calls per week, the distinct register pages reached by the investigator and its tray cover. The release path verifies this cost through a compiled client on a temporary socket. The live meter starts separately. A small development fixture can fit a full scan. Only the challenge workflow requires that simple crawls fail.
 
+### Overlapping offices
+
+In the [first metered version](https://github.com/georgejammal/scandal-bench-v1/commit/0524dd446d7c284a1b50268fb0de756057609f02), ranking the units by their frequency across books and notices recovered every log on all three pilot cases. The full costs were 138/147, 145/154 and 139/142 calls. This shortcut needed no matched pairs to prioritize reads. The first trials and their results remain attached to that commit.
+
+The revised generator simulates local service centres, shared regional processing desks and satellites. Many high-volume trays contain copies that would also arrive from local units. This makes it worthwhile to reconcile notices before choosing where to read. Office labels rotate by week. All routing describes internal work locations. The set of companies stays fixed.
+
+Each new challenge tests a static ranking by unit frequency, a greedy strategy that removes covered packets before recounting, and a version that counts distinct outstanding unit pairs. They break ties by unit number. All three must cost more than the allowance when combined with the reference cost for non-tray reads. Other rankings, tie breaks or investigators who skip some register pages may behave differently. The exact planner must still have its full margin.
+
 ## Reproduce a development run
 
 Use Python 3.11, a POSIX C11 compiler and Unix sockets. Install the operator dependencies before isolating the investigator. Run commands from the repository root and use new paths for new cases.
@@ -63,6 +71,14 @@ After a single submission, stop the service and run the grader from the operator
 ```sh
 .venv/bin/python -m scandalgen.linkage --db runs/linkage/g.sqlite grade runs/linkage/dev "$work/answer.json" --save runs/linkage/dev/result.json
 ```
+
+For a closed session, replay each charged line to check its result fingerprint and measure the fraction of distinct supporting logs actually returned.
+
+```sh
+.venv/bin/python -m examples.audit_linkage runs/linkage/g.sqlite runs/linkage/dev --save runs/linkage/dev/transcript.json
+```
+
+Keep the transcript and its digest with the case before moving the work folder. A replay detects changed replies and internal gaps. It cannot detect a deleted suffix without an independently stored final count and digest. Reproduce each case from its original code commit because sealing binds the Python and C sources.
 
 ## Verification and limitations
 

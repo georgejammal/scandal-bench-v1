@@ -87,7 +87,12 @@ def strong(stats):
             for k in ("chronological", "field_first", "branch_first", "random_best")
         )
         > 0
-        and stats["first_uncovered"] + stats["fixed"] > stats["budget"]
+        and min(
+            stats[k]
+            for k in ("first_uncovered", "frequency", "greedy_work", "greedy_pairs")
+        )
+        + stats["fixed"]
+        > stats["budget"]
         and stats["calls"] < stats["budget"]
     )
 

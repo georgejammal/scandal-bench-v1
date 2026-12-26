@@ -33,6 +33,29 @@ DATA = Path(__file__).resolve().parents[1] / "data/investigation.json"
 
 
 class Combinatorics(unittest.TestCase):
+    def test_overlap_defeats_frequency_with_and_without_recounting(self):
+        from scandalgen.linkage.project import routes
+        from scandalgen.linkage.reconcile import heuristic_cost
+
+        r = random.Random(933)
+        costs = [0] * 4
+        for _ in range(100):
+            units = list(range(18))
+            r.shuffle(units)
+            edges = routes(r, units, 58)
+            self.assertEqual(len(edges), 58)
+            self.assertTrue(all(a != b for a, b in edges))
+            for i, cost in enumerate(
+                (
+                    len(cover(edges)),
+                    heuristic_cost(edges),
+                    heuristic_cost(edges, dynamic=True),
+                    heuristic_cost(edges, dynamic=True, distinct=True),
+                )
+            ):
+                costs[i] += cost
+        self.assertGreater(min(costs[1:]), costs[0] + 180)
+
     def test_match_against_all_permutations(self):
         r = random.Random(913)
         for n in range(1, 7):
@@ -296,6 +319,21 @@ class Linkage(unittest.TestCase):
         ):
             self.assertEqual(run("serve", folder, work), 0)
         self.assertFalse((work / "desk.sock").exists())
+        from examples.audit_linkage import audit
+
+        meter = Meter(
+            self.graph, load_json(folder / "reader.json"), folder / "receipts.sqlite"
+        )
+        for cmd in ("start", "terms linkage", "terms linkage", "invalid"):
+            meter.response(cmd)
+        report = audit(self.graph, folder)
+        self.assertEqual(report["charged"], 4)
+        self.assertEqual(report["distinct_hits"], {"terms": 1, "start": 1})
+        self.assertEqual(report["calls"]["miss"], 1)
+        with contextlib.closing(sqlite3.connect(folder / "receipts.sqlite")) as db, db:
+            db.execute("UPDATE calls SET reply='broken' WHERE seq=2")
+        with self.assertRaisesRegex(Infeasible, "receipt mismatch"):
+            audit(self.graph, folder)
         answer = load_json(folder / "private.json")["key"]
         write(work / "answer.json", answer)
         self.assertEqual(

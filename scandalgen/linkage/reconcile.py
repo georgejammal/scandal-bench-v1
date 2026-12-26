@@ -68,6 +68,23 @@ def cover(routes):
     return visit(tuple(sorted({tuple(sorted(e)) for e in routes})))
 
 
+def heuristic_cost(routes, *, dynamic=False, distinct=False):
+    """Full retrieval cost when preferring busy units. Break equal counts by unit."""
+    remaining = [tuple(sorted(edge)) for edge in routes]
+    if distinct:
+        remaining = sorted(set(remaining))
+    counts = Counter(u for pair in remaining for u in pair)
+    chosen = 0
+    while remaining:
+        if dynamic:
+            counts = Counter(u for edge in remaining for u in edge)
+        unit = min(counts, key=lambda u: (-counts[u], u))
+        chosen += 1
+        del counts[unit]
+        remaining = [e for e in remaining if unit not in e]
+    return chosen
+
+
 def locate(log, qualified):
     serial = re.sub("[^a-z0-9]", "", log["card"].lower())
     journals = {datetime.fromisoformat(j["utc"]): j for j in log["journals"]}
@@ -143,6 +160,9 @@ def investigate(ask):
         ]
         selected = cover(routes)
         stats["trays"] += len(selected)
+        stats["frequency"] += heuristic_cost(routes)
+        stats["greedy_work"] += heuristic_cost(routes, dynamic=True)
+        stats["greedy_pairs"] += heuristic_cost(routes, dynamic=True, distinct=True)
         stats["field_only"] += len({u for u, v in routes})
         stats["branch_only"] += len({v for u, v in routes})
         stats["enumerate"] += 18

@@ -94,8 +94,35 @@ def make_dates(r, groups, monday, pages):
             raise ValueError("cannot draw unique service calendar")
 
 
+def routes(r, units, count):
+    """Local centres share high-volume processing offices and low-volume satellite desks."""
+    n = r.choice((6, 7))
+    centres = units[:n]
+    processing = units[n : n + 3]
+    satellites = units[n + 3 :]
+    # Each centre serves a local catchment. The same pooled offices process
+    # work across catchments, so the largest page need not be the best choice.
+    pairs = [(unit, satellites[i]) for i, unit in enumerate(centres)]
+    pairs.extend((unit, other) for unit in centres for other in processing)
+    pairs.extend(zip(r.sample(centres, len(satellites) - n), satellites[n:]))
+    if count > len(pairs):
+        pairs.append(tuple(r.sample(centres, 2)))
+    while len(pairs) < count:
+        unit = r.choice(centres)
+        # Local files recur at the same outstation. Processing offices accept
+        # work across the whole region.
+        office = (
+            r.choice(processing)
+            if r.random() < 0.78
+            else satellites[centres.index(unit)]
+        )
+        pairs.append((unit, office))
+    r.shuffle(pairs)
+    return [r.sample(pair, 2) for pair in pairs[:count]]
+
+
 def project(case, seed):
-    r = Random(digest(["linkage-1", seed, case.base.id, case.start["seller"]]))
+    r = Random(digest(["linkage-2", seed, case.base.id, case.start["seller"]]))
     records = case.records
     packet_ids = sorted(k for k, v in records.items() if v["form"] == "packet")
     r.shuffle(packet_ids)
@@ -134,14 +161,11 @@ def project(case, seed):
             book.append(row)
         units = [f"{j:02d}" for j in range(1, 19)]
         r.shuffle(units)
-        # Regional service centres and branch outstations share custody. Rotate
-        # which side is the field unit. Balance capacity across centres.
-        centres = r.randint(5, 7)
+        routing = routes(r, units, len(book))
         trays = {unit: [] for unit in units}
         allocated = set()
         for n, (p, a) in enumerate(make_dates(r, groups, monday, case.pages)):
-            route = [units[n % centres], r.choice(units[centres:])]
-            r.shuffle(route)
+            route = routing[n]
             reserve = gross(p) - a["net_pence"]
             eligible = [
                 b for b in range(1, 33) if (p["service"], b, reserve) not in allocated
