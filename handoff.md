@@ -1,6 +1,6 @@
 # Handoff: the investigation desk
 
-This is the state on 26 December 2026. It covers the branch `feature/use-case-desk`, which starts from `main` at `77cdf89`. Claude, the AI assistant that built the branch, wrote it for whoever takes over.
+This is the state on 26 December 2026. It covers the branch `feature/fraud-investigation-benchmark`, which starts from `main` at `77cdf89`. Claude, the AI assistant that built the branch, wrote it for whoever takes over.
 
 ## In short
 
@@ -25,14 +25,14 @@ The project lead set them. Ask before you break one.
 The branch is not on GitHub. The project lead can pack it into one file for you. These two commands also work if the repository is deep inside a Windows folder, where the plain ones fail.
 
 ```sh
-git -c core.longpaths=true clone -b feature/use-case-desk path/to/scandal-bench-v1 copy
-git -C copy bundle create ../use-case-desk.bundle feature/use-case-desk
+git -c core.longpaths=true clone -b feature/fraud-investigation-benchmark path/to/scandal-bench-v1 copy
+git -C copy bundle create ../fraud-investigation-benchmark.bundle feature/fraud-investigation-benchmark
 ```
 
 Clone from that file and set it up. You need Python 3.11 or newer.
 
 ```sh
-git clone -b feature/use-case-desk use-case-desk.bundle scandal-bench-v1
+git clone -b feature/fraud-investigation-benchmark fraud-investigation-benchmark.bundle scandal-bench-v1
 cd scandal-bench-v1
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.lock
