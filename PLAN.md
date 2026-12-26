@@ -1,5 +1,25 @@
 # ScandalBench development plan
 
+## Proposed source comparison
+
+In the [uncertainty pilot](docs/uncertainty-pilot.md), investigators retrieved all 655 required attachments out of 2,620 available proposals. The documents are simulations. The next useful question is which additional sources change what can be established when the budget stays fixed.
+
+Start with one company for which both registry and independent procurement evidence exist. Check source permissions, coverage, dates and identifier quality before choosing it. Use only verified register identities for companies. Distinguish an award to a framework supplier, a purchase order, acceptance of work, a cash payment and a reversal. An award does not establish a purchase or delivery. A payment may cover several invoices, part of one invoice, a deposit or an adjustment. Use document-specific dates and amounts, with an explicit policy on tax and one-to-many matching.
+
+1. Freeze a dated graph and a single simulated economic history. Preserve the original observations and their provenance. Store any fictional evidence only in the private overlay.
+2. Compare three views of that same history. The first exposes the existing records. The second adds duplicate or near-duplicate documents without new facts. The third has the same extra volume from a separate source with independent observations. Match request prices and response sizes between the two expanded views.
+3. Give each view its own reference answer. A new observation may eliminate feasible explanations and resolve uncertainty. Missing records in a partial publication are never sufficient evidence of nonpayment. A source that merely republishes another document supplies no independent confirmation.
+4. Hold the total request budget fixed if a verified retrieval plan fits each view. If it does not, redesign the lookup unit before release. Include negative controls with delayed receipts, partial payments and legitimate credits. Keep all three views isolated between investigators.
+5. Measure the number of feasible graphs left, whether the verdict changes, width of the correction interval, exact evidence precision and recall, false-positive rate, native calls, bytes and compute. Test whether the extra source changes conclusions more often than the same volume of copies. Report if more information makes the task easier.
+
+This is a proposed study. No external payment or procurement source is bundled in the current track.
+
+### Evidence for a pilot
+
+The [UK Payments Transparency Register](https://payments-transparency-register.supplier-information.find-tender.service.gov.uk/) is a practical starting point. We checked [one August payment](https://payments-transparency-register.supplier-information.find-tender.service.gov.uk/Home/Details/7eb9ad46-a54f-46a9-bcfd-2098232c23ef?returnUrl=%2F%3Fpage%3D2%26pageSize%3D10) and [one September payment](https://payments-transparency-register.supplier-information.find-tender.service.gov.uk/Home/Details/e521af94-d463-471f-87c2-e47a0d9fb4b6?returnUrl=%2F%3Fpage%3D1%26pageSize%3D10). Both refer to the same procurement. Their payer and supplier registration numbers resolve to the corresponding names in the local snapshot. This is an identity and date check on two public rows. It makes no allegation and establishes no population match rate.
+
+Both payments were published on 2 December 2026. Freeze the same case at the end of September and again after publication. A legitimate August payment can be absent from the first public view. Use the source record identifier to keep the two payments separate. Preserve both the date paid and the date published. Use the procurement identifier plus contract reference for contract links. Use a verified company number for legal ownership, since a procurement party ID can have a narrower scope. [The official payment guidance](https://www.gov.uk/government/publications/procurement-act-2023-guidance-documents-manage-phase/guidance-contract-payment-information-html) explains reporting scope, exemptions and cases where the contract identifier is absent. [Open Contracting documentation](https://www.gov.uk/government/publications/open-contracting) covers the procurement feeds. Measure actual overlap before promising full coverage.
+
 ## Unresolved appointment edges
 
 The [uncertainty track](docs/uncertainty.md) implements the multi-graph evaluation described below, including invariant controls and a decision that must survive any remaining ambiguity. Keep the development fixtures, screened stress cases and unscreened control evaluation separate. Report the verdict, joint counts, per-reading bounds and common decision independently. Retain all trial results even when the protocol stops at the first failure.

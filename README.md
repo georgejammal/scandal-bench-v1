@@ -8,7 +8,7 @@ Generate and verify **fictional financial reconciliation exercises** over a read
 
 ## Investigations with unresolved edges
 
-The [uncertainty track](docs/uncertainty.md) preserves several plausible legal-office assignments even after all available confirmations. Count the outcomes, prove the best and worst corrections, and find one advance decision that works across every possible graph. The [signed schedule](docs/attestation.md) requires the same invoice-to-visit and clearance assignments across every admissible graph. The [balanced controls](docs/uncertainty.md#development-results) test all three verdicts with identical retrieval costs.
+The [uncertainty track](docs/uncertainty.md) preserves several plausible legal-office assignments even after all available confirmations. Count the outcomes, prove the best and worst corrections, and find one advance decision that works across every possible graph. The [signed schedule](docs/attestation.md) requires the same invoice-to-visit and clearance assignments across every admissible graph. The [balanced controls](docs/uncertainty.md#development-results) test all three verdicts with identical retrieval costs. See the [offline model trials](docs/uncertainty-pilot.md) for measured outcomes, access budgets and limitations.
 
 ## Budgeted investigations
 

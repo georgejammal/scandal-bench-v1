@@ -2,6 +2,8 @@
 
 **Research simulation.** Every company comes from the Companies House snapshot. Its dated control records and the filing balance are read-only. The service histories, appointments, losses of information, terms and all attendant claims are fictional. No real transaction, wrongdoing or intent is inferred.
 
+[Offline trial results, controls and limitations](uncertainty-pilot.md)
+
 ## What remains unknown
 
 The [selective confirmation track](linkage.md) lets an investigator obtain every authoritative attachment. In this extension a hypothetical service provider lost the crosswalk from signing desks to legal offices during a migration. Two legal offices are known. Codes in mandate histories repeat across the book. A desk has one legal office throughout the period, including when it appears as an issuer in one record and a ratifier in another.

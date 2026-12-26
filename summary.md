@@ -1,5 +1,13 @@
 # ScandalBench generator · implementation and review
 
+## Offline investigation results
+
+The [uncertainty pilot report](docs/uncertainty-pilot.md) separates verdicts, evidence links, endpoint witnesses, feasibility and cost optimality. Each Luna Extra High run used a fresh context with only a compiled client for evidence and local programs in a network-disabled worker. The archive stays private. The national runs used the local Companies House snapshot and the first development run used a smaller real-company fixture. No incorporated entities were synthesized. The additional commercial records and all disputed claims are simulations.
+
+P and H passed the flexible task. J supplied all 398 correct links under one extra level of JSON and failed the strict format check. All substantive answers in those three investigations were correct. SG and SE also passed the signed task, including the same 94 and 109 withdrawn invoices selected by the independent reference. SM identified the simulated misstatement in every one of 60 possible graphs and found the £100,084 optimum. Its first long-running optimization process was stopped at the investigator's request. It continued with the same evidence and budget. Across all six cases the only strict failure was the link-map formatting error. We did not observe a substantive failure.
+
+The complete test run passed 293 tests with 99.0% statement and 97.6% branch coverage across the four investigation packages. The [source comparison proposal](PLAN.md#proposed-source-comparison) describes how to evaluate independent contract and payment records alongside corporate control history.
+
 ## Graph uncertainty
 
 The [uncertainty implementation](docs/uncertainty.md) treats the legal-office mapping of signing desks as a set of possible graphs. Each desk is stable across the archive and constrained by two independent sets of counts. The verifier reconstructs the full feasible set, compares both readings on the same mapping, checks witnesses at four extrema and tests one optimal advance withdrawal across all mappings. All entities still come from the read-only register. The operator's source mapping is never the grading target.

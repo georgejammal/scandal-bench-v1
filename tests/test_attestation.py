@@ -13,6 +13,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
+from examples.attestation_baseline import compare
 from examples.audit_linkage import audit
 from scandalgen import Infeasible
 from scandalgen.attestation import allocation, harness, score
@@ -104,6 +105,18 @@ class Binding(unittest.TestCase):
                     )
                 )
                 self.assertEqual(price, expected)
+
+    def test_baseline_does_not_allow_a_different_setting_per_packet(self):
+        t = {
+            "p": (("0a", "1a"), {(0, 0): 0, (0, 1): 15, (1, 0): 14, (1, 1): 13}),
+            "q": (("0a", "1a"), {(0, 0): 11, (0, 1): 9, (1, 0): 10, (1, 1): 0}),
+        }
+        report = compare(t, starts=10)
+        self.assertEqual(report["independent_packets"], 0)
+        self.assertEqual(report["descent_best"], 11)
+        self.assertEqual(report["paired_best"], 11)
+        with self.assertRaises(Infeasible):
+            compare(t, starts=0)
 
     def test_public_schema(self):
         self.assertIn("replace the example key", harness.SIGNED)
