@@ -1,0 +1,579 @@
+{
+  "derived_from": "576ce236df5f62b03b923cab1473ab3fff0b2a9d28fb6adb89813b21e9305c34",
+  "date": "2026-12-22",
+  "company": [
+    {
+      "number": "01069525",
+      "name": "W.CROWDER & SONS LIMITED",
+      "status": "Active",
+      "industry": "46220 - Wholesale of flowers and plants",
+      "incorporated": "04/09/1972",
+      "last_accounts": "31/03/2026",
+      "category": "FULL",
+      "charges": 2
+    },
+    {
+      "number": "01644989",
+      "name": "FOSTER + PARTNERS LIMITED",
+      "status": "Active",
+      "industry": "71111 - Architectural activities",
+      "incorporated": "21/06/1982",
+      "last_accounts": "30/04/2026",
+      "category": "FULL",
+      "charges": 2
+    },
+    {
+      "number": "01869543",
+      "name": "TETRA TECH UK CONSULTING GROUP LIMITED",
+      "status": "Active",
+      "industry": "70100 - Activities of head offices | 70229 - Management consultancy activities other than financial management | 71112 - Urban planning and landscape architectural activities | 71129 - Other engineering activities",
+      "incorporated": "06/12/1984",
+      "last_accounts": "28/09/2025",
+      "category": "FULL",
+      "charges": 0
+    },
+    {
+      "number": "01959704",
+      "name": "TETRA TECH LIMITED",
+      "status": "Active",
+      "industry": "71129 - Other engineering activities",
+      "incorporated": "15/11/1985",
+      "last_accounts": "28/09/2025",
+      "category": "FULL",
+      "charges": 0
+    },
+    {
+      "number": "02379632",
+      "name": "U.S. BANK TRUSTEES LIMITED",
+      "status": "Active",
+      "industry": "64999 - Financial intermediation not elsewhere classified",
+      "incorporated": "04/05/1989",
+      "last_accounts": "31/12/2025",
+      "category": "FULL",
+      "charges": 0
+    },
+    {
+      "number": "02487116",
+      "name": "ANDWIS LIFTS LIMITED",
+      "status": "Active",
+      "industry": "71129 - Other engineering activities",
+      "incorporated": "30/03/1990",
+      "last_accounts": "31/12/2025",
+      "category": "AUDIT EXEMPTION SUBSIDIARY",
+      "charges": 2
+    },
+    {
+      "number": "03028104",
+      "name": "ECD ARCHITECTS LTD",
+      "status": "Active",
+      "industry": "71111 - Architectural activities",
+      "incorporated": "01/03/1995",
+      "last_accounts": "31/03/2026",
+      "category": "SMALL",
+      "charges": 1
+    },
+    {
+      "number": "03761340",
+      "name": "RSK GROUP LIMITED",
+      "status": "Active",
+      "industry": "70100 - Activities of head offices",
+      "incorporated": "28/04/1999",
+      "last_accounts": "05/04/2026",
+      "category": "GROUP",
+      "charges": 9
+    },
+    {
+      "number": "04403030",
+      "name": "PF CONSULTING GROUP LTD.",
+      "status": "Active",
+      "industry": "71122 - Engineering related scientific and technical consulting activities",
+      "incorporated": "25/03/2002",
+      "last_accounts": "31/12/2025",
+      "category": "GROUP",
+      "charges": 1
+    },
+    {
+      "number": "05459336",
+      "name": "N-ABLE HOLDINGS LTD",
+      "status": "Active",
+      "industry": "64209 - Activities of other holding companies n.e.c.",
+      "incorporated": "20/05/2005",
+      "last_accounts": "31/03/2026",
+      "category": "AUDIT EXEMPTION SUBSIDIARY",
+      "charges": 1
+    },
+    {
+      "number": "05624733",
+      "name": "N-ABLE PROPERTY SERVICES LTD",
+      "status": "Active",
+      "industry": "41100 - Development of building projects",
+      "incorporated": "16/11/2005",
+      "last_accounts": "31/03/2026",
+      "category": "AUDIT EXEMPTION SUBSIDIARY",
+      "charges": 1
+    },
+    {
+      "number": "05745526",
+      "name": "MERKUR TECHNICAL SUPPORT LIMITED",
+      "status": "Active",
+      "industry": "71129 - Other engineering activities",
+      "incorporated": "16/03/2006",
+      "last_accounts": "31/12/2025",
+      "category": "SMALL",
+      "charges": 0
+    },
+    {
+      "number": "05837428",
+      "name": "ARES MANAGEMENT LIMITED",
+      "status": "Active",
+      "industry": "66300 - Fund management activities",
+      "incorporated": "05/06/2006",
+      "last_accounts": "31/12/2025",
+      "category": "FULL",
+      "charges": 23
+    },
+    {
+      "number": "05909611",
+      "name": "TETRA TECH UK HOLDINGS LIMITED",
+      "status": "Active",
+      "industry": "70100 - Activities of head offices",
+      "incorporated": "17/08/2006",
+      "last_accounts": "28/09/2025",
+      "category": "FULL",
+      "charges": 2
+    },
+    {
+      "number": "05916072",
+      "name": "AMBER BIDCO LIMITED",
+      "status": "Active",
+      "industry": "70100 - Activities of head offices",
+      "incorporated": "24/08/2006",
+      "last_accounts": "30/04/2026",
+      "category": "FULL",
+      "charges": 1
+    },
+    {
+      "number": "06595608",
+      "name": "TETRA TECH GROUP LIMITED",
+      "status": "Active",
+      "industry": "70100 - Activities of head offices",
+      "incorporated": "16/05/2008",
+      "last_accounts": "28/09/2025",
+      "category": "FULL",
+      "charges": 0
+    },
+    {
+      "number": "07187061",
+      "name": "RAVENINGHAM HOLDINGS LIMITED",
+      "status": "Active",
+      "industry": "70100 - Activities of head offices",
+      "incorporated": "11/03/2010",
+      "last_accounts": "31/12/2025",
+      "category": "AUDIT EXEMPTION SUBSIDIARY",
+      "charges": 2
+    },
+    {
+      "number": "07833708",
+      "name": "MERKUR CASINO HOLDINGS UK LIMITED",
+      "status": "Active",
+      "industry": "64209 - Activities of other holding companies n.e.c.",
+      "incorporated": "03/11/2011",
+      "last_accounts": "31/12/2025",
+      "category": "FULL",
+      "charges": 0
+    },
+    {
+      "number": "08179391",
+      "name": "MERKUR CASINO UK LTD",
+      "status": "Active",
+      "industry": "64209 - Activities of other holding companies n.e.c.",
+      "incorporated": "14/08/2012",
+      "last_accounts": "31/12/2025",
+      "category": "GROUP",
+      "charges": 0
+    },
+    {
+      "number": "08842621",
+      "name": "LSI ARCHITECTS (DESIGN) LIMITED",
+      "status": "Active",
+      "industry": "71111 - Architectural activities",
+      "incorporated": "13/01/2014",
+      "last_accounts": "30/04/2026",
+      "category": "TOTAL EXEMPTION FULL",
+      "charges": 1
+    },
+    {
+      "number": "09592767",
+      "name": "RSBG UK LTD",
+      "status": "Active",
+      "industry": "70100 - Activities of head offices",
+      "incorporated": "15/05/2015",
+      "last_accounts": "31/12/2025",
+      "category": "GROUP",
+      "charges": 1
+    },
+    {
+      "number": "10506945",
+      "name": "RSBG INVESTMENT HOLDING LIMITED",
+      "status": "Active",
+      "industry": "64209 - Activities of other holding companies n.e.c.",
+      "incorporated": "01/12/2016",
+      "last_accounts": "31/12/2025",
+      "category": "FULL",
+      "charges": 0
+    },
+    {
+      "number": "12150565",
+      "name": "LSI DESIGN HOLDINGS LIMITED",
+      "status": "Active",
+      "industry": "64209 - Activities of other holding companies n.e.c.",
+      "incorporated": "12/08/2019",
+      "last_accounts": "30/04/2026",
+      "category": "TOTAL EXEMPTION FULL",
+      "charges": 0
+    },
+    {
+      "number": "13572446",
+      "name": "FOSTER + PARTNERS GROUP LIMITED",
+      "status": "Active",
+      "industry": "64209 - Activities of other holding companies n.e.c.",
+      "incorporated": "18/08/2021",
+      "last_accounts": "30/04/2026",
+      "category": "GROUP",
+      "charges": 1
+    },
+    {
+      "number": "14106152",
+      "name": "SYSTEM ENGINEERING GROUP LIMITED",
+      "status": "Active",
+      "industry": "70100 - Activities of head offices",
+      "incorporated": "13/05/2022",
+      "last_accounts": "31/03/2025",
+      "category": "GROUP",
+      "charges": 1
+    },
+    {
+      "number": "14275905",
+      "name": "CARP TOPCO LIMITED",
+      "status": "Active",
+      "industry": "64209 - Activities of other holding companies n.e.c.",
+      "incorporated": "04/08/2022",
+      "last_accounts": "31/12/2025",
+      "category": "GROUP",
+      "charges": 0
+    },
+    {
+      "number": "14276158",
+      "name": "CARP MIDCO LIMITED",
+      "status": "Active",
+      "industry": "64209 - Activities of other holding companies n.e.c.",
+      "incorporated": "04/08/2022",
+      "last_accounts": "31/12/2025",
+      "category": "FULL",
+      "charges": 2
+    },
+    {
+      "number": "14276678",
+      "name": "ANDWIS GROUP LIMITED",
+      "status": "Active",
+      "industry": "64209 - Activities of other holding companies n.e.c.",
+      "incorporated": "04/08/2022",
+      "last_accounts": "31/12/2025",
+      "category": "FULL",
+      "charges": 3
+    },
+    {
+      "number": "15247443",
+      "name": "HARDTECH ENGINEERING SERVICES LIMITED",
+      "status": "Active",
+      "industry": "71129 - Other engineering activities",
+      "incorporated": "30/10/2023",
+      "last_accounts": "31/03/2025",
+      "category": "SMALL",
+      "charges": 1
+    },
+    {
+      "number": "15248722",
+      "name": "HARDTECH ENGINEERING BIDCO 1 LIMITED",
+      "status": "Active",
+      "industry": "71129 - Other engineering activities",
+      "incorporated": "31/10/2023",
+      "last_accounts": "31/03/2025",
+      "category": "SMALL",
+      "charges": 1
+    },
+    {
+      "number": "15963363",
+      "name": "LSI DESIGN HOLDINGS 2 LIMITED",
+      "status": "Active",
+      "industry": "64209 - Activities of other holding companies n.e.c.",
+      "incorporated": "18/09/2024",
+      "last_accounts": "30/04/2026",
+      "category": "TOTAL EXEMPTION FULL",
+      "charges": 0
+    },
+    {
+      "number": "SC115530",
+      "name": "RSK ENVIRONMENT LIMITED",
+      "status": "Active",
+      "industry": "39000 - Remediation activities and other waste management services | 42990 - Construction of other civil engineering projects n.e.c. | 71122 - Engineering related scientific and technical consulting activities | 74901 - Environmental consulting activities",
+      "incorporated": "11/01/1989",
+      "last_accounts": "05/04/2026",
+      "category": "FULL",
+      "charges": 27
+    }
+  ],
+  "psc": [
+    {
+      "company": "01069525",
+      "controller": "SC115530",
+      "registered_name": "Rsk Environment Limited",
+      "since": "2023-06-09",
+      "ended": null,
+      "rights": "ownership-of-shares-75-to-100-percent|voting-rights-75-to-100-percent|right-to-appoint-and-remove-directors",
+      "ref": "/company/01069525/persons-with-significant-control/corporate-entity/lEe2RrBI4XAGayXEdX-RjDiJFzo",
+      "origin": "psc-snapshot-2026-12-22_2of33.txt#471110"
+    },
+    {
+      "company": "01644989",
+      "controller": "05916072",
+      "registered_name": "Amber Bidco Limited",
+      "since": "2024-04-26",
+      "ended": null,
+      "rights": "ownership-of-shares-75-to-100-percent|voting-rights-75-to-100-percent|right-to-appoint-and-remove-directors",
+      "ref": "/company/01644989/persons-with-significant-control/corporate-entity/9VIGj-YiG-TN4KvufLyxtuEdh-Y",
+      "origin": "psc-snapshot-2026-12-22_25of33.txt#150811"
+    },
+    {
+      "company": "01869543",
+      "controller": "05909611",
+      "registered_name": "Tetra Tech Uk Holdings Limited",
+      "since": "2019-07-09",
+      "ended": null,
+      "rights": "ownership-of-shares-75-to-100-percent|voting-rights-75-to-100-percent|right-to-appoint-and-remove-directors",
+      "ref": "/company/01869543/persons-with-significant-control/corporate-entity/Ic5Y9fnN5JuKjIefs_BvW1ToRHs",
+      "origin": "psc-snapshot-2026-12-22_6of33.txt#125213"
+    },
+    {
+      "company": "01959704",
+      "controller": "06595608",
+      "registered_name": "Tetra Tech Group Limited",
+      "since": "2016-04-06",
+      "ended": null,
+      "rights": "ownership-of-shares-75-to-100-percent",
+      "ref": "/company/01959704/persons-with-significant-control/corporate-entity/stqdMCp6lUCTEGHL0PvJ8nYywmk",
+      "origin": "psc-snapshot-2026-12-22_7of33.txt#162184"
+    },
+    {
+      "company": "02487116",
+      "controller": "07187061",
+      "registered_name": "Raveningham Holdings Limited",
+      "since": "2016-04-06",
+      "ended": null,
+      "rights": "ownership-of-shares-75-to-100-percent|voting-rights-75-to-100-percent|right-to-appoint-and-remove-directors",
+      "ref": "/company/02487116/persons-with-significant-control/corporate-entity/4d_SfT1loWFcDAdAZnbfSi-jCK8",
+      "origin": "psc-snapshot-2026-12-22_14of33.txt#178454"
+    },
+    {
+      "company": "03028104",
+      "controller": "05624733",
+      "registered_name": "N-Able Property Services Ltd",
+      "since": "2016-04-06",
+      "ended": null,
+      "rights": "ownership-of-shares-75-to-100-percent|voting-rights-75-to-100-percent|right-to-appoint-and-remove-directors",
+      "ref": "/company/03028104/persons-with-significant-control/corporate-entity/7Tl9CnUHkcW5iFzcMDfAEnpvto8",
+      "origin": "psc-snapshot-2026-12-22_5of33.txt#493855"
+    },
+    {
+      "company": "04403030",
+      "controller": "09592767",
+      "registered_name": "Rsbg Uk Ltd",
+      "since": "2016-04-06",
+      "ended": null,
+      "rights": "ownership-of-shares-75-to-100-percent|voting-rights-75-to-100-percent",
+      "ref": "/company/04403030/persons-with-significant-control/corporate-entity/2YdYUklJINIBqzwzd4Hd5dQbHv4",
+      "origin": "psc-snapshot-2026-12-22_11of33.txt#65064"
+    },
+    {
+      "company": "05459336",
+      "controller": "SC115530",
+      "registered_name": "Rsk Environment Limited",
+      "since": "2025-01-31",
+      "ended": null,
+      "rights": "ownership-of-shares-75-to-100-percent|voting-rights-75-to-100-percent|right-to-appoint-and-remove-directors",
+      "ref": "/company/05459336/persons-with-significant-control/corporate-entity/3iYCvO_VkMRfSWfUajcrecAGsOA",
+      "origin": "psc-snapshot-2026-12-22_27of33.txt#52098"
+    },
+    {
+      "company": "05624733",
+      "controller": "05459336",
+      "registered_name": "N-Able Holdings Ltd",
+      "since": "2016-04-06",
+      "ended": null,
+      "rights": "ownership-of-shares-75-to-100-percent|voting-rights-75-to-100-percent|right-to-appoint-and-remove-directors",
+      "ref": "/company/05624733/persons-with-significant-control/corporate-entity/KmRqmpYHzG7boAyUm4Qn-7eytKs",
+      "origin": "psc-snapshot-2026-12-22_6of33.txt#219036"
+    },
+    {
+      "company": "05745526",
+      "controller": "07833708",
+      "registered_name": "Merkur Casino Holdings Uk Limited",
+      "since": "2016-04-06",
+      "ended": null,
+      "rights": "ownership-of-shares-75-to-100-percent|voting-rights-75-to-100-percent|right-to-appoint-and-remove-directors",
+      "ref": "/company/05745526/persons-with-significant-control/corporate-entity/kn-Xy59gTz1sWwULxC7TtgHVzew",
+      "origin": "psc-snapshot-2026-12-22_8of33.txt#318127"
+    },
+    {
+      "company": "05916072",
+      "controller": "13572446",
+      "registered_name": "Foster + Partners Group Limited",
+      "since": "2024-04-30",
+      "ended": null,
+      "rights": "ownership-of-shares-75-to-100-percent|voting-rights-75-to-100-percent|right-to-appoint-and-remove-directors",
+      "ref": "/company/05916072/persons-with-significant-control/corporate-entity/gkXyIyatVdnYUsUCuuqMWapvT5U",
+      "origin": "psc-snapshot-2026-12-22_25of33.txt#150952"
+    },
+    {
+      "company": "06595608",
+      "controller": "01869543",
+      "registered_name": "Tetra Tech Uk Consulting Group Limited",
+      "since": "2016-04-06",
+      "ended": null,
+      "rights": "ownership-of-shares-75-to-100-percent|voting-rights-75-to-100-percent|right-to-appoint-and-remove-directors",
+      "ref": "/company/06595608/persons-with-significant-control/corporate-entity/J8M1aTZXEpr85A_uNZoQkLTW6iI",
+      "origin": "psc-snapshot-2026-12-22_22of33.txt#59321"
+    },
+    {
+      "company": "07187061",
+      "controller": "14276678",
+      "registered_name": "Andwis Group Limited",
+      "since": "2022-12-29",
+      "ended": null,
+      "rights": "ownership-of-shares-75-to-100-percent|voting-rights-75-to-100-percent|right-to-appoint-and-remove-directors",
+      "ref": "/company/07187061/persons-with-significant-control/corporate-entity/grh0_FvReC4mWn-rUX-TVnjft7E",
+      "origin": "psc-snapshot-2026-12-22_8of33.txt#102692"
+    },
+    {
+      "company": "07833708",
+      "controller": "08179391",
+      "registered_name": "Merkur Casino Uk Limited",
+      "since": "2016-04-06",
+      "ended": null,
+      "rights": "ownership-of-shares-75-to-100-percent|voting-rights-75-to-100-percent|right-to-appoint-and-remove-directors",
+      "ref": "/company/07833708/persons-with-significant-control/corporate-entity/wX7H84susMUi5N5dBRaWghlrVyw",
+      "origin": "psc-snapshot-2026-12-22_21of33.txt#104089"
+    },
+    {
+      "company": "08842621",
+      "controller": "12150565",
+      "registered_name": "Lsi Design Holdings Limited",
+      "since": "2019-12-05",
+      "ended": null,
+      "rights": "ownership-of-shares-75-to-100-percent|voting-rights-75-to-100-percent",
+      "ref": "/company/08842621/persons-with-significant-control/corporate-entity/ZyTwZgbG2FGcCRt5Mse2ki1Q8tU",
+      "origin": "psc-snapshot-2026-12-22_19of33.txt#314371"
+    },
+    {
+      "company": "09592767",
+      "controller": "10506945",
+      "registered_name": "Rsbg Investment Holding Limited",
+      "since": "2016-12-20",
+      "ended": null,
+      "rights": "ownership-of-shares-75-to-100-percent|voting-rights-75-to-100-percent",
+      "ref": "/company/09592767/persons-with-significant-control/corporate-entity/97CTOgDAzYQjpy0GsI0zmKioWWs",
+      "origin": "psc-snapshot-2026-12-22_17of33.txt#26865"
+    },
+    {
+      "company": "12150565",
+      "controller": "15963363",
+      "registered_name": "Lsi Design Holdings 2 Limited",
+      "since": "2024-10-24",
+      "ended": null,
+      "rights": "ownership-of-shares-75-to-100-percent|voting-rights-75-to-100-percent",
+      "ref": "/company/12150565/persons-with-significant-control/corporate-entity/D48s47HTVJPSIdqSxRjJd0Ksr5s",
+      "origin": "psc-snapshot-2026-12-22_26of33.txt#213929"
+    },
+    {
+      "company": "14276158",
+      "controller": "14275905",
+      "registered_name": "Carp Topco Limited",
+      "since": "2022-08-04",
+      "ended": null,
+      "rights": "ownership-of-shares-75-to-100-percent|voting-rights-75-to-100-percent|right-to-appoint-and-remove-directors",
+      "ref": "/company/14276158/persons-with-significant-control/corporate-entity/xg1XO-OZFyqulFHTV7n9Dn4PgsE",
+      "origin": "psc-snapshot-2026-12-22_23of33.txt#384138"
+    },
+    {
+      "company": "14276678",
+      "controller": "14276158",
+      "registered_name": "Carp Midco Limited",
+      "since": "2022-08-04",
+      "ended": null,
+      "rights": "ownership-of-shares-75-to-100-percent|voting-rights-75-to-100-percent|right-to-appoint-and-remove-directors",
+      "ref": "/company/14276678/persons-with-significant-control/corporate-entity/jBSLcWsBdZdkTrfom1HmDLtMhm4",
+      "origin": "psc-snapshot-2026-12-22_23of33.txt#383780"
+    },
+    {
+      "company": "15247443",
+      "controller": "14106152",
+      "registered_name": "System Engineering Group Limited",
+      "since": "2023-10-30",
+      "ended": null,
+      "rights": "ownership-of-shares-75-to-100-percent|voting-rights-75-to-100-percent|right-to-appoint-and-remove-directors",
+      "ref": "/company/15247443/persons-with-significant-control/corporate-entity/JcTkoNFEAk8JtK1um87GKL-UiOg",
+      "origin": "psc-snapshot-2026-12-22_16of33.txt#169324"
+    },
+    {
+      "company": "15248722",
+      "controller": "15247443",
+      "registered_name": "Hardtech Engineering Services Limited",
+      "since": "2023-10-31",
+      "ended": null,
+      "rights": "ownership-of-shares-75-to-100-percent|voting-rights-75-to-100-percent|right-to-appoint-and-remove-directors",
+      "ref": "/company/15248722/persons-with-significant-control/corporate-entity/xQwz3gDQdA9Yl7K_kl3mzZSGrBI",
+      "origin": "psc-snapshot-2026-12-22_16of33.txt#97583"
+    },
+    {
+      "company": "SC115530",
+      "controller": "02379632",
+      "registered_name": "U.S Bank Trustees Limited",
+      "since": "2016-04-06",
+      "ended": "2018-11-02",
+      "rights": "ownership-of-shares-75-to-100-percent|voting-rights-75-to-100-percent|right-to-appoint-and-remove-directors",
+      "ref": "/company/SC115530/persons-with-significant-control/corporate-entity/qE4HQ2BvLG-cIeA8k55p-ayVOyw",
+      "origin": "psc-snapshot-2026-12-22_11of33.txt#299766"
+    },
+    {
+      "company": "SC115530",
+      "controller": "03761340",
+      "registered_name": "Rsk Group Limited",
+      "since": "2016-04-06",
+      "ended": null,
+      "rights": "voting-rights-75-to-100-percent|right-to-appoint-and-remove-directors",
+      "ref": "/company/SC115530/persons-with-significant-control/corporate-entity/JZZ55GgiWXo698Ks_EZuJ9hX9MA",
+      "origin": "psc-snapshot-2026-12-22_11of33.txt#332870"
+    },
+    {
+      "company": "SC115530",
+      "controller": "05837428",
+      "registered_name": "Ares Management Limited",
+      "since": "2018-10-25",
+      "ended": null,
+      "rights": "ownership-of-shares-75-to-100-percent",
+      "ref": "/company/SC115530/persons-with-significant-control/corporate-entity/6b7c9YftuhpxlbhJ_NzzEHk5iPk",
+      "origin": "psc-snapshot-2026-12-22_15of33.txt#147415"
+    }
+  ],
+  "filing": [
+    {
+      "id": "F:64c43f8128d1bf8385ba0b3c49a08993be7ac02feafa34ec05bc355549505943",
+      "company": "01069525",
+      "period": "2026-03-31",
+      "available": "2026-12-22",
+      "origin": "Accounts_Bulk_Data-2026-12-22.zip!Prod223_4377_01069525_20260331.html",
+      "sha256": "64c43f8128d1bf8385ba0b3c49a08993be7ac02feafa34ec05bc355549505943",
+      "facts": "[{\"context\": \"FY2.START\", \"date\": \"2024-03-31\", \"tag\": \"core:Equity\", \"unit\": \"GBP\", \"value\": 3537766}, {\"context\": \"FY2.END\", \"date\": \"2025-03-31\", \"tag\": \"core:CashBankOnHand\", \"unit\": \"GBP\", \"value\": 744013}, {\"context\": \"FY2.END\", \"date\": \"2025-03-31\", \"tag\": \"core:CurrentAssets\", \"unit\": \"GBP\", \"value\": 7356121}, {\"context\": \"FY1.START\", \"date\": \"2025-03-31\", \"tag\": \"core:Equity\", \"unit\": \"GBP\", \"value\": 4558949}, {\"context\": \"FY2.END\", \"date\": \"2025-03-31\", \"tag\": \"core:NetAssetsLiabilities\", \"unit\": \"GBP\", \"value\": 4558949}, {\"context\": \"FY2.END\", \"date\": \"2025-03-31\", \"tag\": \"core:PropertyPlantEquipment\", \"unit\": \"GBP\", \"value\": 2596209}, {\"context\": \"FY2.END\", \"date\": \"2025-03-31\", \"tag\": \"core:TotalInventories\", \"unit\": \"GBP\", \"value\": 2575235}, {\"context\": \"FY2.END\", \"date\": \"2025-03-31\", \"tag\": \"core:TradeDebtorsTradeReceivables\", \"unit\": \"GBP\", \"value\": 3304883}, {\"context\": \"FY1.END\", \"date\": \"2026-03-31\", \"tag\": \"core:CashBankOnHand\", \"unit\": \"GBP\", \"value\": 737885}, {\"context\": \"FY1.END\", \"date\": \"2026-03-31\", \"tag\": \"core:CurrentAssets\", \"unit\": \"GBP\", \"value\": 5780476}, {\"context\": \"FY1.END\", \"date\": \"2026-03-31\", \"tag\": \"core:Equity\", \"unit\": \"GBP\", \"value\": 4848659}, {\"context\": \"FY1.END\", \"date\": \"2026-03-31\", \"tag\": \"core:NetAssetsLiabilities\", \"unit\": \"GBP\", \"value\": 4848659}, {\"context\": \"FY1.END\", \"date\": \"2026-03-31\", \"tag\": \"core:PropertyPlantEquipment\", \"unit\": \"GBP\", \"value\": 2910870}, {\"context\": \"FY1.END\", \"date\": \"2026-03-31\", \"tag\": \"core:TotalInventories\", \"unit\": \"GBP\", \"value\": 2222214}, {\"context\": \"FY1.END\", \"date\": \"2026-03-31\", \"tag\": \"core:TradeDebtorsTradeReceivables\", \"unit\": \"GBP\", \"value\": 2395551}]"
+    }
+  ]
+}

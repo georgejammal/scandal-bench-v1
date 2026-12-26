@@ -6,6 +6,7 @@ The repository contains selected facts from the UK Companies House public regist
 
 | Path | Scope |
 |---|---|
+| `data/investigation.json` | Real-company projection from the same national build, containing 32 companies, 24 corporate control notifications and one filing. Rebuild with [the exporter](examples/investigation_fixture.py). The exercise does not imply a business relationship between the selected companies. |
 | `data/demo.json` | Portable projection with ten companies, four account filings, seven corporate control notifications and the source snapshot ID |
 | `docs/review/` | Three solved examples with control variants. Each `private.json` is a published development answer key. |
 | `examples/luna/` | Recorded prompt and response pairs for the three examples. No credentials are required. |

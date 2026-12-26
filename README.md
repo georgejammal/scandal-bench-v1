@@ -6,12 +6,26 @@ Generate and verify **fictional financial reconciliation exercises** over a read
 
 [Implementation and worked examples](summary.md) · [Development plan](PLAN.md) · [Contributor guide](CONTRIBUTING.md) · [Source notes](DATA.md)
 
+## Investigate a real-company receivables portfolio
+
+The [investigation guide](docs/investigation.md) covers the offline desk, real-company resolver, matched controls and deterministic proof checker. Follow existing control paths, reconstruct ambiguous invoices, trace deposits and resolve corrected pledges. No simulated companies, days or query quotas are used by this mode.
+
+```sh
+python3.11 -m venv .venv
+.venv/bin/python -m pip install -r requirements.lock
+.venv/bin/python -m scandalgen.demo runs/investigation/base.sqlite --fixture data/investigation.json
+.venv/bin/python -m scandalgen.investigation --db runs/investigation/base.sqlite build 01069525 runs/investigation/case --seed 7
+.venv/bin/python -m scandalgen.investigation --db runs/investigation/base.sqlite serve runs/investigation/case/reader.json
+```
+
+Send `{"op":"start"}` to the reader. Keep both the operator and private replay files out of the investigator's environment. Use a fresh output path for each run.
+
 ## Run all three examples
 
 Use Python 3.11 and Git. The following commands work from a macOS or Linux terminal. On Windows, use `py -3.11 -m venv .venv` and `.venv\Scripts\python.exe` in place of `.venv/bin/python`.
 
 ```sh
-git clone https://github.com/georgejammal/scandal-bench-v1.git
+git clone https://github.com/georgejammal/scandal-bench-v1.git --branch feature/real-company-investigations
 cd scandal-bench-v1
 python3.11 -m venv .venv
 .venv/bin/python -m pip install -r requirements.lock
@@ -20,7 +34,7 @@ python3.11 -m venv .venv
 .venv/bin/python -m scandalgen --db runs/first-look/demo.sqlite verify runs/first-look/03082062
 ```
 
-Expect 136 tests to pass. The portable run builds a small database and reproduces three example triplets with saved planning choices. It needs no API key or bulk download. Choose a fresh output directory for each run. Open [docs/review.html](docs/review.html) locally to explore the evidence and reveal each solution.
+Run the full offline suite with the command above. The portable run builds a small database and reproduces three example triplets with saved planning choices. It needs no API key or bulk download. Choose a fresh output directory for each run. Open [docs/review.html](docs/review.html) locally to explore the evidence and reveal each solution.
 
 ## Generate a new case
 

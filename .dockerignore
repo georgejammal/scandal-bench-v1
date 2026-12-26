@@ -10,3 +10,8 @@
 !scandalgen/support.py
 !scandalgen/explorer.py
 !Dockerfile.explorer
+!Dockerfile.investigation
+!scandalgen/investigation
+!scandalgen/investigation/reader.py
+!scandalgen/investigation/brief.py
+!scandalgen/investigation/resolve.py

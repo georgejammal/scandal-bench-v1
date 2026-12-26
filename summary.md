@@ -1,5 +1,12 @@
 # ScandalBench generator · implementation and review
 
+## Real-company investigation extension
+
+The new [investigation package](docs/investigation.md) adds a separate certificate generator and an unrestricted offline reader. Every company is bound to a real snapshot row. Only supplemental evidence is simulated. The investigator must reconstruct ambiguous trade balances, check control paths and corrected notices, and trace the source of deposits. The independent verifier checks exact exposure bounds and accepts alternative valid witnesses. Existing generation and replay APIs below remain available.
+
+The portable seed 7 case has 1,900 admissible assignments. The two independent enumerators agree on a minimum unsupported amount of £153,713 and maximum of £310,919 in the positive example. Adding certain failures or every possible failure gives neither bound. The other controls respectively support the entire claim or leave the verdict open. These are simulated exercise results.
+
+
 **Research simulations.** Real Companies House balance-sheet totals and company identities provide context. All additional schedules, internal rules, counterparties’ simulated account roles, reporting claims and discrepancies are inventions. Nothing here indicates wrongdoing by a company or person. No official records were modified and no simulated filings were submitted.
 
 ## What was built

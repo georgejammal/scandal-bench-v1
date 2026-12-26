@@ -1,5 +1,9 @@
 # ScandalBench development plan
 
+## Real-company investigations
+
+The [new track](docs/investigation.md) implements company resolution, dated controls, deposit tracing, security notices, an unmetered offline reader and independent verification. The original plan below documents the earlier reconciliation generator. Next steps are a blinded multi-company study, independent review of the hypothetical facility rules and broader source coverage. Preserve the company-only-from-source invariant for every later policy.
+
 ## Goal and scope
 
 Given a real company, a frozen graph and a proposed scenario, generate a plausible research exercise with a verifiable answer. Preserve the original corporate graph, keep simulated evidence distinguishable from source material, and return a useful reason when the scenario lacks support.
