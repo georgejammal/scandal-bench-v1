@@ -91,6 +91,10 @@ def solve(ask, check=False):
         return seen[cmd]
 
     start = read("start")
+    if "families" in start:
+        from .mandate import interpret
+
+        return interpret(read, start, check), set(seen)
     funder = read("company " + start["funder"])
     sales, bank, all_funds = {}, {}, []
     for book_id in start["books"]:
@@ -348,4 +352,9 @@ def variants(graph, context, plan):
         guard(len(required) <= 64, "insufficient evidence budget")
         result[answer["verdict"]] = (view, answer, required)
     guard(len(result) == 3, "indistinguishable controls")
+    if plan.get("mode") == "indirect":
+        from .mandate import linked
+
+        return linked(context, plan, reg, result)
+    guard(plan.get("mode", "direct") == "direct", "unsupported dossier mode")
     return result

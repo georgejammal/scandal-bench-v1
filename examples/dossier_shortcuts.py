@@ -35,6 +35,13 @@ def compare(graph, view):
             elif method == "ignore_bank_dates" and command.startswith("book "):
                 for claim in page["claims"]:
                     claim["bank_date"] = view["start"]["close"]
+            elif (
+                method == "retroactive"
+                and command.startswith("terms ")
+                and page["series"] == "amendments"
+            ):
+                for entry in page["entries"]:
+                    entry["change"] = entry["draw"]
             return page
 
         published = []
@@ -52,6 +59,24 @@ def compare(graph, view):
             "ignore_bank_dates",
         )
     }
+    if "families" in view["start"]:
+        rows["retroactive"] = run("retroactive")
+        support = sum(
+            record["principal"]
+            for batch in view["terms"].values()
+            if batch["series"] == "amendments"
+            for record in batch["entries"]
+            if record[
+                "shortfall_after"
+                if record["change"] <= record["draw"]
+                else "shortfall_before"
+            ]
+            == "expires"
+        )
+        rows["gross_addition"] = [
+            rows["full"][k] + support for k in ["min_denied_pence", "max_denied_pence"]
+        ]
+        return rows
     rows["gross_addition"] = rows["full"]["denied_before_funding_pence"] + sum(
         row["amount"]
         for batch in view["advice"].values()

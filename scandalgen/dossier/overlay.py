@@ -21,6 +21,28 @@ def delta(view):
         edges.append({"from": a, "kind": k, "to": b, "simulation": True, **attrs})
 
     actors = {k: "C:" + start[k] for k in ("seller", "funder", "reseller")}
+    terms = {}
+    if "families" in start:
+        from .mandate import candidates
+
+        directory = []
+        for token, part in view["terms"].items():
+            file = node("terms:" + token, "schedule", part)
+            if part["next"]:
+                edge(file, "continued", "terms:" + part["next"])
+            if part["series"] == "directory":
+                directory.extend(part["entries"])
+                for entry in part["entries"]:
+                    edge(file, "lists", entry["entry"])
+            else:
+                for row in part["entries"]:
+                    terms[row["tail"], row["principal"], row["draw"]] = file
+        worlds = candidates(start, directory)
+        for family in start["families"]:
+            for code in family["desks"]:
+                desk = node("desk:" + code, "operating_desk", family)
+                for candidate in sorted({world[code] for world in worlds}):
+                    edge(desk, "possible_index", candidate)
     for key, book in view["book"].items():
         file = node("book:" + key, "sales_register", {})
         advice = node("advice:" + book["advice"], "bank_advice", {})
@@ -36,7 +58,10 @@ def delta(view):
             bill = node("bill:" + line["bill"], "resale_claim", line)
             edge(file, "reports", bill)
             edge(bill, "invoiced_to", actors["reseller"])
-            edge(bill, "indexed_by", line["benchmark"])
+            if "desk" in line:
+                edge(bill, "assigned_to", "desk:" + line["desk"])
+            else:
+                edge(bill, "indexed_by", line["benchmark"])
             edge(bill, "dispatch", "load:" + line["load"])
         for transfer in view["advice"][book["advice"]]:
             movement = node(
@@ -44,6 +69,14 @@ def delta(view):
                 "advance",
                 {k: v for k, v in transfer.items() if k != "destinations"},
             )
+            if terms:
+                edge(
+                    movement,
+                    "governed_by",
+                    terms[
+                        transfer["transfer"][-4:], transfer["amount"], transfer["date"]
+                    ],
+                )
             edge(advice, "records", movement)
             edge(actors["funder"], "advances", movement)
             edge(movement, "lent_to", actors["reseller"])
@@ -72,7 +105,16 @@ class InvestigationGraph:
         for i, v in change["nodes"].items():
             guard(
                 i.startswith(
-                    ("book:", "advice:", "manifest:", "advance:", "bill:", "load:")
+                    (
+                        "book:",
+                        "advice:",
+                        "manifest:",
+                        "advance:",
+                        "bill:",
+                        "load:",
+                        "terms:",
+                        "desk:",
+                    )
                 )
                 and i not in self.extra
                 and v.get("simulation") is True
@@ -84,6 +126,8 @@ class InvestigationGraph:
                     "advance",
                     "resale_claim",
                     "delivery",
+                    "operating_desk",
+                    "schedule",
                 },
                 "invalid simulated node",
             )

@@ -94,3 +94,32 @@ The [Payments Transparency Register](https://payments-transparency-register.supp
 © Environment Agency copyright and/or database right 2021. All rights reserved. Review the [specific register conditions](https://www.data.gov.uk/dataset/e2cc8101-d8b7-434d-a26a-9115061bb57c/environmental-permitting-regulations-waste-sites) and [conditional licence](https://www.gov.uk/government/publications/environment-agency-conditional-licence/environment-agency-conditional-licence) before use. They include a one-year term and conditions relating to personal data. Track the download date and refresh or retire the capture before the term ends. No raw register or identified simulated dossier is distributed here.
 
 The initial release gate passed all 384 repository tests. Measured across seven investigation packages, statement coverage was 98.91% and branch coverage was 96.55%.
+
+## Indirect references and a missing assignment
+
+Set the optional plan field `mode` to `indirect`. Select four benchmarks with two distinct combinations of register areas and classifications, each identifying exactly two entries in the seller’s name-search directory. The generator validates these groups, the remittance terms, the reserve separation and the complete evidence budget. It rejects an unsuitable plan.
+
+The books now identify four operating desks. The contract identifies two families by area and facility type. Which desk used which of the two benchmarks within each family is genuinely unknown. A valid explanation uses one bijection per family for the entire season. The four possibilities are jointly optimized. Picking the best entry for each individual sale would manufacture an impossible history. The proof of the amount does not require guessing a missing schedule.
+
+A separate series stores the original and amended shortfall obligations. Match a bank draw using amount, date and the final four reference characters together. Financing terms for an earlier draw survive an amendment. A draw on the change date takes the updated terms. The two controls and adverse version share every book, advice, register pointer and manifest. The applicable financial restrictions are recovered from the agreements. Each answer gives the total gross, the two possible extremes before funding, the two after funding and the tri-state verdict.
+
+### Development checks
+
+In a private screen of 200 consecutive seeds on the first national source graph only one passed the direct screen and admitted a common reserve separating the three versions under all four mappings. The generator chose a fresh common whole-pound reserve inside that interval. This is targeted stress testing, and the selection rate measures suitability for these conditions. Direct and indirect examples use different portfolios.
+
+The reference accessed both paginated series, 16 public records, the funder, the opening mandate and 30 business documents. It used 58 of 64 calls and received 79,148 bytes in each control. The private overlay contains 324 vertices and 1,088 links. Eight possible desk links encode four global histories. The 72 name leads in the directory include the four benchmarks. No new firms are used.
+
+| Version | Minimum correction | Maximum correction | If amendments applied retroactively |
+|---|---:|---:|---|
+| Consistent | £278,684.93 | £323,891.09 | Insufficient |
+| Insufficient | £291,225.69 | £358,461.88 | Insufficient |
+| Misstatement | £324,918.89 | £392,178.47 | Insufficient |
+
+The reserve is £324,370.00. The smallest adverse correction is £548.89 above that reserve. The largest clean correction is £478.91 below it. Ignoring the bank dates also makes both decisive cases inconclusive. Substituting issue dates for effective dates clears all three. Substituting publication for signature labels every case a misstatement.
+
+```sh
+python -m examples.dossier_search --db private/uk.sqlite runs/recovery/misstatement --trials 1000
+python -m examples.dossier_shortcuts --db private/uk.sqlite runs/recovery
+```
+
+Unranked traversal follows exact references, keeps a visited set and randomizes neighbor order. In 1,000 trials per method the best breadth-first run reached 50 of 58 required calls. The best depth-first run reached 21. Neither acquired the whole record. In the direct case, 25 of 1,000 breadth-first runs obtained all 48 records, and no depth-first run did. These baselines measure evidence acquisition only. A targeted investigator can retrieve the whole file in budget. The outcome of a blinded investigation must be reported independently.
