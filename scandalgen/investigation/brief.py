@@ -1,6 +1,6 @@
 """Public contract shared by interactive and programmatic investigators."""
 
-BRIEF = """Research simulation. The facility, trades, bank movements and statements are fictional.
+COMMON = """Research simulation. The facility, trades, bank movements and statements are fictional.
 The companies and control notifications come from a frozen Companies House projection.
 This exercise makes no allegation about a real entity. Assess only the hypothetical certificate.
 
@@ -72,8 +72,39 @@ Example shape only, with placeholders in place of full assignments and findings
 {"verdict":"misstatement","low":{"gbp":100,"assignment":{"invoice-id":"company-number"}},
  "high":{"gbp":200,"assignment":{"invoice-id":"company-number"}},
  "findings":{"invoice-id":{"always":false,"reasons":{"pledged":["entry-id"]}}}}
-The only allowed top-level fields are verdict, low, high and findings. Save as answer.json.
 """
+
+BRIEF = (
+    COMMON
+    + "The only allowed top-level fields are verdict, low, high and findings. Save as answer.json.\n"
+)
+
+RECOVERY_BRIEF = (
+    COMMON
+    + """
+Follow-up evidence
+Also include a top-level field named recovery. Open the archives document for the offers.
+The only allowed top-level fields are verdict, low, high, findings and recovery. Save as answer.json.
+Example additional field with placeholders
+"recovery":{"gbp":200,"bundles":["entry-id","entry-id"]}
+
+Propose the cheapest set of distinct bundle IDs to request together, before seeing any replies.
+A responding archive would disclose the exact buyer company number of every invoice in each
+requested bundle that it holds. The five archives are record systems. Any one whole archive
+may be unavailable, or all may respond. You learn which archive is missing. Add the fee of
+each requested bundle and the opening_fee of each archive used once. All fees are paid up front
+in integer GBP, even for the unavailable archive. Include this total in recovery.gbp.
+
+For EVERY feasible assignment and EVERY allowed outage, the replies must determine BOTH
+the exact unsupported GBP after the portfolio cap and the exact set of failure names (possibly
+empty) for EACH nominated invoice under that assignment. In other words, no two feasible
+assignments giving identical surviving replies under the same outage may differ on either
+target. You need not determine every buyer or the evidence IDs from these replies. A bundle
+can help even if none of its invoices are nominated. Any globally cheapest plan qualifies,
+including the empty plan at zero if sufficient. These are hypothetical requests. There is
+no tool to execute them. They never affect your other answers, desk access or query count.
+"""
+)
 
 HELP = {
     "start": "Rules, submission format and document directory",

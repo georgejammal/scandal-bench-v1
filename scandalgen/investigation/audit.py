@@ -6,6 +6,7 @@ from itertools import pairwise, product
 
 from ..graph import MAJORITY
 from ..support import guard
+from . import recovery
 from .reconcile import POLICIES, assess, book_data, possibilities, risks
 from .resolve import WIDTH, Registry, source
 
@@ -142,6 +143,9 @@ def inspect(case):
         links[b] = proof
     expected = {"terms", "certificate"} | {"statement/" + k for k in books}
     expected |= {kind + "/" + r for r in runs for kind in ("sales", "bank", "notices")}
+    if "archives" in docs:
+        expected.add("archives")
+        recovery.validate(docs)
     guard(set(docs) == expected, "incomplete document set")
     refs = [r["id"] for d in docs.values() for r in d.get("rows", [])]
     guard(
@@ -293,6 +297,13 @@ def certify(case):
         else "misstatement"
     )
     guard(key["verdict"] == expected, "verdict check disagrees")
+    if "archives" in docs:
+        plan = recovery.optimum(case, groups)
+        guard(
+            recovery.robust(case, groups, set(plan["bundles"])),
+            "unresolved archive outage",
+        )
+        key["recovery"] = plan
     return key, groups
 
 
@@ -321,7 +332,11 @@ def _witness(case, branch, groups):
 
 
 def grade(case, submission):
-    truth, groups = certify(case)
+    return score(case, submission, *certify(case))
+
+
+def score(case, submission, truth, groups):
+    """Score against the already verified records, also used for negative tests."""
     marks = dict.fromkeys(
         (
             "schema",
@@ -336,8 +351,10 @@ def grade(case, submission):
         ),
         False,
     )
+    if "recovery" in truth:
+        marks.update(guarantee=False, minimum_cost=False)
     try:
-        if set(submission) != set(truth):
+        if not isinstance(submission, dict) or set(submission) != set(truth):
             raise ValueError()
         marks["verdict"] = truth["verdict"] == submission["verdict"]
         for name, label in (("low", "lower"), ("high", "upper")):
@@ -368,6 +385,10 @@ def grade(case, submission):
             for k, r in got.items()
             for rule, ids in r["reasons"].items()
         )
+        if "recovery" in truth:
+            marks["guarantee"], marks["minimum_cost"] = recovery.check_panel(
+                case, groups, submission["recovery"], truth["recovery"]["gbp"]
+            )
         marks["schema"] = True
     except (TypeError, AttributeError, KeyError, ValueError):
         pass

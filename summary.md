@@ -6,6 +6,13 @@ The new [investigation package](docs/investigation.md) adds a separate certifica
 
 The portable seed 7 case has 1,900 admissible assignments. The two independent enumerators agree on a minimum unsupported amount of £153,713 and maximum of £310,919 in the positive example. Adding certain failures or every possible failure gives neither bound. The other controls respectively support the entire claim or leave the verdict open. These are simulated exercise results.
 
+### Verification before release
+
+Use the [test-first release workflow](docs/investigation.md#release-a-challenge) for challenges. It runs the repository suite, checks statement and branch coverage for the investigation package, screens in-memory candidates, then rebuilds the solution from exactly the information exposed through the reader. No candidate reaches disk if a required check fails. Every scored field is exercised with a deliberately defective submission. The operator keeps the screening, coverage and verification reports separate from the public reader. The ordinary fixture build stays available for development.
+
+An optional [recovery task](docs/investigation.md#recovery-mode) asks for the cheapest way to settle both the portfolio loss and each nominated line's reason set despite the loss of any one archive. The desk remains unmetered. The operator proves minimal cost, tests every possible outage and accepts alternative optimal selections. A separate exhaustive price audit can independently reject every cheaper set.
+
+One fresh offline GPT-6 Luna agent at extra-high effort solved the first nine-check version in one submission. The new release checks and recovery objective were added after that trial. The [trial history](docs/investigation.md#trial-history) distinguishes measured model performance from automated tests.
 
 **Research simulations.** Real Companies House balance-sheet totals and company identities provide context. All additional schedules, internal rules, counterparties’ simulated account roles, reporting claims and discrepancies are inventions. Nothing here indicates wrongdoing by a company or person. No official records were modified and no simulated filings were submitted.
 

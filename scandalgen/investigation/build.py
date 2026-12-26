@@ -8,6 +8,7 @@ from random import Random
 from ..graph import NOTICE
 from ..model import Infeasible, digest, guard
 from .reconcile import POLICIES, assess, invoice_index, possibilities, risks
+from .recovery import offers
 from .resolve import WIDTH, select
 
 VARIANTS = ("consistent", "insufficient", "misstatement")
@@ -46,6 +47,8 @@ class Case:
                 for col in ("from", "to", "buyer"):
                     if col in row:
                         edge(row["id"], col, "C:" + row[col])
+                for ref in row.get("invoices", []):
+                    edge(row["id"], "recovers", ref)
                 for n in row.get("candidates", []):
                     edge(row["id"], "possible_buyer", "C:" + n)
         for ref in self.docs["certificate"]["invoices"]:
@@ -266,8 +269,19 @@ def certificates(docs, pages, groups, rng):
     }
 
 
-def generate(graph, company, fraud="facility", *, seed=1, books=2, depth=1, sectors=()):
+def generate(
+    graph,
+    company,
+    fraud="facility",
+    *,
+    seed=1,
+    books=2,
+    depth=1,
+    sectors=(),
+    recovery=False,
+):
     """Compile one of the supported policies, or an explicit subset of predicates."""
+    guard(type(recovery) is bool, "invalid recovery switch")
     guard(type(seed) is int and 0 <= seed < 2**63, "invalid seed")
     guard(
         type(books) is int
@@ -296,6 +310,8 @@ def generate(graph, company, fraud="facility", *, seed=1, books=2, depth=1, sect
             if str(exc).startswith("redraw:") or "excessively ambiguous" in str(exc):
                 continue
             raise
+        if recovery:
+            docs["archives"] = offers(docs, seed)
         result = {
             key: Case(graph, deepcopy(dict(docs, certificate=value)), deepcopy(pages))
             for key, value in certs.items()

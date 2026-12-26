@@ -117,8 +117,63 @@ docker run --rm -i --network=none --read-only --cap-drop ALL --security-opt=no-n
 
 The image copies only the reader, contract, source lookup utilities and graph code. Mount just one view and one database. The solver must be isolated separately.
 
-## Difficulty and honest evaluation
+## Release a challenge
 
-A normal build with no seed or variant chooses both privately. For a deliberately hard positive trial use `python -m examples.prepare_investigation DB COMPANY NEW_DIRECTORY --depth 3 --sector 71`. It uses the first random draw passing [published structural filters](../examples/investigation_check.py). It requires at least 10,000 assignments, at least ten nominated invoices, all three risk mechanisms, and strict separation between both tight bounds and the two naive sums. It saves the selection record privately. This is a targeted challenge, not a random estimate of accuracy. Do not tell a player which selection method was used.
+Use this entry point for held-out challenges. The commands assume the checkout, environment and fixture from the reproduction steps above. Install the operator's test dependency once. The verification and generation steps work offline.
 
-For a benchmark score use unseen company groups and seeds, randomize controls, start with fresh context, separate siblings, and measure incorrect accusations and appropriate uncertainty. Treat a single model trial as a case study. No implementation can guarantee that a particular model fails a fair, solvable task.
+```sh
+python -m pip install coverage==7.18.0
+python -m examples.release_investigation runs/example/base.sqlite 01069525 runs/example/challenge --depth 2 --sector 71 --recovery --mixed
+```
+
+For a national run substitute the local national database and an eligible target. A release has three stages.
+
+1. **Verify the code before opening the target.** The [release command](../examples/release_investigation.py) runs the full unit suite against test fixtures in a separate Python process with fresh coverage data. It requires at least 95% of statements and 90% of branches in `scandalgen.investigation`, plus 95% of statements in each of the four modules for audit, reconciliation, preflight and archive optimization. These are project thresholds. Coverage describes the exercised code, not a model's accuracy.
+2. **Try candidate records in memory.** The [selector](../examples/prepare_investigation.py) first checks whether a deposit requires an origin from another buyer's account. Then it independently certifies the positive sibling. It requires at least 10,000 feasible assignments, ten nominations, three applicable mechanisms and strict separation of both exposure bounds from naive sums. It rejects shortcuts as described below. An unsuitable draw starts another attempt. An audit disagreement stops the run. The default maximum of 100 attempts applies only to generation. Exhaustion returns an error without publishing a weaker case.
+3. **Verify what the investigator can access.** Before writing any case directory, the operator certifies all three siblings and tests the selected reader. [Preflight](../scandalgen/investigation/preflight.py) walks the public directory, checks document and entry schemas, resolves the ownership pages from the roster, looks up source links and checks the overlay against the documents. It recomputes an answer from the JSON-round-tripped reader results. This answer must pass. Deliberately wrong submissions must fail the intended check, including each witness and, when requested, recovery sufficiency and cost. Only then is the case written.
+
+Use `--mixed` to draw the served sibling privately after the positive sibling qualifies. The difficulty screen applies to the positive sibling. Clean and insufficient siblings deliberately test restraint. Omit `--mixed` only for a targeted positive exercise. Such a result measures ability to prove and quantify a finding. Its verdict is predictable to anyone who knows the selection rule. Keep the operator command private.
+
+The ordinary `build` command is for development and deterministic replays. It runs stage 3 for every new export. The lower-level `examples.prepare_investigation` runs stages 2 and 3. Call `examples.release_investigation` to require all three.
+
+### What the shortcut checks cover
+
+| Candidate shortcut | What must go wrong |
+|---|---|
+| Add certain failures or add all possible failures | Each sum misses its respective attainable endpoint |
+| Drop any one of the three tests | Each omission loses required evidence |
+| Report only citations from the reference low and high assignments | At least one attainable citation is missed |
+| Accept all later corrections or stop at period close | Each wrong cutoff changes required evidence |
+| Treat every shortlisted buyer as feasible | The possible evidence differs from the fully reconciled evidence |
+| Check immediate parents only | A necessary ownership proof spans more than two notifications |
+| Count only advances sent straight to the depositor | At least one required origin is missed |
+| Buy one recovery bundle or buy the entire catalogue | One fails under its archive's outage and the other overspends |
+
+There are 11 checks in the base mode and 13 with recovery. These checks target specific mistakes. The endpoint test uses the verifier's chosen endpoints. It makes no assertion about every possible choice among tied endpoint witnesses. The tests establish sensitivity to those mistakes, without proving that other shortcuts are impossible.
+
+The private directory contains `coverage.json` with code coverage, `screen.json` with selection statistics and disqualifying reasons, `verification.json` with reader and negative-test counts, `private.json` with replay parameters and `reader.json` with the public view. Give a solver only the reader protocol. Keep the operator log, evidence digest, answer and grade for independent replay.
+
+## Recovery mode
+
+Add `--recovery` to a build, challenge or calibration command. The base evidence and the original nine checks are unchanged for a given seed. The simulated archive catalogue is generated separately. These records add no companies. The opening message describes the additional objective. The agent can inspect any number of records. Archive fees apply only to the hypothetical plan in the final answer.
+
+For example, opening dispatch might cost £40 and a bundle £20. Opening orders might cost £30 and a bundle £15. If both bundles reveal the same decisive invoice, the pair costs £105 and survives either archive being offline. One bundle alone cannot suffice when the missing buyer matters. For the real cases, records can overlap across books, there are shared opening fees, and knowing the buyer on an unclaimed invoice can resolve a nominated one through a statement. A solver must minimize total fees while guaranteeing two results under each outage.
+
+- The exact unsupported amount after applying concentration limits across all books.
+- For each nominated invoice, the exact set of failed tests in the actual assignment. An empty set is a valid result.
+
+A request must be chosen before any replies. Each surviving bundle would reveal the buyer of every listed invoice. All fees are paid up front. There are no actual recovery replies at the desk. The original endpoints, assignments and citations remain based on the original evidence. Include the additional `recovery` field with integer `gbp` and a list of unique `bundles` IDs. An empty selection is optimal if the existing evidence already determines both results. Every optimal tie passes.
+
+### How the verifier proves the price
+
+The [optimizer](../scandalgen/investigation/recovery.py) considers pairs of assignments that differ in one book and can change a required result with the other books held fixed. For each pair and outage it requires at least one surviving bundle that distinguishes the pair. This is sufficient because feasibility factors by book and each response fixes individual invoice identities. Between any two worlds with the same surviving replies, change one book at a time. Every intermediate world remains feasible and consistent with the replies. If the targets differ, at least one step must change them. Cross-book concentration is recomputed in context.
+
+The solver minimizes integer bundle and opening fees. It checks that no solution costs even £1 less. A separate test groups all joint assignments by their full surviving replies for every possible single archive failure. Each group must have exactly one target. A plan that works under every single failure also works when all archives respond. The [small-fixture tests](../tests/test_recovery.py) enumerate every subset of the 12 bundles under each control and compare the optimizer with direct pairwise separation. Other tests cover alternate optima, altered totals, missing bundles, duplicate IDs, cross-book caps and a sufficient but overpriced plan.
+
+For an optional second audit, run `python -m examples.check_recovery DB CASE_DIRECTORY`. This enumerates every set of bundles at or below the proposed price. It uses the invoice-first enumeration and interval cash tracing to look for pairs of indistinguishable worlds with different results. Once such a pair is found, the same pair can reject any other plan that fails to distinguish it under the same outage. This check can take longer than ordinary grading. Its search never relies on the optimizer's reduced constraints.
+
+### Trial history
+
+A single fresh GPT-6 Luna agent at extra-high reasoning effort solved the [original nine-check version](https://github.com/georgejammal/scandal-bench-v1/commit/194d1f6f73f56d4614ddc7a57e7e55f0f18c3919). Its local tools ran through the offline macOS wrapper. It used 72 reader calls, covering 32 documents and 31 distinct company pages. The simulated portfolio had 72 invoices, 11 nominations and 26,040 feasible assignments. In one submission it supplied both valid witnesses and the exact £156,240 to £212,008 range with all required findings and citations. All nine checks passed. The operator kept that case and grade unchanged. Recovery and the release gates were added afterward and have only automated validation. No model failure has been established.
+
+For a benchmark estimate use unseen corporate groups, hidden seeds and a mix of controls. Keep siblings separate. Report false accusations and appropriate uncertainty alongside exact proofs. One targeted exercise cannot establish a model's general success rate.

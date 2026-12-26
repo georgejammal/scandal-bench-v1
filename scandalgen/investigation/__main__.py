@@ -32,6 +32,11 @@ def main(argv=None):
             p.add_argument("--seed", type=int)
             p.add_argument("--variant", choices=VARIANTS)
             p.add_argument("--policy", default="facility")
+            p.add_argument(
+                "--recovery",
+                action="store_true",
+                help="require a minimum-cost plan for follow-up evidence",
+            )
     p = cmd.add_parser("serve")
     p.add_argument("reader", type=Path)
     p.add_argument("--socket", type=Path)
@@ -71,6 +76,7 @@ def main(argv=None):
                         books=a.books,
                         depth=a.depth,
                         sectors=a.sector,
+                        recovery=a.recovery,
                     )
                 }
             )

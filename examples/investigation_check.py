@@ -9,13 +9,13 @@ from scandalgen.investigation import certify, generate
 from scandalgen.investigation.reconcile import invoice_index
 
 
-def describe(c):
-    key, groups = certify(c)
+def describe(c, verified=None):
+    key, groups = verified or certify(c)
     amounts = invoice_index(c.docs)
     findings = key["findings"]
     must = sum(amounts[k][1] for k, f in findings.items() if f["always"])
     may = sum(amounts[k][1] for k in findings)
-    return {
+    stats = {
         "worlds": prod(map(len, groups)),
         "per_book": [len(m) for m in groups],
         "status": key["verdict"],
@@ -31,6 +31,14 @@ def describe(c):
         "edges_added": len(c.graph.view["edges"]),
         "companies_added": sum(x["kind"] == "company" for x in c.graph.view["nodes"]),
     }
+
+    if "recovery" in key:
+        stats.update(
+            minimum_fee=key["recovery"]["gbp"],
+            selected=len(key["recovery"]["bundles"]),
+            bundles=len(c.docs["archives"]["rows"]),
+        )
+    return stats
 
 
 def challenging(stats):
@@ -55,6 +63,7 @@ if __name__ == "__main__":
     p.add_argument("--books", type=int, default=2)
     p.add_argument("--depth", type=int, default=1)
     p.add_argument("--sector", action="append", default=[])
+    p.add_argument("--recovery", action="store_true")
     args = p.parse_args()
     graph = Graph(args.db)
     for seed in range(args.seed, args.seed + args.count):
@@ -65,6 +74,7 @@ if __name__ == "__main__":
             books=args.books,
             depth=args.depth,
             sectors=args.sector,
+            recovery=args.recovery,
         ).items():
             stats = describe(c)
             if stats["status"] != name or stats["companies_added"]:

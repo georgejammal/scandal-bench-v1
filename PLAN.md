@@ -2,7 +2,7 @@
 
 ## Real-company investigations
 
-The [new track](docs/investigation.md) implements company resolution, dated controls, deposit tracing, security notices, an unmetered offline reader and independent verification. The original plan below documents the earlier reconciliation generator. Next steps are a blinded multi-company study, independent review of the hypothetical facility rules and broader source coverage. Preserve the company-only-from-source invariant for every later policy.
+The [new track](docs/investigation.md) implements company resolution, dated controls, deposit tracing, security notices, an unmetered offline reader and independent verification. The [release workflow](docs/investigation.md#release-a-challenge) now requires code coverage, evidence sensitivity and successful reader reconstruction. The recovery extension has automated verification only. Preserve the original Luna result and evaluate future changes with fresh, separately authorized trials. The original plan below documents the earlier reconciliation generator. Next steps are a blinded multi-company study, independent review of the hypothetical facility rules and broader source coverage. Preserve the company-only-from-source invariant for every later policy.
 
 ## Goal and scope
 

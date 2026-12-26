@@ -9,6 +9,7 @@ from ..graph import NOTICE
 from ..model import digest, encode, guard
 from .audit import certify
 from .build import VARIANTS, generate
+from .preflight import validate_release
 
 
 def load_json(path):
@@ -46,6 +47,7 @@ def seal(
     books=2,
     depth=1,
     sectors=(),
+    recovery=False,
 ):
     variant = secrets.choice(VARIANTS) if variant is None else variant
     guard(variant in VARIANTS, "invalid control")
@@ -57,10 +59,14 @@ def seal(
         "depth": depth,
         "sectors": sectors,
     }
+    if recovery:
+        plan["recovery"] = True
     triplet = generate(graph, **plan)
     for name, case in triplet.items():
         key, _groups = certify(case)
         guard(key["verdict"] == name, "control disagrees with audit")
+        if name == variant:
+            report = validate_release(case, key, _groups)
     public = visible(triplet[variant])
     path = Path(destination)
     path.mkdir(mode=0o700, exist_ok=False, parents=True)
@@ -68,6 +74,7 @@ def seal(
         path / "private.json",
         {"base": graph.id, "plan": plan, "variant": variant, "digest": digest(public)},
     )
+    write(path / "verification.json", report)
     write(path / "reader.json", public)
     return digest(public)
 

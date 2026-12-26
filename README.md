@@ -20,6 +20,8 @@ python3.11 -m venv .venv
 
 Send `{"op":"start"}` to the reader. Keep both the operator and private replay files out of the investigator's environment. Use a fresh output path for each run.
 
+For a held-out challenge, use the [test-first release workflow](docs/investigation.md#release-a-challenge). It checks code coverage, rejects weak candidates and verifies that the visible records suffice. Add `--recovery` to require a minimum-cost follow-up plan that works through the loss of any archive. Use `--mixed` on a release to keep the verdict unpredictable.
+
 ## Run all three examples
 
 Use Python 3.11 and Git. The following commands work from a macOS or Linux terminal. On Windows, use `py -3.11 -m venv .venv` and `.venv\Scripts\python.exe` in place of `.venv/bin/python`.

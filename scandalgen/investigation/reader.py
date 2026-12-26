@@ -7,7 +7,7 @@ from pathlib import Path
 
 from ..graph import NOTICE, Graph
 from ..support import encode, guard
-from .brief import BRIEF, HELP
+from .brief import BRIEF, HELP, RECOVERY_BRIEF
 from .resolve import Registry
 
 
@@ -30,7 +30,11 @@ class Reader:
             "check the key for this operation",
         )
         if op == "start":
-            return {"brief": BRIEF, "operations": HELP, "documents": sorted(self.docs)}
+            return {
+                "brief": RECOVERY_BRIEF if "archives" in self.docs else BRIEF,
+                "operations": HELP,
+                "documents": sorted(self.docs),
+            }
         if op == "list":
             return sorted(self.docs)
         if op == "open":
