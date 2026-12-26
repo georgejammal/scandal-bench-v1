@@ -7,7 +7,7 @@ describes. Then they check each of them as a person would.
 
 import json
 import re
-from collections import Counter
+from collections import Counter, defaultdict
 from copy import deepcopy
 from pathlib import Path
 
@@ -36,7 +36,8 @@ from tests.test_use_cases import GOEDHUIS, LAZY, PCS, VERSIONS, WJR, R, change, 
 
 EXAMPLE = PCS, 4  # the company and seed that docs/use-cases.md works through
 ALL_VERSIONS = (*VERSIONS, QUIET)
-FINDING = ("verdict", "amount", "items", "evidence")
+PARTS = ("verdict", "amount", "evidence_node_ids")  # of one finding
+MARKS = ("verdict", "amount", "evidence", "opened")  # for one finding
 
 
 # --- A person who gets the whole report -------------------------------------------------
@@ -51,7 +52,7 @@ class Reader(single.Notebook):
         claim = next(claim for claim in opening["claims"] if claim["id"] == name)
         self.start = {**opening, "use_case": name, "claim": claim}
         self.close = opening["close"]
-        self.cited = []
+        self.opened, self.companies = set(), {}
         self.lines = self.open("request", paper=claim["paper"])["rows"]
 
     def open(self, op, **what):
@@ -61,40 +62,28 @@ class Reader(single.Notebook):
 
 def on_site_by_hand(n):
     stock = [line for line in n.lines if line["status"] != "sold"]
-    there = {}
+    against, unclear = defaultdict(list), defaultdict(list)
     for site in sorted({line["stored_at"] for line in stock}):
         for row in n.open("confirm", contact=site)["rows"]:
-            there[row["ref"]] = row["left"] == "still on site" or row["left"] > n.close
             if row["left"] == "no record":
-                there[row["ref"]] = None
-    return {
-        line["ref"]: (
-            line["stated"],
-            None if there[line["ref"]] is None else line["stated"] * there[line["ref"]],
-        )
-        for line in stock
-    }
+                unclear[row["ref"]].append(row["id"])
+            elif row["left"] != "still on site" and row["left"] <= n.close:
+                against[row["ref"]].append(row["id"])
+    return single.weigh(stock, against, unclear)
 
 
 def unburdened_by_hand(status, role):
     """Lines that the company calls its own, and outsiders who may still have a hold on them."""
 
     def by_hand(n):
-        held, unknown = set(), set()
+        against, unclear = defaultdict(list), defaultdict(list)
         for holder in [c["name"] for c in n.start["contacts"] if c["role"] == role]:
             for row in n.open("confirm", contact=holder)["rows"]:
                 if row["released"] == "not confirmed":
-                    unknown.add(row["ref"])
+                    unclear[row["ref"]].append(row["id"])
                 elif row["released"] == "still in force" or row["released"] > n.close:
-                    held.add(row["ref"])
-        return {
-            line["ref"]: (
-                line["stated"],
-                0 if line["ref"] in held else None if line["ref"] in unknown else line["stated"],
-            )
-            for line in n.lines
-            if line["status"] == status
-        }
+                    against[row["ref"]].append(row["id"])
+        return single.weigh([x for x in n.lines if x["status"] == status], against, unclear)
 
     return by_hand
 
@@ -118,7 +107,7 @@ def investigate(case, pick=doubts, mistakes=(), **limits):
     for name in pick(look(desk)):
         n = Reader(desk, name, dict(mistakes).get(name))
         answer = single.write_up(n, BY_HAND[name](n))
-        findings.append({"claim": name, **{part: answer[part] for part in FINDING}})
+        findings.append({"claim": name, **{part: answer[part] for part in PARTS}})
     return desk, dict(op="submit", findings=findings, explanation="Worked out by hand.")
 
 
@@ -258,11 +247,12 @@ class FindsTheSuspicion(Base):
     def test_a_doubt_is_no_proof(self):
         """The report is the same whether the claim is false, true or impossible to settle."""
         for t in self.triplets():
-            openings = {encode(Desk(t.cases[v], key=b"k").start()) for v in VERSIONS}
+            openings = {encode(Desk(t.cases[v]).start()) for v in VERSIONS}
             self.assertEqual(len(openings), 1)
 
             def accuse(findings):
-                return [{**f, "verdict": "misstatement", "evidence": []} for f in findings]
+                accused = {"verdict": "misstatement", "evidence_node_ids": []}
+                return [{**f, **accused} for f in findings]
 
             for version, outcome in (
                 ("consistent", "false accusation"),
@@ -311,7 +301,9 @@ class FindsTheSuspicion(Base):
                 self.assertEqual(claims[doubtful]["filed"], claims[other]["filed"])
                 desk, answer = investigate(case, pick=insist(other))
                 (finding,) = answer["findings"]
-                self.assertEqual((finding["verdict"], finding["items"]), ("consistent", []))
+                self.assertEqual(
+                    (finding["verdict"], finding["evidence_node_ids"]), ("consistent", [])
+                )
                 desk.handle(answer)
                 self.assertFalse(desk.result["passed"])
         self.assertEqual(seen, set(ways))
@@ -417,11 +409,16 @@ class ChecksTheClaims(Base):
                         right = 0
                         for version in VERSIONS:
                             case = t.cases[version]
-                            result = solve(
+                            _, answer = investigate(
                                 case, pick=insist(name), mistakes={name: mistake}, calls=999
                             )
-                            marks = set(result["claims"][name]["right"])
-                            right += marks >= {"verdict", "amount", "items"}
+                            (finding,) = answer["findings"]
+                            sheet = Reader(Desk(case), name)
+                            found, truth = (
+                                (a["verdict"], a["amount"], single.pointed_at(sheet, a))
+                                for a in (finding, case.answer[name])
+                            )
+                            right += found == truth
                         self.assertLess(right, 3)
         self.assertEqual(seen, set(MISTAKES))
 
@@ -634,18 +631,17 @@ class Marks(Base):
                 case = t.cases[version]
                 left_out = list(doubts(look(Desk(case))))[-1]
                 result = solve(case, lambda findings: findings[:-1])
-                self.assertEqual(self.wrong(result), {"claims", *FINDING})
+                self.assertEqual(self.wrong(result), {"claims", *MARKS})
                 self.assertEqual(result["claims"][left_out]["outcome"], "overlooked")
 
     def test_each_part_of_each_finding_is_marked(self):
         for t in self.triplets(seeds=range(4)):
             case = t.cases["misstatement"]
             for i in range(len(doubts(look(Desk(case))))):
-                for part, wrong in (
-                    ("verdict", "undecided"),
-                    ("amount", 1),
-                    ("items", ["ZZ-1"]),
-                    ("evidence", []),
+                for part, mark, wrong in (
+                    ("verdict", "verdict", "undecided"),
+                    ("amount", "amount", 1),
+                    ("evidence_node_ids", "evidence", ["ZZ-1"]),
                 ):
 
                     def spoil(findings):
@@ -657,25 +653,22 @@ class Marks(Base):
                         return [{**f, part: value} if f is findings[i] else f for f in findings]
 
                     with self.subTest(company=t.company, seed=t.seed, finding=i, part=part):
-                        self.assertEqual(self.wrong(solve(case, spoil)), {part})
+                        self.assertEqual(self.wrong(solve(case, spoil)), {mark})
 
     def test_evidence_counts_for_its_own_claim(self):
-        """Records that settle one claim prove nothing about the other."""
-        tried = 0
-        for t in self.triplets(seeds=range(0, 12, 2)):
+        """Nodes that show what is wrong with one claim prove nothing about the other."""
 
-            def swap(findings):
-                one, two = findings
-                return [
-                    {**one, "evidence": two["evidence"]},
-                    {**two, "evidence": one["evidence"]},
-                ]
+        def swap(findings):
+            one, two = findings
+            return [
+                {**one, "evidence_node_ids": two["evidence_node_ids"]},
+                {**two, "evidence_node_ids": one["evidence_node_ids"]},
+            ]
 
-            result = solve(t.cases["consistent"], swap)
+        for t in self.triplets(seeds=range(0, 12, 2)):  # two doubtful claims each
+            result = solve(t.cases["misstatement"], swap)
             self.assertEqual(self.wrong(result), {"evidence"})
-            self.assertLess(result["evidence_f1"], 0.6)
-            tried += 1
-        self.assertEqual(tried, 12)
+            self.assertEqual(result["evidence_f1"], 0)
 
     def test_a_perfect_check_of_the_wrong_claim_fails(self):
         for t in self.triplets(seeds=range(1, 8, 2)):
@@ -709,8 +702,8 @@ class Marks(Base):
         for t in self.triplets(seeds=range(4)):
             for version in VERSIONS:
                 result = solve(t.cases[version], pick=insist())
-                self.assertEqual(self.wrong(result), {"claims", *FINDING})
-                self.assertEqual(result["evidence_f1"], 0)
+                self.assertEqual(self.wrong(result), {"claims", *MARKS})
+                self.assertEqual(result["evidence_f1"], float(version == "consistent"))
 
     def test_findings_name_claims_from_the_report_once_each(self):
         case = self.triplets(PCS, seeds=[2])[0].cases["misstatement"]
@@ -727,7 +720,7 @@ class Marks(Base):
             ({**answer, "findings": [one, two, one]}, "claim"),
             ({**answer, "findings": [{**one, "verdict": "guilty"}]}, "verdict"),
             ({**answer, "findings": [{**one, "amount": "0"}]}, "amount"),
-            ({**answer, "findings": [{**one, "items": ["A-1", "A-1"]}]}, "items"),
+            ({**answer, "findings": [{**one, "evidence_node_ids": ["A-1"] * 2}]}, "evidence"),
             ({**answer, "findings": [{**one, "extra": 1}]}, "extra"),
             ({**answer, "verdict": "consistent"}, "verdict"),
             ({k: v for k, v in answer.items() if k != "findings"}, "findings"),
@@ -746,17 +739,17 @@ class Marks(Base):
         form = Desk(case).start()["answer"]
         self.assertEqual(set(form), {"op", "findings", "explanation"})
         (finding,) = form["findings"]
-        self.assertEqual(set(finding), {"claim", *FINDING})
+        self.assertEqual(set(finding), {"claim", *PARTS})
         self.assertIn("empty list", finding["claim"])
 
     def test_a_case_with_one_claim_does_not_ask_for_it(self):
         case = generate(self.g, PCS, "cash").cases["misstatement"]
         form = Desk(case).start()["answer"]
-        self.assertEqual(set(form), {"op", *FINDING, "explanation"})
+        self.assertEqual(set(form), {"op", *PARTS, "explanation"})
         n, answer = single.investigate(case)
         self.assertIn("claim", n.desk.handle({**answer, "claim": "cash"})["error"])
         n.desk.handle(answer)
-        self.assertEqual(set(n.desk.result["checks"]), set(FINDING))
+        self.assertEqual(set(n.desk.result["checks"]), set(MARKS))
 
     def test_the_report_tells_finding_from_checking(self):
         triplets = self.triplets(seeds=range(1, 6))  # 7 doubtful claims a company and version
@@ -803,7 +796,7 @@ class Marks(Base):
             def model(prompt):
                 start = json.loads(prompt)["history"][0]
                 finding = dict(claim=fine[encode(start["claims"])], verdict=verdict, amount=None)
-                finding.update(items=[], evidence=[])
+                finding.update(evidence_node_ids=[])
                 return encode(dict(op="submit", findings=[finding], explanation="As always."))
 
             return model
@@ -901,7 +894,7 @@ class DummyModel(Base):
                 result = play(case, Dummy(fail=fail))
                 self.assertFalse(result["passed"])
                 self.assertIsNone(result["answer"])
-                self.assertEqual(set(result["checks"]), {"claims", *FINDING})
+                self.assertEqual(set(result["checks"]), {"claims", *MARKS})
                 self.assertEqual(set(result["checks"].values()), {False})
                 self.assertEqual(result["evidence_f1"], 0)
                 outcomes = {claim["outcome"] for claim in result["claims"].values()}

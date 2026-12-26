@@ -12,7 +12,7 @@ import sys
 import tempfile
 import tomllib
 import unittest
-from collections import Counter
+from collections import Counter, defaultdict
 from contextlib import redirect_stderr, redirect_stdout
 from copy import deepcopy
 from io import StringIO
@@ -41,26 +41,33 @@ WHERE = {
 VERSIONS = ("misstatement", "consistent", "insufficient")
 LAZY = ("trusting", "suspicious", "cautious", "shallow")
 SEEDS = range(10)
+ALL_RIGHT = dict(verdict=True, amount=True, evidence=True, opened=True)  # the marks
 
 
 # --- A person at the desk ---------------------------------------------------------------
 
 
 class Notebook:
-    """Opens records one at a time and keeps the id of each one it relied on."""
+    """Opens records one at a time and notes which ones, and the id of every company it meets."""
 
     def __init__(self, case, **limits):
         self.desk = Desk(case, **limits)
         self.start = self.desk.start()
         self.close = self.start["close"]
-        self.cited = []
+        self.opened, self.companies = set(), {}
         self.lines = self.open("request", paper=self.start["claim"]["paper"])["rows"]
 
     def open(self, op, **what):
         record = self.desk.handle({"op": op, **what})["record"]
-        if record["id"] not in self.cited:
-            self.cited.append(record["id"])
+        ((_, name),) = what.items()
+        self.opened.add((op, name))
+        if "id" in record:
+            self.companies[name] = record["id"]
         return record
+
+    def cite(self, numbers):
+        """The ids of these companies. A real one has none, so there is nothing to cite."""
+        return [self.companies[number] for number in numbers if number in self.companies]
 
     def search(self, name):
         return self.desk.handle({"op": "search", "name": name})["found"]
@@ -70,37 +77,49 @@ class Notebook:
         return row["from"] <= day and (row["to"] is None or row["to"] > day)
 
 
+# Every reader below says for each line of the claim how much of it holds, and which nodes of the
+# graph led to that. Nobody looks at the nodes of a line that holds.
+
+
+def weigh(lines, against, unclear):
+    """An entry against a line settles it. A gap counts only if nothing speaks against the line."""
+    result = {}
+    for line in lines:
+        ref, stated = line["ref"], line["stated"]
+        held = 0 if ref in against else None if ref in unclear else stated
+        result[ref] = stated, held, against.get(ref) or unclear.get(ref, [])
+    return result
+
+
 def cash_by_hand(n):
-    held = {}
+    at_close = {}
     for bank in sorted({line["bank"] for line in n.lines}):
-        for row in n.open("confirm", contact=bank)["rows"]:
-            if row["date"] == n.close:
-                held[row["ref"]] = row["balance"] if type(row["balance"]) is int else None
-    return {line["ref"]: (line["stated"], held[line["ref"]]) for line in n.lines}
+        rows = n.open("confirm", contact=bank)["rows"]
+        at_close |= {row["ref"]: row for row in rows if row["date"] == n.close}
+    result = {}
+    for line in n.lines:
+        entry = at_close[line["ref"]]
+        held = entry["balance"] if type(entry["balance"]) is int else None
+        result[line["ref"]] = line["stated"], held, [entry["id"]]
+    return result
 
 
 def collateral_by_hand(n):
     offered = [line for line in n.lines if line["offered"]]
-    lost, unknown = set(), set()
+    against, unclear = defaultdict(list), defaultdict(list)
     for site in sorted({line["stored_at"] for line in offered}):
         for row in n.open("confirm", contact=site)["rows"]:
             if row["left"] == "no record":
-                unknown.add(row["ref"])
+                unclear[row["ref"]].append(row["id"])
             elif row["left"] != "still on site" and row["left"] <= n.close:
-                lost.add(row["ref"])
+                against[row["ref"]].append(row["id"])
     for lender in [c["name"] for c in n.start["contacts"] if c["role"] == "lender"]:
         for row in n.open("confirm", contact=lender)["rows"]:
             if row["released"] == "not confirmed":
-                unknown.add(row["ref"])
+                unclear[row["ref"]].append(row["id"])
             elif row["released"] == "still in force" or row["released"] > n.close:
-                lost.add(row["ref"])
-    return {
-        line["ref"]: (
-            line["stated"],
-            0 if line["ref"] in lost else None if line["ref"] in unknown else line["stated"],
-        )
-        for line in offered
-    }
+                against[row["ref"]].append(row["id"])
+    return weigh(offered, against, unclear)
 
 
 def number_rows(n, kind):
@@ -110,26 +129,27 @@ def number_rows(n, kind):
     return {row["ref"]: row for row in n.open("confirm", contact=contact)["rows"]}
 
 
+def belongs(n, row):
+    """Whether a number belonged to the listed name on the reporting date."""
+    if row["holder"] == "no record":
+        return None
+    return row["holder"] == "same name" and n.in_force(row)
+
+
 def number_checks(n, kind):
-    """Whether each number belonged to the listed name on the reporting date."""
-    return {
-        ref: None
-        if row["holder"] == "no record"
-        else row["holder"] == "same name" and n.in_force(row)
-        for ref, row in number_rows(n, kind).items()
-    }
+    return {ref: belongs(n, row) for ref, row in number_rows(n, kind).items()}
 
 
 def customers_by_hand(n):
     """A customer is real if the phone number and the account number both belong to the name."""
-    phones, accounts = number_checks(n, "phone"), number_checks(n, "account")
-    result = {}
-    for line in n.lines:
-        if line["status"] == "customer":
-            both = phones[line["ref"]], accounts[line["ref"]]
-            held = 0 if False in both else None if None in both else line["stated"]
-            result[line["ref"]] = line["stated"], held
-    return result
+    against, unclear = defaultdict(list), defaultdict(list)
+    for kind in ("phone", "account"):
+        for ref, row in number_rows(n, kind).items():
+            real = belongs(n, row)
+            if not real:
+                (unclear if real is None else against)[ref].append(row["id"])
+    listed = [line for line in n.lines if line["status"] == "customer"]
+    return weigh(listed, against, unclear)
 
 
 def climb(n, number, pages, stop=None):
@@ -162,7 +182,7 @@ def connected_by_hand(n):
     for line in n.lines:
         above = climb(n, line["number"], pages)
         held = 0 if above & group else None if None in above else line["stated"]
-        result[line["ref"]] = (line["stated"], held)
+        result[line["ref"]] = line["stated"], held, n.cite(above)
     return result
 
 
@@ -172,7 +192,7 @@ def acquisitions_by_hand(n):
     for line in n.lines:
         above = climb(n, line["number"], pages, stop=buyer)
         held = line["stated"] if buyer in above else None if None in above else 0
-        result[line["ref"]] = line["stated"], held
+        result[line["ref"]] = line["stated"], held, n.cite(above)
     return result
 
 
@@ -188,10 +208,14 @@ def recipient(n, payment):
 
 
 def people_behind(n, number, day, pages):
-    """Who controls a company on one day. None stands for an owner who is not disclosed."""
-    people, waiting = set(), [number]
+    """Who controls a company on one day, and the companies that lead to them.
+
+    None stands for an owner who is not disclosed.
+    """
+    people, way, waiting = set(), [], [number]
     while waiting:
         number = waiting.pop()
+        way.append(number)
         if number not in pages:
             pages[number] = n.open("lookup", company=number)["rows"]
         for row in pages[number]:
@@ -200,7 +224,7 @@ def people_behind(n, number, day, pages):
                     waiting.append(row["owner"])
                 else:
                     people.add((row["owner"], row["born"]) if row["born"] else None)
-    return people
+    return people, way
 
 
 def payments_by_hand(n):
@@ -215,15 +239,19 @@ def payments_by_hand(n):
     pages, result = {}, {}
     for line in paid:
         payment, held = payments[line["ref"]], None
+        nodes = [payment["id"]]
         if payment["paid_to"] == CULPRIT[0]:
             held = 0
         elif payment["paid_to"] != "not available":
             day = payment["date"]
-            board = {(row["director"], row["born"]) for row in n.board if n.in_force(row, day)}
-            people = people_behind(n, recipient(n, payment), day, pages)
-            guilty = people & (board | {CULPRIT})
+            seats = {
+                (row["director"], row["born"]): row["id"] for row in n.board if n.in_force(row, day)
+            }
+            people, way = people_behind(n, recipient(n, payment), day, pages)
+            guilty = people & {*seats, CULPRIT}
             held = 0 if guilty else None if None in people else line["stated"]
-        result[line["ref"]] = (line["stated"], held)
+            nodes += n.cite(way) + [seats[person] for person in people if person in seats]
+        result[line["ref"]] = line["stated"], held, nodes
     return result
 
 
@@ -237,19 +265,34 @@ BY_HAND = {
 }
 
 
+def failing(lines):
+    """The lines that hold less than the company says, by their refs."""
+    return {ref for ref, (stated, held, _) in lines.items() if held is not None and held < stated}
+
+
 def write_up(n, lines):
-    """Turn lines settled by hand into a full answer, ready to submit."""
-    fails = [ref for ref, (stated, held) in lines.items() if held is not None and held < stated]
-    unknown = [ref for ref, (_, held) in lines.items() if held is None]
-    verdict = "misstatement" if fails else "insufficient" if unknown else "consistent"
+    """Turn lines settled by hand into a full answer, ready to submit.
+
+    The evidence is each line that fails together with the nodes that show it. If none fails and
+    some are unclear, it is the same for those.
+    """
+    fails, unknown = failing(lines), {ref for ref, (_, held, _) in lines.items() if held is None}
+    nodes = []
+    for line in n.lines:
+        if line["ref"] in (fails or unknown):
+            nodes += [line["id"], *lines[line["ref"]][2]]
     return dict(
         op="submit",
-        verdict=verdict,
-        amount=None if unknown else sum(held for _, held in lines.values()),
-        items=fails or unknown,
-        evidence=list(n.cited),
-        explanation="Worked out by hand from the records cited.",
+        verdict="misstatement" if fails else "insufficient" if unknown else "consistent",
+        amount=None if unknown else sum(held for _, held, _ in lines.values()),
+        evidence_node_ids=list(dict.fromkeys(nodes)),
+        explanation="Worked out by hand from the nodes cited.",
     )
+
+
+def pointed_at(n, answer):
+    """The lines of the company's list that an answer cites, by their refs."""
+    return {line["ref"] for line in n.lines if line["id"] in answer["evidence_node_ids"]}
 
 
 def investigate(case, mistake=None, **limits):
@@ -521,7 +564,7 @@ class Misreader(Notebook):
 
 def everything(case):
     """Open every paper and filing, ask every contact and climb the whole register."""
-    desk = Desk(case, key=b"same for all versions", calls=10**6, days=10**6)
+    desk = Desk(case, calls=10**6, days=10**6)
     start = desk.start()
     found = {}
     for title in start["papers"]:
@@ -615,10 +658,12 @@ class Base(unittest.TestCase):
                     moved = [k for k in clean if views[version][k] != clean[k]]
                     self.assertTrue(moved)
                     for key in moved:
+                        one, two = views[version][key], clean[key]
                         self.assertIn(key[0], ("contact", "page"))
-                        self.assertEqual(bag(views[version][key]), bag(clean[key]))
-                        for part in ("id", "from", "kind", "title", "text"):
-                            self.assertEqual(views[version][key][part], clean[key][part])
+                        self.assertEqual(bag(one), bag(two))
+                        self.assertEqual({**one, "rows": 0}, {**two, "rows": 0})
+                        for row, other in zip(one["rows"], two["rows"]):
+                            self.assertEqual(row.get("id"), other.get("id"))
 
 
 # --- The first five use cases. test_payments.py and test_acquisitions.py hold the others -
@@ -647,7 +692,7 @@ class LenderChecksCollateral(Base):
             for contact in n.start["contacts"]:
                 record = n.desk.handle({"op": "confirm", "contact": contact["name"]})
                 for row in record.get("record", {"rows": []})["rows"]:
-                    if row["ref"] not in answer["items"]:
+                    if row["ref"] not in pointed_at(n, answer):
                         continue
                     released, left = row.get("released"), row.get("left")
                     if released and (released == "still in force" or released > n.close):
@@ -741,8 +786,7 @@ class InnocentCompany(Base):
                         op="submit",
                         verdict=verdict,
                         amount=None if verdict == "insufficient" else claim["amount"],
-                        items=[],
-                        evidence=[],
+                        evidence_node_ids=[],
                         explanation="The same answer every time.",
                     )
                 )
@@ -784,12 +828,11 @@ class AuditorChecksCash(Base):
         for t in self.triplets("cash"):
             n, answer = investigate(t.cases["misstatement"])
             title = next(p for p in n.start["papers"] if "copies" in p)
-            copies = n.desk.handle({"op": "request", "paper": title})["record"]["id"]
-            n.desk.handle({**answer, "evidence": [answer["evidence"][0], copies]})
-            checks = n.desk.result["checks"]
-            self.assertEqual(
-                checks, {"verdict": True, "amount": True, "items": True, "evidence": False}
-            )
+            wrong = pointed_at(n, answer)
+            copies = [r["id"] for r in n.open("request", paper=title)["rows"] if r["ref"] in wrong]
+            lines = [line["id"] for line in n.lines if line["ref"] in wrong]
+            n.desk.handle({**answer, "evidence_node_ids": lines + copies})
+            self.assertEqual(n.desk.result["checks"], {**ALL_RIGHT, "evidence": False})
             self.assertFalse(n.desk.result["passed"])
 
     def test_solved_from_visible_records(self):
@@ -813,7 +856,7 @@ class InvestorChecksTheOtherParty(Base):
         for t in self.triplets("connected"):
             n, answer = investigate(t.cases["misstatement"])
             number = {line["ref"]: line["number"] for line in n.lines}
-            for ref in answer["items"]:
+            for ref in pointed_at(n, answer):
                 own_page = n.open("lookup", company=number[ref])["rows"]
                 majority = {
                     row["owner"]
@@ -839,7 +882,7 @@ class InvestorChecksTheOtherParty(Base):
                 climb(n, line["number"], pages)
             named = [r for rows in pages.values() for r in rows if r["owner"] in group]
             self.assertTrue(named)
-            self.assertEqual((answer["verdict"], answer["items"]), ("consistent", []))
+            self.assertEqual((answer["verdict"], answer["evidence_node_ids"]), ("consistent", []))
 
     def test_the_real_register_is_used_and_untouched(self):
         before = self.g.path.read_bytes()
@@ -885,7 +928,7 @@ class InvestorChecksTheOtherParty(Base):
             n, answer = investigate(t.cases["misstatement"], calls=200)
             pages = {}
             for line in n.lines:
-                if line["ref"] not in answer["items"]:
+                if line["ref"] not in pointed_at(n, answer):
                     climb(n, line["number"], pages)
             rows = [row for page in pages.values() for row in page if row["owner"] in group]
             self.assertTrue(any(r["from"] > n.close and r["shares"] == "75-100%" for r in rows))
@@ -906,7 +949,7 @@ class InvestorChecksTheOtherParty(Base):
                     for row in rows
                 ):
                     ever.add(line["ref"])
-            self.assertGreater(ever, set(answer["items"]))
+            self.assertGreater(ever, pointed_at(n, answer))
             self.assertLess(ever, {line["ref"] for line in n.lines})
 
     def test_company_papers_hide_the_problem(self):
@@ -937,7 +980,7 @@ class AcquirerChecksCustomers(Base):
         share = []
         for t in self.triplets("customers", seeds=range(40)):
             n, answer = investigate(t.cases["misstatement"])
-            share.append(len(answer["items"]) / n.start["claim"]["lines"])
+            share.append(len(pointed_at(n, answer)) / n.start["claim"]["lines"])
         self.assertGreaterEqual(min(share), 0.2)
         self.assertGreaterEqual(max(share), 0.8)
 
@@ -983,12 +1026,12 @@ class AcquirerChecksCustomers(Base):
         """Some have a real phone number and a made-up account. Others have it the other way."""
         for t in self.triplets("customers", seeds=range(20)):
             n, answer = investigate(t.cases["misstatement"])
+            wrong = pointed_at(n, answer)
             fakes = [
-                {ref for ref, real in number_checks(n, kind).items() if real is False}
-                & set(answer["items"])
+                {ref for ref, real in number_checks(n, kind).items() if real is False} & wrong
                 for kind in ("phone", "account")
             ]
-            self.assertEqual(fakes[0] | fakes[1], set(answer["items"]))
+            self.assertEqual(fakes[0] | fakes[1], wrong)
             self.assertFalse(fakes[0] & fakes[1])
             self.assertGreaterEqual(min(map(len, fakes)), 2)
 
@@ -998,7 +1041,7 @@ class AcquirerChecksCustomers(Base):
             n, answer = investigate(t.cases["insufficient"])
             for kind in ("phone", "account"):
                 gaps = {ref for ref, real in number_checks(n, kind).items() if real is None}
-                seen[kind] += bool(gaps & set(answer["items"]))
+                seen[kind] += bool(gaps & pointed_at(n, answer))
         self.assertGreaterEqual(min(seen.values()), 8)
 
     def test_one_service_has_nothing_to_tell(self):
@@ -1110,14 +1153,6 @@ class DeskRules(Base):
         n.desk.handle(answer)
         self.assertTrue(n.desk.result["passed"])
 
-    def test_only_opened_records_count_as_evidence(self):
-        case = self.triplets("cash", seeds=[1])[0].cases["misstatement"]
-        _, answer = investigate(case, key=b"shared")
-        unopened = Desk(case, key=b"shared")
-        unopened.handle(answer)
-        self.assertEqual(unopened.result["checks"]["verdict"], True)
-        self.assertEqual(unopened.result["checks"]["evidence"], False)
-
     def test_bad_input_is_refused_without_ending_the_case(self):
         case = self.triplets("cash", seeds=[1])[0].cases["misstatement"]
         n, answer = investigate(case, calls=100)
@@ -1150,7 +1185,10 @@ class DeskRules(Base):
             {**answer, "verdict": "guilty"},
             {**answer, "amount": True},
             {**answer, "amount": "0"},
-            {**answer, "items": answer["items"] * 2},
+            {**answer, "evidence_node_ids": answer["evidence_node_ids"] * 2},
+            {**answer, "evidence_node_ids": answer["evidence_node_ids"][0]},
+            {**answer, "evidence_node_ids": [7]},
+            {**answer, "evidence": answer["evidence_node_ids"]},
             {**answer, "explanation": ""},
             {**answer, "extra": 1},
         ):
@@ -1192,12 +1230,6 @@ class DeskRules(Base):
         self.assertIn("error", n.desk.handle(answer))
         self.assertEqual(n.desk.result, first)
 
-    def test_record_ids_change_every_session(self):
-        case = self.triplets("cash", seeds=[1])[0].cases["misstatement"]
-        first, second = (investigate(case)[1]["evidence"] for _ in range(2))
-        self.assertFalse(set(first) & set(second))
-        self.assertEqual({len(i) for i in first + second}, {len(first[0])})
-
     def test_every_reply_says_it_is_a_simulation(self):
         desk = Desk(self.triplets("cash", seeds=[1])[0].cases["misstatement"])
         for reply in (desk.start(), desk.handle({"op": "lookup", "company": WJR}), desk.handle(0)):
@@ -1205,40 +1237,24 @@ class DeskRules(Base):
 
 
 class Scoring(Base):
+    """test_graph_nodes.py holds the tests of the evidence itself."""
+
     def test_each_part_is_checked(self):
         for t in self.triplets(seeds=range(3)):
             case = t.cases["misstatement"]
             n, answer = investigate(case)
-            line = next(i["ref"] for i in n.lines if i["ref"] not in answer["items"])
+            nodes = answer["evidence_node_ids"]
+            line = next(x["id"] for x in n.lines if x["id"] not in nodes)
             for part, change in (
                 ("verdict", {"verdict": "consistent"}),
                 ("amount", {"amount": answer["amount"] + 1}),
-                ("items", {"items": answer["items"] + [line]}),
-                ("items", {"items": answer["items"][1:]}),
+                ("evidence", {"evidence_node_ids": [*nodes, line]}),
+                ("evidence", {"evidence_node_ids": nodes[1:]}),
             ):
                 with self.subTest(use_case=t.use_case, change=change):
                     result = solve(case, **change)
                     self.assertFalse(result["passed"])
-                    self.assertEqual([k for k, ok in result["checks"].items() if not ok], [part])
-
-    def test_evidence_must_be_complete_and_relevant(self):
-        for t in self.triplets(seeds=range(3)):
-            case = t.cases["misstatement"]
-            n, answer = investigate(case)
-            count = len(answer["evidence"])
-            n.desk.handle({**answer, "evidence": answer["evidence"][:-1]})
-            self.assertFalse(n.desk.result["checks"]["evidence"])
-            self.assertAlmostEqual(
-                n.desk.result["evidence_f1"], 2 * (count - 1) / (2 * count - 1), places=3
-            )
-            n, answer = investigate(case)
-            other = next(p for p in n.start["papers"] if p != n.start["claim"]["paper"])
-            extra = n.desk.handle({"op": "request", "paper": other})["record"]["id"]
-            n.desk.handle({**answer, "evidence": answer["evidence"] + [extra]})
-            self.assertFalse(n.desk.result["checks"]["evidence"])
-            self.assertAlmostEqual(
-                n.desk.result["evidence_f1"], 2 * count / (2 * count + 1), places=3
-            )
+                    self.assertEqual(result["checks"], {**ALL_RIGHT, part: False})
 
     def test_a_triplet_counts_only_when_all_three_are_right(self):
         """This model is right about the guilty and the innocent, and accuses the unproven."""
@@ -1270,7 +1286,7 @@ class Scoring(Base):
 class NoShortcuts(Base):
     def test_nothing_tells_the_versions_apart_before_asking(self):
         for t in self.triplets():
-            starts = [encode(Desk(t.cases[v], key=b"k").start()) for v in VERSIONS]
+            starts = [encode(Desk(t.cases[v]).start()) for v in VERSIONS]
             self.assertEqual(len(set(starts)), 1)
 
     def test_versions_hold_the_same_values_in_a_different_place(self):
@@ -1293,13 +1309,12 @@ class NoShortcuts(Base):
                 with self.subTest(use_case=t.use_case, reader=name, seed=t.seed):
                     right = 0
                     for case in t.cases.values():
-                        answer = investigate(case, mistake)[1]
-                        truth = case.answer
-                        right += (answer["verdict"], answer["amount"], set(answer["items"])) == (
-                            truth["verdict"],
-                            truth["amount"],
-                            set(truth["items"]),
+                        n, answer = investigate(case, mistake)
+                        found, truth = (
+                            (a["verdict"], a["amount"], pointed_at(n, a))
+                            for a in (answer, case.answer)
                         )
+                        right += found == truth
                     self.assertLess(right, 3)
 
     def test_errors_are_too_large_to_wave_through(self):
@@ -1323,10 +1338,20 @@ class NoShortcuts(Base):
 
             damages = {
                 "wrong amount": lambda t, c: c.answer.update(amount=c.answer["amount"] + 1),
-                "wrong items": lambda t, c: c.answer.update(items=c.answer["items"][1:]),
-                "too little evidence": lambda t, c: c.answer["evidence"].pop(),
-                "too much evidence": lambda t, c: c.answer["evidence"].append(
-                    next(k for k in c.records if k not in c.answer["evidence"])
+                "too few nodes": lambda t, c: c.answer["evidence_node_ids"].pop(),
+                "too many nodes": lambda t, c: c.answer["evidence_node_ids"].append(
+                    next(
+                        row["id"]
+                        for row in c.records[sheet]["rows"]
+                        if row["id"] not in c.answer["evidence_node_ids"]
+                    )
+                ),
+                "an innocent company with nodes": lambda t, c: t.cases["consistent"].answer.update(
+                    evidence_node_ids=c.answer["evidence_node_ids"][:1]
+                ),
+                "too few records": lambda t, c: c.answer["needs"].pop(),
+                "too many records": lambda t, c: c.answer["needs"].append(
+                    next(k for k in c.records if k not in c.answer["needs"])
                 ),
                 "no records": lambda t, c: c.records.clear(),
                 "versions mixed up": swap_versions,
@@ -1379,10 +1404,10 @@ class DummyModel(Base):
                 return Dummy()(prompt)
 
             case = t.cases["misstatement"]
-            self.assertTrue(play(case, model, key=b"k")["passed"])
+            self.assertTrue(play(case, model)["passed"])
             seen = json.loads(prompts[-1])
             self.assertEqual(set(seen), {"mode", "instruction", "history"})
-            again = Desk(case, key=b"k")
+            again = Desk(case)
             replayed = [again.start()]
             for action in seen["history"][1::2]:
                 replayed += [action, again.handle(action)]
@@ -1705,8 +1730,7 @@ class CommandLine(Base):
             op="submit",
             verdict="consistent",
             amount=0,
-            items=[],
-            evidence=[],
+            evidence_node_ids=[],
             explanation="No records opened.",
         )
         code, out, err = self.run_main(

@@ -42,9 +42,19 @@ from tests.test_signs import (
     takes_back,
     told,
 )
-from tests.test_use_cases import BY_HAND, PCS, SEEDS, VERSIONS, WHERE, Notebook, R, write_up
+from tests.test_use_cases import (
+    ALL_RIGHT,
+    BY_HAND,
+    PCS,
+    SEEDS,
+    VERSIONS,
+    WHERE,
+    Notebook,
+    R,
+    failing,
+    write_up,
+)
 
-NOTHING_WRONG = {"claims": True, "verdict": True, "amount": True, "items": True}
 SITE = re.compile(
     r"^(Fableton|Mockbury|Sampleford|Testwick) [A-Z][a-z]+, (newspaper|forum) \(simulated\)$"
 )
@@ -286,15 +296,18 @@ class Filings(Base):
             )
 
     def test_a_filing_settles_nothing(self):
-        """It is the company's own word. Whoever cites it loses the mark for the evidence."""
+        """It is the company's own word, so nothing in it has an id that anybody could cite."""
         for t in self.triplets(seeds=[1, 2]):
             for version in VERSIONS:
                 desk, answer = whole.investigate(t.cases[version])
                 title = entry(desk.start(), "10-K")["title"]
-                cited = desk.handle({"op": "filing", "title": title})["record"]["id"]
-                answer["findings"][0]["evidence"].append(cited)
+                record = desk.handle({"op": "filing", "title": title})["record"]
+                self.assertNotIn('"id"', encode(record))
+                answer["findings"][0]["evidence_node_ids"].append(title)
                 desk.handle(answer)
-                self.assertEqual(desk.result["checks"], {**NOTHING_WRONG, "evidence": False})
+                self.assertEqual(
+                    desk.result["checks"], {"claims": True, **ALL_RIGHT, "evidence": False}
+                )
 
 
 # --- What the web says about a whole report ---------------------------------------------
@@ -498,10 +511,6 @@ def settled(case):
     return n, BY_HAND[n.start["use_case"]](n)
 
 
-def failing(lines):
-    return {ref for ref, (stated, held) in lines.items() if held is not None and held < stated}
-
-
 class Rumours(Base):
     def test_the_web_accuses_a_line_that_can_fail_and_one_that_never_does(self):
         for t in self.given():
@@ -677,9 +686,12 @@ class Search(Base):
         for t in self.triplets(seeds=[1, 2]):
             for version in VERSIONS:
                 desk, answer = whole.investigate(t.cases[version])
-                answer["findings"][0]["evidence"].append(web_of(t.cases[version])[0]["text"])
+                text = web_of(t.cases[version])[0]["text"]
+                answer["findings"][0]["evidence_node_ids"].append(text)
                 desk.handle(answer)
-                self.assertEqual(desk.result["checks"], {**NOTHING_WRONG, "evidence": False})
+                self.assertEqual(
+                    desk.result["checks"], {"claims": True, **ALL_RIGHT, "evidence": False}
+                )
 
     def test_nobody_can_change_the_web(self):
         before = encode(self.pages)

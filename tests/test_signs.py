@@ -510,7 +510,7 @@ class Base(single.Base):
                 if (company, seed) not in READ:
                     cases = generate(self.g, company, "open", seed=seed).cases
                     pair = [cases[version] for version in ("consistent", QUIET)]
-                    READ[company, seed] = [look(Desk(case, key=b"k")) for case in pair]
+                    READ[company, seed] = [look(Desk(case)) for case in pair]
                 yield READ[company, seed]
 
     def openings(self, *companies, seeds=SEEDS):

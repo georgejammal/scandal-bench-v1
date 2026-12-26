@@ -307,7 +307,7 @@ class TheRegister(Base):
             for number in (PCS, PARENT):
                 action = {"op": "lookup", "company": number}
                 one, two = (d.handle(action)["record"] for d in (desk, plain))
-                self.assertEqual({**one, "id": ""}, {**two, "id": ""})
+                self.assertEqual(one, two)
         self.assertEqual(before, self.g.path.read_bytes())
 
     def test_nobody_owns_more_than_there_is(self):

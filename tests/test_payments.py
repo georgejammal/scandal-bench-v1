@@ -382,7 +382,7 @@ class People(Base):
                     self.assertTrue(shown["text"].startswith(plain["text"]))
                     self.assertIn("invented", shown["text"])
                 else:
-                    self.assertEqual({**shown, "id": ""}, {**plain, "id": ""})
+                    self.assertEqual(shown, plain)
         self.assertEqual(before, self.g.path.read_bytes())
 
     def test_a_person_is_the_same_everywhere(self):
