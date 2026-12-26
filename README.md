@@ -6,6 +6,10 @@ Generate and verify **fictional financial reconciliation exercises** over a read
 
 [Implementation and worked examples](summary.md) · [Development plan](PLAN.md) · [Contributor guide](CONTRIBUTING.md) · [Source notes](DATA.md)
 
+## Compound resale investigation
+
+The [multi-source dossier](docs/dossier.md) connects the company graph to payments, procurement histories and the English waste register. Trace earnings rights and group financing across 120 hypothetical resale claims. The same books, gross funding and reserve support three different conclusions depending on which advances cover which claims.
+
 ## Payment evidence under a fixed budget
 
 The [procurement track](docs/procurement.md) pairs real payment records with a hypothetical receivables facility. Compare internal schedules, copied advices and independently published amounts on the same ledger. A compiled executable meters 64 evidence requests. Two solvers verify the exposure bounds, possible allocations and lot counts. The [active confirmation track](docs/confirmation.md) tests how the investigator adapts when several records may share a stale original. Its [paired version](docs/balances.md) accepts a known balance even when the precise invoice assignments remain uncertain. Read the [initial outcomes](docs/payments-pilot.md) and [confirmation comparison](docs/confirmation-pilot.md).

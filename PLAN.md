@@ -1,5 +1,9 @@
 # ScandalBench development plan
 
+## Multi-source investigation
+
+The [resale track](docs/dossier.md) tests effective dates, gross versus commission, returns and seller financing jointly. Match recourse counts and funding totals within books. Retain one freeze for direct and indirect lookup comparisons. Check shortcuts, the executable path, and alternative monetary routings before launching a blind run. Distinguish added context from evidence that changes the answer. Keep versions of one portfolio in one split.
+
 ## Fixed-budget source pilot
 
 The [procurement track](docs/procurement.md) implements a controlled first comparison under 64 calls. Freeze five distinct supplier cohorts before testing. Run all three evidence views on the first supplier and the independent register view on the other four. Report acquisition, verdict, numerical extrema, witness and world counts separately. Keep every run. Only count substantive failures on distinct cases. Exclude formatting mistakes, timeouts, operator errors and failed isolation checks. Treat any follow-up difficulty selection as adaptive development.

@@ -1,5 +1,11 @@
 # ScandalBench generator · implementation and review
 
+## Company, procurement and site evidence
+
+The [resale dossier](docs/dossier.md) adds a private view of 9,570 English waste registrations plus dated notices, tender lots, amendments, bids and contracts. The development freeze contains 28,216 supplemental records including 3,142 existing company pointers, with 41,920 edges. The 310 simulated documents, claims and events add a further 960 edges. The public register is read-only and the simulated graph adds no firms.
+
+A contractor can collect a legitimate payment yet earn only a commission on a separate resale. Conditional acceptance and purchase support through a controlled funder can affect the same consideration. The operator verifies tight bounds with an integral network flow and an independent linear optimization. All three matched controls replayed through the client in 48 of 64 calls. In one planted example the minimum correction exceeds the reserve by £4,806.88. Substituting the original permit issue date for the current effective date clears it. Ignoring returns makes it inconclusive. These are deliberately constructed economic conditions. There is no claim about any real operator.
+
 ## Payment and confirmation pilots
 
 In the [payment results](docs/payments-pilot.md), the internal and duplicate records always gave the same reference answer. Exact published payments changed two of the five chosen verdicts. Of seven blind Luna runs, five passed all checks. Both misses followed a repeated request for the directory, leaving the last posting unretrieved. In one case the assumed figure changed the verdict. Diagnostic replay using each investigator's hypothetical posting validated both conditional calculations. Both positive register cases passed. These are retrieval failures under a tight budget.
