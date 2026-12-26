@@ -1,5 +1,9 @@
 # ScandalBench development plan
 
+## Budgeted investigation study
+
+The [linkage track](docs/linkage.md) adds implicit matching and an executable with persistent evidence accounting. Keep the three matched arms isolated. Freeze the company split, case digests, model configuration and request budgets before a run. Separate detection, source linkage, retrieval coverage and proof verification in the report. Compare a reference solver with naive crawls and independent blind investigations. Future work should isolate the contributions of query planning and computational proof burden under equal access to local tools.
+
 ## Sparse discovery research
 
 The [sparse track](docs/discovery.md) includes three endorsement families, matched controls, a point-query executable and independent replay. Next evaluate holdouts split by ultimate owner, compare whole-archive and point-query access, measure false positives on clean controls, and audit whether retrieval or computation limits each trial. Prespecify metrics before touching the holdout. Treat single-model calibration runs as pilot data.

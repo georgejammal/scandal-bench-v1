@@ -17,7 +17,7 @@ from scandalgen.support import guard
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def code_check():
+def code_check(scope="scandalgen.discovery"):
     with TemporaryDirectory() as work:
         report = Path(work) / "coverage.json"
         environment = dict(os.environ, COVERAGE_FILE=str(Path(work) / ".coverage"))
@@ -25,7 +25,7 @@ def code_check():
             [
                 "run",
                 "--branch",
-                "--source=scandalgen.discovery",
+                f"--source={scope}",
                 "-m",
                 "unittest",
                 "discover",
@@ -52,9 +52,12 @@ def code_check():
         "branch coverage below 90%",
     )
     return {
-        "scope": "scandalgen.discovery Python",
+        "scope": f"{scope} Python",
         "totals": totals,
-        "modules": {Path(k).name: r["summary"] for k, r in data["files"].items()},
+        "modules": {
+            (k if "," in scope else Path(k).name): r["summary"]
+            for k, r in data["files"].items()
+        },
     }
 
 

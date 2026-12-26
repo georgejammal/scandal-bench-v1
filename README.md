@@ -1,5 +1,9 @@
 # ScandalBench
 
+## Budgeted investigations
+
+The [implicit linkage track](docs/linkage.md) separates weekly ledgers, proposed collections, filing trays and dated company records. The investigator must match them and plan shared requests through a metered executable. The [release harness](examples/release_linkage.py) checks that the public evidence suffices and that simple crawls miss evidence. The original unmetered tracks remain available.
+
 Generate and verify **fictional financial reconciliation exercises** over a read-only Companies House graph. Each exercise has three versions. In one the claim reconciles, in one it conflicts with the evidence, and in one a missing observation makes both outcomes possible.
 
 > **Research simulation.** Company identities and selected public balances provide context. The extra schedules, policies, account allocations and discrepancies are invented. They imply no misconduct by any company or person. The examples include solutions and are intended for development.

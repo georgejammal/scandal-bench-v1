@@ -1,5 +1,11 @@
 # ScandalBench generator · implementation and review
 
+## Budgeted investigation extension
+
+The [linkage track](docs/linkage.md) compiles a verified discovery case into a different evidence interface. A weekly ledger and notices share business facts. Independent logs use local citations. The agent has to resolve the notices, retrieve overlapping batches and substantiate both readings. The answer includes the full record mapping and a feasible assignment after any correction. A shared server-side counter charges each evidence line, including streams and repeats.
+
+The [implementation guide](docs/linkage.md#verification-and-limitations) describes the source assumptions, ambiguity checks, exact cover planner, shortcut tests and 13 grading checks. The three underlying controls use the same companies, routing, collecting terms and budget. This extension adds no corporate entities and leaves the discovery module unchanged for existing frozen cases.
+
 ## Sparse investigation extension
 
 The [discovery track](docs/discovery.md) introduces an executable interface with exact lookups and an offline verification loop. It creates matched positive, clean and inconclusive controls over the same real companies. Three reassigned document references change the joint feasibility of a large simulated service archive while preserving the amounts and graph degrees. The operator verifies the least correction under each contract reading. Alternative optimal withdrawals and independently valid irreducible evidence sets are accepted.
