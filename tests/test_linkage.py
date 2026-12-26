@@ -56,6 +56,40 @@ class Combinatorics(unittest.TestCase):
                 costs[i] += cost
         self.assertGreater(min(costs[1:]), costs[0] + 180)
 
+    def test_weekly_receipt_search_against_enumeration(self):
+        from scandalgen.linkage.clearance import plan, worlds
+
+        r = random.Random(91)
+        for n in range(1, 8):
+            groups = [
+                [
+                    {
+                        "code": f"{i}-{j}",
+                        "charge": r.randint(1, 6),
+                        "deposit": r.randint(1, 5),
+                    }
+                    for j in range(3)
+                ]
+                for i in range(n)
+            ]
+            for _ in range(4):
+                a = r.randint(n, 6 * n)
+                b = r.randint(n, 5 * n)
+                valid = {
+                    tuple(e["code"] for e in row)
+                    for row in itertools.product(*groups)
+                    if sum(e["charge"] for e in row) == a
+                    and sum(e["deposit"] for e in row) == b
+                }
+                self.assertEqual(
+                    set(
+                        worlds({"lots": groups, "charge_total": a, "deposit_total": b})
+                    ),
+                    valid,
+                )
+        with self.assertRaises(Infeasible):
+            plan([])
+
     def test_match_against_all_permutations(self):
         r = random.Random(913)
         for n in range(1, 7):
@@ -155,13 +189,15 @@ class Linkage(unittest.TestCase):
 
     def test_unordered_sources(self):
         view = deepcopy(self.view)
-        for name in ("advice", "book", "tray"):
+        for name in ("advice", "book", "tray", "filing"):
             for page in view[name].values():
                 page.reverse()
                 if name == "tray":
                     for log in page:
-                        log["journals"].reverse()
                         log["handovers"].reverse()
+                if name == "filing":
+                    for row in page:
+                        row["journals"].reverse()
         p, items, _, _ = investigate(Reader(self.graph, view).ask)
         self.assertEqual((p, items), (self.packets, self.links))
 
@@ -174,9 +210,62 @@ class Linkage(unittest.TestCase):
         ):
             project(self.case, 19)
 
+    def test_exhaust_all_confirmation_paths(self):
+        from collections import Counter
+
+        from scandalgen.linkage.clearance import confirm, worlds
+
+        for manifest in self.view["manifest"].values():
+            choices = worlds(manifest)
+            self.assertGreater(len(choices), 1)
+            from scandalgen.linkage.clearance import plan
+
+            depth, tree = plan(choices)
+            maximum = 0
+            for outcome in choices:
+                node = tree
+                steps = 0
+                while isinstance(node, dict):
+                    question, (yes, no) = next(iter(node.items()))
+                    node = yes if question in outcome else no
+                    steps += 1
+                maximum = max(maximum, steps)
+                self.assertEqual(node, outcome)
+            self.assertEqual(maximum, depth)
+            self.assertEqual(
+                confirm(
+                    lambda op, code, target=choices[0]: code in target,
+                    manifest,
+                    Counter(),
+                ),
+                choices[0],
+            )
+        self.assertTrue(
+            all(
+                "journals" not in log
+                for page in self.view["tray"].values()
+                for log in page
+            )
+        )
+        self.assertTrue(all(len(row) == 5 for row in self.links.values()))
+
+    def test_confirmation_limit_persists_and_misses_count(self):
+        v = dict(self.view, start=dict(self.view["start"], confirmation_budget=2))
+        path = self.root / "limits.sqlite"
+        meter = Meter(self.graph, v, path)
+        confirmed = next(k for k, v in v["confirm"].items() if v)
+        self.assertEqual(meter.response("confirm *")["confirmations_left"], 1)
+        self.assertTrue(meter.response("confirm " + confirmed)["result"])
+        second = Meter(self.graph, v, path)
+        self.assertIn("error", second.response("confirm " + confirmed))
+        response = second.response("filing " + confirmed)
+        self.assertEqual(response["remaining"], v["start"]["budget"] - 4)
+        self.assertEqual(response["confirmations_left"], 0)
+        self.assertIn("result", response)
+
     def test_broken_history(self):
         log = deepcopy(next(items[0] for items in self.view["tray"].values() if items))
-        log["journals"].pop()
+        log["journals"] = []
         with self.assertRaises(Infeasible):
             locate(log, lambda _: [0, 0])
 
@@ -280,11 +369,11 @@ class Linkage(unittest.TestCase):
         with (
             patch.object(harness.source, "qualifies", side_effect=[False, True]),
             patch.object(harness, "generate", return_value=self.cases),
-            patch.object(harness, "strong", return_value=False),
+            patch.object(harness, "strong", side_effect=[False, True, True, False]),
             self.assertRaisesRegex(ValueError, "no qualifying"),
         ):
             harness.seal(
-                self.graph, self.root / "rejected", N, challenge=True, attempts=2
+                self.graph, self.root / "rejected", N, challenge=True, attempts=3
             )
         self.assertFalse((self.root / "rejected").exists())
         from examples import release_linkage
@@ -330,6 +419,19 @@ class Linkage(unittest.TestCase):
         self.assertEqual(report["charged"], 4)
         self.assertEqual(report["distinct_hits"], {"terms": 1, "start": 1})
         self.assertEqual(report["calls"]["miss"], 1)
+        self.assertEqual(report["weeks_resolved"], 0)
+        from collections import Counter
+
+        from scandalgen.linkage.clearance import journals
+
+        week = next(iter(meter.reader.view["manifest"]))
+        journals(
+            lambda op, key: meter.response(op + " " + key)["result"], week, Counter()
+        )
+        evidence = audit(self.graph, folder)
+        self.assertEqual(evidence["weeks_resolved"], 1)
+        self.assertEqual(evidence["superseded_opened"], 0)
+        self.assertGreater(evidence["accepted_opened"], 0)
         with contextlib.closing(sqlite3.connect(folder / "receipts.sqlite")) as db, db:
             db.execute("UPDATE calls SET reply='broken' WHERE seq=2")
         with self.assertRaisesRegex(Infeasible, "receipt mismatch"):

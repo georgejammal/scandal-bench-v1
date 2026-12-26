@@ -28,8 +28,9 @@ int main(int argc, char **argv) {
     const int batch = argc == 2 && !strcmp(argv[1], "stream");
     if (!batch && !(argc == 2 && !strcmp(argv[1], "start")) &&
         !(argc == 3 && (!strcmp(argv[1], "book") || !strcmp(argv[1], "advice") ||
-                        !strcmp(argv[1], "tray") || !strcmp(argv[1], "terms") || !strcmp(argv[1], "company")))) {
-        fputs("usage: ./docket start | book DATE | advice DATE | tray DATE/NN | terms TOPIC | company NUMBER | stream\n", stderr);
+                        !strcmp(argv[1], "manifest") || !strcmp(argv[1], "confirm") ||
+                        !strcmp(argv[1], "filing") || !strcmp(argv[1], "tray") || !strcmp(argv[1], "terms") || !strcmp(argv[1], "company")))) {
+        fputs("usage: ./docket start | book DATE | advice DATE | tray DATE/NN | manifest DATE | confirm CODE | filing CODE | terms TOPIC | company NUMBER | stream\n", stderr);
         return 2;
     }
     struct sockaddr_un endpoint = {0};

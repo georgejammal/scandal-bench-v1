@@ -40,6 +40,26 @@ def baselines(graph, view, stats):
     stats["bfs_references"] = len(
         re.findall(r"D:[0-9a-f]{20}", encode(reader.ask("start")))
     )
+    # Always ask the first unconfirmed proposal that still distinguishes
+    # live alternatives. This skips redundant questions but does no planning.
+    from .clearance import worlds
+
+    naive = 0
+    for manifest in view["manifest"].values():
+        options = worlds(manifest)
+        for group in manifest["lots"]:
+            for proposal in group:
+                code = proposal["code"]
+                yes = [o for o in options if code in o]
+                if 0 < len(yes) < len(options):
+                    naive += 1
+                    options = (
+                        yes
+                        if reader.ask("confirm", code)
+                        else [o for o in options if code not in o]
+                    )
+        guard(len(options) == 1, "ambiguous confirmation protocol")
+    stats["first_informative"] = naive
     orders = {key: [] for key in ("chronological", "field_first", "branch_first")}
     for week in sorted(view["book"]):
         orders["chronological"].extend(f"{week}/{i:02d}" for i in range(1, 19))
@@ -47,9 +67,9 @@ def baselines(graph, view, stats):
             for row in reader.ask(op, week):
                 unit = row["site"][:2] if op == "book" else row["branch"][-2:]
                 orders[mode].append(week + "/" + unit)
-    # Give crawlers every term, book, notice and company for free. They
-    # can spend their entire budget on the trays alone.
-    allowance = budget
+    # After the reference manifest/filing/confirmation cost, give crawlers
+    # the start, all terms, all books and notices and the entire register free.
+    allowance = budget - stats["files"] - stats["confirmations"] - len(view["book"])
     for mode, keys in orders.items():
         seen = {
             log["citation"]
@@ -93,6 +113,10 @@ def strong(stats):
         )
         + stats["fixed"]
         > stats["budget"]
+        and stats["available_files"] > stats["budget"]
+        and stats["ambiguous_weeks"] >= 9
+        and stats["first_informative"] > stats["worst_confirmations"]
+        and stats["worst_confirmations"] < stats["files"]
         and stats["calls"] < stats["budget"]
     )
 
@@ -121,6 +145,15 @@ def exercise(graph, view):
             return result
 
 
+def limits(view, stats):
+    # Cover the entire decision tree without disclosing which path is live.
+    spare = (stats["basic"] + stats["trays"] + 9) // 10
+    needed = stats["calls"] - stats["confirmations"] + stats["worst_confirmations"]
+    view["start"].update(
+        budget=needed + spare, confirmation_budget=stats["worst_confirmations"]
+    )
+
+
 def check(cases, seed, arm):
     expected = None
     for variant in ARMS:
@@ -142,8 +175,8 @@ def check(cases, seed, arm):
             chosen = view, reference
     view, reference = chosen
     packets, links, pages, stats = reference
-    budget = stats["calls"] + (stats["calls"] + 9) // 10
-    view["start"]["budget"] = budget
+    limits(view, stats)
+    budget = view["start"]["budget"]
     graph = cases[arm].base
     guard(exercise(graph, view) == reference, "native recovery mismatch")
     stats = dict(stats, budget=budget)
@@ -188,6 +221,16 @@ def seal(
             "sectors": list(sectors),
         }
         cases = generate(graph, **plan)
+        if challenge:
+            # Reject cheap retrieval shortcuts before the slower repeated SAT checks.
+            candidate, _ = project(cases[arm], plan["seed"])
+            preliminary = investigate(Reader(graph, candidate).ask)[3]
+            limits(candidate, preliminary)
+            preliminary["budget"] = candidate["start"]["budget"]
+            baselines(graph, candidate, preliminary)
+            if not strong(preliminary):
+                rejected.append({"plan": plan, "linkage": preliminary})
+                continue
         keys, metrics = source.certify(cases)
         if challenge and not source.qualifies(metrics):
             rejected.append({"plan": plan, "source": metrics})
@@ -247,7 +290,7 @@ def replay(graph, path, submission):
     case = generate(graph, **private["plan"])[private["variant"]]
     rebuilt, expected = project(case, private["plan"]["seed"])
     packets, links, pages, stats = investigate(Reader(graph, view).ask)
-    rebuilt["start"]["budget"] = stats["calls"] + (stats["calls"] + 9) // 10
+    limits(rebuilt, stats)
     guard(
         digest(rebuilt) == private["digest"]
         and links == expected

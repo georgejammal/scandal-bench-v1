@@ -8,6 +8,7 @@ from functools import lru_cache
 from ..graph import MAJORITY, NOTICE
 from ..investigation.reconcile import shared_path
 from ..support import guard
+from .clearance import journals
 from .contract import BRIEF, TERMS
 
 ROLES = ("dispatch", "inspection", "schedule")
@@ -184,6 +185,7 @@ def investigate(ask):
                 guard(role not in local or local[role] == log, "conflicting copy")
                 local[role] = log
 
+        archived = journals(ask, week, stats)
         for row in book:
             k = row["packet"]
             a = by_id[match[k]]
@@ -192,9 +194,15 @@ def investigate(ask):
                 int(row["site"].split("/")[1]),
                 gross(row) - a["net_pence"],
             )
-            logs = [index[key][r] for r in ROLES]
+            logs = []
+            for role in ROLES:
+                doc = index[key][role]
+                code, entries = archived[
+                    doc["work"], doc["bay"], doc["reserve_pence"], role
+                ]
+                logs.append(dict(doc, journals=entries))
             guard(k not in packets, "duplicate packet")
-            links[k] = [match[k], *(log["citation"] for log in logs)]
+            links[k] = [match[k], *(log["citation"] for log in logs), code]
             packets[k] = {
                 "pairs": [log["marked"] for log in logs],
                 "tables": [log["rows"] for log in logs],
@@ -207,6 +215,10 @@ def investigate(ask):
     )
     stats["packets"] = len(packets)
     stats["pages"] = len(pages)
-    stats["fixed"] = 6 + 2 * start["week_count"] + len(pages)
+    stats["basic"] = 6 + 2 * start["week_count"] + len(pages)
+    stats["fixed"] = (
+        stats["basic"] + start["week_count"] + stats["files"] + stats["confirmations"]
+    )
+    stats["confirmations"] += 0
     stats["calls"] = stats["fixed"] + stats["trays"]
     return packets, links, pages, dict(stats)

@@ -6,6 +6,7 @@ from random import Random
 
 from ..investigation.resolve import digest
 from ..support import guard
+from .clearance import separate
 from .contract import BRIEF, TERMS
 from .reconcile import ROLES, candidates, gross, unique
 
@@ -195,6 +196,7 @@ def project(case, seed):
         len({v for row in expected.values() for v in row}) == 4 * len(expected),
         "citation collision",
     )
+    separate(view, expected, seed)
     return view, expected
 
 

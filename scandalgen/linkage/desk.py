@@ -45,7 +45,7 @@ class Reader:
             return self.view["start"]
         if op == "company" and key and re.fullmatch("[A-Z0-9]{8}", key):
             return self.registry.page(key)
-        if op in ("book", "advice", "tray", "terms"):
+        if op in ("book", "advice", "tray", "terms", "manifest", "filing", "confirm"):
             return self.view[op][key]
         raise ValueError("invalid operation")
 
@@ -54,6 +54,7 @@ class Meter:
     def __init__(self, graph, view, path):
         self.path = path
         self.limit = view["start"]["budget"]
+        self.confirm_limit = view["start"]["confirmation_budget"]
         self.reader = Reader(graph, view)
         identity = digest([graph.id, view])
         with closing(sqlite3.connect(path)) as db, db:
@@ -76,10 +77,20 @@ class Meter:
             db.execute("BEGIN IMMEDIATE")
             used = db.execute("SELECT COUNT(*) FROM calls").fetchone()[0]
             receipt = {"notice": NOTICE, "remaining": max(0, self.limit - used - 1)}
+            left = (
+                self.confirm_limit
+                - db.execute(
+                    "SELECT count(*) FROM calls WHERE command='confirm' OR substr(command,1,8)='confirm '"
+                ).fetchone()[0]
+            )
+            receipt["confirmations_left"] = max(0, left)
             if used >= self.limit:
                 return {**receipt, "error": "budget exhausted"}
             try:
                 op, sep, key = line.partition(" ")
+                if op == "confirm":
+                    receipt["confirmations_left"] = max(0, left - 1)
+                    guard(left > 0, "confirmation limit")
                 result = self.reader.ask(op, key if sep else None)
                 receipt["result"] = result
             except (TypeError, ValueError, LookupError):

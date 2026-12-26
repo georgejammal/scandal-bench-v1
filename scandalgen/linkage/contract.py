@@ -12,11 +12,14 @@ is returned after each call and is shared across processes and connections. No r
 your evidence. You cannot afford every filing tray. All operations use exact arguments.
 Use ./docket start, ./docket terms TOPIC (topics: linkage, pool, custody, amendments, control),
 ./docket book MONDAY, ./docket advice MONDAY, ./docket tray MONDAY/NN, ./docket company NUMBER.
+Also use ./docket manifest MONDAY, ./docket confirm CODE and ./docket filing CODE.
+A second shared allowance limits confirm attempts. A confirmation checks a proposed code,
+returning true or false. Every confirmation consumes both allowances. See terms linkage.
 Dates are ISO. ./docket stream accepts these commands without ./docket, one per line, returning
 one JSON object per line. A citation is for reporting only. There is no direct record lookup.
 
 Save one UTF-8 answer.json using exactly these fields. Replace the example values.
-{"verdict":"insufficient","links":{"packet-id":["advice-id","dispatch-id","inspection-id","schedule-id"]},
+{"verdict":"insufficient","links":{"packet-id":["advice-id","dispatch-id","inspection-id","schedule-id","accepted-filing-code"]},
 "original":{"gbp":0,"withdraw":[],"proof":[],"crossed":["masterserial"]},
 "revised":{"gbp":100,"withdraw":["invoice-id"],"proof":["packet-id","another-packet-id"],"crossed":[]}}
 Report links for EVERY packet (in that order of roles). Use misstatement if both minima
@@ -49,7 +52,20 @@ service date (printed DD/MM/YYYY), final bay digits after the site slash (as an 
 and reserve pence (gross pence minus net pence). No ordinal implies a match.
 
 A log's card identifies its single master, normalized to lowercase ASCII alphanumerics
-without punctuation. Each log carries its complete handover history. Within a log match
+without punctuation. Each log carries its handovers. Journals are filed separately.
+
+The manifest for a service week lists alternative submissions for each occupied lot.
+A lot is the ISO service day followed by /E for an even bay and /O for an odd bay.
+Exactly one submission per lot was accepted. Their processing charges sum to the
+weekly charge_total and their refundable deposits to deposit_total (whole GBP).
+These are administration costs outside the invoice pool. Combine BOTH totals.
+Multiple sets of submissions can fit. Only the external confirm operation attests to
+acceptance of a specific code. A valid filing exists for every proposal, accepted or
+superseded. Its contents do not establish its status. No priority follows from print
+order. Use the accepted code as the fifth link for every packet in its lot.
+
+A filing lookup gives one proposal's attachment. Join each entry to a log on work
+date, bay, reserve pence and role. Use only the accepted attachment for that lot. Within a log match
 each handover's local signing time to its separate journal by UTC capture time (exactly
 the same instant). One journal per handover. Their printed orders are independent. Apply
 the custody and amendment terms to that history. All office numbers are real register IDs.
