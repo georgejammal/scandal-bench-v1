@@ -16,8 +16,12 @@ from scandalgen.linkage.harness import verify_view
 from scandalgen.support import encode, guard
 
 
-def audit(graph, folder, *, uncertain=False):
-    if uncertain:
+def audit(graph, folder, *, uncertain=False, attested=False):
+    if attested:
+        from scandalgen.attestation.harness import verify_view as verify_signed
+
+        view = verify_signed(graph, folder)
+    elif uncertain:
         from scandalgen.uncertainty.harness import verify_view as verify_uncertain
 
         view = verify_uncertain(graph, folder)
@@ -100,9 +104,13 @@ if __name__ == "__main__":
     parser.add_argument("db")
     parser.add_argument("folder", type=Path)
     parser.add_argument("--save", type=Path)
-    parser.add_argument("--uncertain", action="store_true")
+    protocol = parser.add_mutually_exclusive_group()
+    protocol.add_argument("--uncertain", action="store_true")
+    protocol.add_argument("--attested", action="store_true")
     args = parser.parse_args()
-    result = audit(Graph(args.db), args.folder, uncertain=args.uncertain)
+    result = audit(
+        Graph(args.db), args.folder, uncertain=args.uncertain, attested=args.attested
+    )
     if args.save:
         write(args.save, result)
     print(encode(result))
