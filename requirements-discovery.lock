@@ -1,0 +1,4 @@
+-r requirements.lock
+coverage==7.18.0
+python-sat==1.9.dev27
+six==1.17.0

@@ -6,6 +6,10 @@ Generate and verify **fictional financial reconciliation exercises** over a read
 
 [Implementation and worked examples](summary.md) · [Development plan](PLAN.md) · [Contributor guide](CONTRIBUTING.md) · [Source notes](DATA.md)
 
+## Sparse discovery
+
+Run the [executable-only discovery track](docs/discovery.md) for sparse, cross-document investigations. The agent starts with a mandate and follows exact references using a compiled client. Each packet is locally supportable. The test is whether the whole simulated portfolio can be defended. The [release harness](examples/release_discovery.py) checks the software and all three matched controls before exposing a challenge.
+
 ## Investigate a real-company receivables portfolio
 
 The [investigation guide](docs/investigation.md) covers the offline desk, real-company resolver, matched controls and deterministic proof checker. Follow existing control paths, reconstruct ambiguous invoices, trace deposits and resolve corrected pledges. No simulated companies, days or query quotas are used by this mode.

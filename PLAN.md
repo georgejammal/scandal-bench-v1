@@ -1,5 +1,9 @@
 # ScandalBench development plan
 
+## Sparse discovery research
+
+The [sparse track](docs/discovery.md) includes three endorsement families, matched controls, a point-query executable and independent replay. Next evaluate holdouts split by ultimate owner, compare whole-archive and point-query access, measure false positives on clean controls, and audit whether retrieval or computation limits each trial. Prespecify metrics before touching the holdout. Treat single-model calibration runs as pilot data.
+
 ## Real-company investigations
 
 The [new track](docs/investigation.md) implements company resolution, dated controls, deposit tracing, security notices, an unmetered offline reader and independent verification. The [release workflow](docs/investigation.md#release-a-challenge) now requires code coverage, evidence sensitivity and successful reader reconstruction. The recovery extension has automated verification only. Preserve the original Luna result and evaluate future changes with fresh, separately authorized trials. The original plan below documents the earlier reconciliation generator. Next steps are a blinded multi-company study, independent review of the hypothetical facility rules and broader source coverage. Preserve the company-only-from-source invariant for every later policy.
