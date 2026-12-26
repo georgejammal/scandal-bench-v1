@@ -8,7 +8,8 @@ from random import Random
 from ..graph import NOTICE
 from ..investigation.resolve import Registry
 from ..support import guard
-from .context import ref
+from . import UnsuitableSeed
+from .context import ref, release_day
 from .flows import bounds, classify, independent, plus, position
 
 VOTES = {"voting-rights-50-to-75-percent", "voting-rights-75-to-100-percent"}
@@ -109,7 +110,8 @@ def solve(ask, check=False):
         signed = contract["record"]["dateSigned"][:10]
         guard(
             signed <= payment["record"]["paid"]
-            and release["record"]["date"][:10] <= payment["record"]["published"],
+            and release_day(release["record"]["date"])
+            <= payment["record"]["published"],
             "noncontemporaneous procurement reference",
         )
         checks = read("manifest " + book["manifest"])
@@ -197,6 +199,11 @@ def cast(graph, context, plan):
         controlled(registry.page(numbers[1]), seller, earliest)
         and controlled(registry.page(numbers[1]), seller, plan["close"]),
         "missing group evidence",
+    )
+    reseller = registry.page(numbers[2])
+    guard(
+        not any(controlled(reseller, seller, d) for d in (earliest, plan["close"])),
+        "seller controls reseller",
     )
     sites = [ref("permit", x) for x in plan["sites"]]
     leads = {
@@ -330,7 +337,8 @@ def variants(graph, context, plan):
         pool = defaultdict(list)
         for row in common["advice"][group]:
             pool[row["amount"]].append(row["transfer"])
-        guard(len(pool) == 2, "duplicate bank denomination")
+        if len(pool) != 2:
+            raise UnsuitableSeed("duplicate bank denomination")
         options = []
         for selected in product(*pool.values()):
             batch = deepcopy(common["advice"][group])
@@ -355,7 +363,8 @@ def variants(graph, context, plan):
     clean, middle, adverse = [x[1] for x in candidates]
     bottom = max(clean["max_pence"], middle["min_pence"])
     top = min(middle["max_pence"], adverse["min_pence"])
-    guard(bottom // 100 + 1 < top // 100, "no common separation, reject seed")
+    if bottom // 100 + 1 >= top // 100:
+        raise UnsuitableSeed("no common separation, reject seed")
     common["start"]["reserve_pence"] = (
         rng.randrange(bottom // 100 + 1, top // 100) * 100
     )

@@ -14,6 +14,10 @@ A fresh offline Luna run solved the indirect case in 60 of 64 calls. The [secure
 
 In the [secured trial](docs/dossier.md#what-luna-actually-established), Luna identified the simulated misstatement. It used 58 calls and proved two of the three deposits. Seven monetary totals still fit its evidence. The amount it guessed led to a conditionally correct calculation but three other possibilities would have made the verdict inconclusive. The reference established all three balances in 57 calls. The minimum correction in the actual simulated case exceeded the reserve by £431.16. The [ledger](docs/luna-results.md) separates this failure to prove the amount from an incorrect clearance.
 
+The [automatic planner](docs/dossier.md#propose-and-verify-a-plan) can select a compatible cast and ten payments on a captured contract, then search a bounded sequence of simulated ledgers. It stops on failed proofs and preserves the accepted seed and rejection history. Use the [two-load calculation](docs/dossier.md#two-loads-and-a-disputed-deposit) to see why the same bank support can produce any of the three outcomes.
+
+A [cash-based acquisition baseline](docs/dossier.md#how-much-does-a-simple-confirmation-strategy-recover) passed G1 and both controls with the reference economic solver. Merely relabeling the bank questions changed its success under the cap to 62 of 100 permutations. Those trials measure one heuristic on a single underlying case. They add no independent model observations.
+
 ## Payment and confirmation pilots
 
 In the [payment results](docs/payments-pilot.md), the internal and duplicate records always gave the same reference answer. Exact published payments changed two of the five chosen verdicts. Of seven blind Luna runs, five passed all checks. Both misses followed a repeated request for the directory, leaving the last posting unretrieved. In one case the assumed figure changed the verdict. Diagnostic replay using each investigator's hypothetical posting validated both conditional calculations. Both positive register cases passed. These are retrieval failures under a tight budget.

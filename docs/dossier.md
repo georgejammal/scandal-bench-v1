@@ -2,6 +2,38 @@
 
 **Research simulation.** The source records are real. The resale books, benchmark clauses, timing offsets, settlement instructions, dispositions and funding relationships are hypothetical. There is no allegation about anyone in the registers. The decision is about a simulated reserve, with no conclusion about intent. The mandate is an explicit exercise convention. It is unsuitable for a real legal, accounting or permitting determination.
 
+## Two loads and a disputed deposit
+
+The seller records two £100 loads. A manifest shows the buyer rejected A and accepted B. For this example B otherwise qualifies in full. The seller has already reserved £110 for possible overstatement. A controlled funder advanced £70 under a sales-only agreement. A deposit of the buyer’s own cash reduces that support. The routing schedule lets at most £30 of the remainder pay for A and allows all of it to pay for B.
+
+With a **£20 deposit**, £50 of support remains. A has already been reversed in full. Routing £30 to A adds nothing to the correction. Even then, £20 must go to B. The smallest correction is £120. If all £50 goes to B the correction reaches £150. The £110 reserve is short in every case.
+
+| Buyer cash | Remaining support | Possible correction | Decision on £110 |
+|---|---:|---:|---|
+| £20 | £50 | £120–£150 | Misstatement |
+| £40 | £30 | £100–£130 | Insufficient evidence |
+| £60 | £10 | £100–£110 | Consistent |
+
+An investigator who has only narrowed the deposit to £20 or £40 cannot yet demonstrate the adverse conclusion. A second copy of the same stale bank extract might resolve nothing. The next useful question is one that separates those possibilities even under the allowed source failures.
+
+This miniature uses the same money rules as the large case. It is a worked example and contributes no model trial. The following offline check uses integer pennies.
+
+```python
+from scandalgen.dossier.escrow import offset
+from scandalgen.dossier.flows import bounds, classify, independent
+
+sales = {"A": (10000, 10000), "B": (10000, 0)}  # gross, already reversed
+advance = {
+    "transfer": "one", "date": "2026-01-01", "account": "cash",
+    "amount": 7000, "destinations": {"A": 3000, "B": 10000},
+}
+for cash in (2000, 4000, 6000):
+    residual = offset([advance], {"cash": cash})
+    low, high = bounds(sales, residual)
+    assert independent(sales, residual) == (low, high)
+    print(cash, low, high, classify(low, high, 11000))
+```
+
 ## Investigation
 
 A public buyer pays for collection services. Separately, the contractor records gross revenue on resales of material. A group entity advances money to the reseller. The investigator reviews whether the reserve covers every correction to that second ledger. The original public payments remain untouched and never enter the numerator.
@@ -87,6 +119,25 @@ python -m scandalgen.dossier --db private/uk.sqlite grade runs/recovery/misstate
 
 The grade checks all five fields, integer types and the explicitly required record set by replaying the meter. A guessed answer without sufficient observed evidence fails. The operator retains a private source archive and scenario overlay. Load `InvestigationGraph(graph, context, delta(view))` for direct operator-side navigation. The investigator uses the executable only.
 
+### Propose and verify a plan
+
+The [offline planner](../examples/dossier_candidates.py) takes an exact seller number. It chooses ten published positive payments with a common buyer and contract, a controlled materials-recovery affiliate, a reseller and two pairs of dated benchmark entries. It checks identifier scope, the date of signature as filed, the UTC publication day, role compatibility, voting rights and timing. Both manual and automatic choices reject observed direct seller voting control of the reseller on either the earliest payment date or the review date. The available data do not establish independence. The automatic pool uses active scrap wholesalers with full accounts in the Companies House register. The buyer name helps rank otherwise eligible local authority labels, never prove identity.
+
+This is a sector-specific recipe. Many companies have no qualifying contract in a particular capture. Site codes A11, A15 and A16 limit the proposal search. Each pair must include a benchmark in effect by the first payment and a later one that comes into effect during the possible dispatch dates. Eligible local pairs rank first, followed by the most recent opening comparator. Supply a hand-selected plan for other supported pairs. A proposal alone does not prove the controls separate. The build command performs those checks. Set the shell variables to the captured seller number, cutoff date and initial seed. Use a fresh destination.
+
+```sh
+python -m examples.dossier_candidates --db private/uk.sqlite private/capture \
+  "$SELLER" "$CUTOFF" "$SEED" private/proposed.json --mode escrow
+python -m scandalgen.dossier --db private/uk.sqlite build \
+  private/capture private/proposed.json runs/new-investigation --attempts 250
+```
+
+By default the build checks exactly one draw. With a larger limit it tries consecutive seeds in order, reusing the same firms, public events, site references and source graph. Only unsuitable simulated draws are retried. A malformed source, failed proof or disagreement between solvers stops the build. A successful multi-draw build stores the accepted plan and a private `selection.json` containing the starting seed, rejected seeds and reasons. If the limit is exhausted there is no dossier. Freeze the rule before testing an agent.
+
+#### Private replay of automatic planning
+
+On the frozen escrow capture an early selection rule ranked a register entry that first took effect after the last possible dispatch. No draw among 650 consecutive seeds passed with that proposed pair. We changed the eligibility check to require a usable opening benchmark and an effective change inside the dispatch window. We then deliberately started two seeds before the earlier successful case as a regression test. The first two draws could not separate all controls. The third matched the original payments and four benchmarks, selected a different registered reseller and reproduced the original amounts. Each version passed native replay in 57 calls and survived a reload from the saved archive. This tests the construction workflow. It gives no out-of-sample generation rate.
+
 ## Source handling
 
 The [Payments Transparency Register](https://payments-transparency-register.supplier-information.find-tender.service.gov.uk/), [Companies House](https://www.gov.uk/guidance/companies-house-data-products), [UK open contracting data](https://www.gov.uk/government/publications/open-contracting) and the [Environment Agency waste operations register](https://environment.data.gov.uk/public-register/view/search-waste-operations) have different coverage. These records supply context, never real evidence of the fictional transactions. Preserve the distinction between an observation time, a reported effective date and actual historical status. A current snapshot cannot recover the full prior register.
@@ -169,3 +220,28 @@ Luna recovered the gross and both bounds before financing. It established two de
 The submitted bounds are exactly right for the guessed deposit. Three compatible values would have made the verdict inconclusive. The true minimum exceeds the reserve by £431.16. The grade credits detection and records a failure of confirmation, amount and proof. The archived final submission determines the verdict grade. The investigator separately acknowledged uncertainty in its report.
 
 A single run cannot establish a general failure rate. The direct, indirect and secured portfolios use different seeds. Packaging and confirmation limits also changed. The effect of any single change remains unmeasured. The archival marker replies are generated stress tests for reasoning under shared uncertainty. They provide no empirical estimate of how often real records are wrong.
+
+### How much does a simple confirmation strategy recover?
+
+A comparison designed **after** the Luna run first groups competing schedules by their cash total. For every available check, count how many distinct amounts would survive each possible reply. Choose the check with the smallest worst-case count. Break ties by the sum of counts, then the larger count of schedule and stale-file explanations, and finally the test identifier. Stop an account as soon as its balance is unique. Carry unused checks over to other accounts. Use the reference financial solver for all later calculations.
+
+| Strategy | Confirmations needed for the three balances | Within 39 |
+|---|---:|---|
+| Minimize surviving stale-file explanations | 42 | No |
+| Minimize surviving schedules | 45 | No |
+| Two-step schedule search | 55 | No |
+| Minimize surviving cash totals | 39 | Yes |
+
+The cash strategy used 12, 13 and 14 checks across the accounts. All three versions passed the executable in 57 calls with zero errors. They share the same deposit evidence. This measures the marginal value of the acquisition strategy, with the specialized economic solver already available. These comparisons are separate from the blind trial.
+
+The result depends on tie-breaking. Relabeling only the confirmation IDs within each account with 100 permutations (random seeds 0 to 99) gave the following exact counts. The strategy stayed in budget in **62 of 100** runs. Every request kept the same underlying meaning and reply. These are sensitivity checks on one case. The original model grade is unchanged.
+
+| Checks needed | 38 | 39 | 40 | 41 | 42 |
+|---|---:|---:|---:|---:|---:|
+| Relabelings | 7 | 55 | 28 | 7 | 3 |
+
+```sh
+python -m examples.dossier_deposits runs/new-investigation/misstatement --db private/uk.sqlite --permutations 100
+```
+
+The command runs a new, temporary meter on the original case. The optional relabeling experiment compares the acquisition costs offline without consuming or changing an investigator’s receipts. An evaluation should preselect opaque ID permutations and report variability, keep the same competing options under each relabeling, and test at least this amount-based strategy.

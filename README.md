@@ -8,7 +8,7 @@ Generate and verify **fictional financial reconciliation exercises** over a read
 
 ## Compound resale investigation
 
-The [multi-source dossier](docs/dossier.md) connects the company graph to payments, procurement histories and the English waste register. Trace earnings rights and group financing across 120 hypothetical resale claims. The same books, gross funding and reserve support three different conclusions depending on which advances cover which claims. The [escrow extension](docs/dossier.md#escrow-and-independent-confirmations) also requires a strategy for verifying the buyer’s own collateral.
+Start with [two £100 sales and one disputed deposit](docs/dossier.md#two-loads-and-a-disputed-deposit). The [multi-source dossier](docs/dossier.md) connects the company graph to payments, procurement histories and the English waste register. Trace earnings rights and group financing across 120 hypothetical resale claims. The same books, gross funding and reserve support three different conclusions depending on which advances cover which claims. The [escrow extension](docs/dossier.md#escrow-and-independent-confirmations) also requires a strategy for verifying the buyer’s own collateral.
 
 ## Payment evidence under a fixed budget
 

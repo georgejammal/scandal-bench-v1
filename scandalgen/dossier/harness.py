@@ -10,6 +10,7 @@ from ..investigation.resolve import digest
 from ..linkage.desk import client
 from ..procurement.audit import audit
 from ..support import guard
+from . import UnsuitableSeed
 from .context import freeze, stats
 from .escrow import create_panels, economic_answer, infer, secure
 from .overlay import InvestigationGraph, delta
@@ -65,7 +66,7 @@ def verify(graph, view, answer):
         return report
 
 
-def seal(graph, context, plan, path):
+def _generate(graph, context, plan):
     panels = None
     if plan.get("mode") == "escrow":
         direct = variants(graph, context, {**plan, "mode": "indirect"})
@@ -73,13 +74,43 @@ def seal(graph, context, plan, path):
         cases = secure(graph, direct, panels, plan["seed"])
     else:
         cases = variants(graph, context, plan)
+    return cases, panels
+
+
+def seal(graph, context, plan, path, *, attempts=1):
+    """Try consecutive seeds. A broken input, proof or native replay stops the run."""
+    guard(type(attempts) is int and attempts > 0, "need positive attempt count")
+    guard(type(plan.get("seed")) is int, "need integer seed")
+    guard(not path.exists(), "choose a new output directory")
+    history = []
+    first = plan["seed"]
+    for i in range(attempts):
+        selected = {**plan, "seed": first + i}
+        try:
+            cases, panels = _generate(graph, context, selected)
+        except UnsuitableSeed as exc:
+            if i == attempts - 1:
+                raise
+            history.append({"seed": first + i, "reason": str(exc)})
+        else:
+            break
     reports = {
         label: verify(graph, v, answer) for label, (v, answer, _) in cases.items()
     }
     path.mkdir(mode=0o700, parents=True, exist_ok=False)
     freeze(context, path / "context.json.gz")
     write(path / "sources.json", stats(context))
-    write(path / "plan.json", plan)
+    write(path / "plan.json", selected)
+    if attempts > 1:
+        write(
+            path / "selection.json",
+            {
+                "attempt_limit": attempts,
+                "initial_seed": first,
+                "rejected": history,
+                "selected_seed": selected["seed"],
+            },
+        )
     if panels is not None:
         write(path / "panels.json", panels)
     for label, (view, answer, _) in cases.items():
@@ -94,7 +125,7 @@ def seal(graph, context, plan, path):
             {
                 "context": digest(context),
                 "view": digest(view),
-                "plan": digest(plan),
+                "plan": digest(selected),
                 "answer": answer,
             },
         )

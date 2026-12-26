@@ -5,6 +5,7 @@ from itertools import permutations, product
 from random import Random
 
 from ..support import guard
+from . import UnsuitableSeed
 from .context import ref
 from .flows import classify, plus
 from .recovery import _read, solve
@@ -87,7 +88,8 @@ def obscure(context, view, plan):
     records = [
         _variation(t, rng) for batch in updated["advice"].values() for t in batch
     ]
-    guard(all(m["change"] <= start["close"] for m in records), "amendment after close")
+    if any(m["change"] > start["close"] for m in records):
+        raise UnsuitableSeed("amendment after close")
     start["families"] = groups
     start["directory"] = _pages(entries, "directory", updated, rng)
     start["amendments"] = _pages(records, "amendments", updated, rng)
@@ -198,7 +200,8 @@ def linked(context, plan, reg, direct):
     clean, middle, adverse = [a for _, a in offers]
     low = max(clean["max_pence"], middle["min_pence"]) // 100 + 1
     high = min(middle["max_pence"], adverse["min_pence"]) // 100
-    guard(low < high, "cannot separate the joint scenarios")
+    if low >= high:
+        raise UnsuitableSeed("cannot separate the joint scenarios")
     reserve = Random(plan["seed"] + 60).randrange(low, high) * 100
     output = {}
     for view, _ in offers:

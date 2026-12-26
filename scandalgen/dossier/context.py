@@ -30,6 +30,13 @@ def fields(obj, keys):
     return {k: obj[k] for k in keys.split() if k in obj}
 
 
+def release_day(value):
+    """Compare publication instants as UTC days. Leave contract dateSigned as filed."""
+    stamp = datetime.fromisoformat(value)
+    guard(stamp.tzinfo, "undated timezone")
+    return stamp.astimezone(UTC).date().isoformat()
+
+
 def notice(code):
     m = re.fullmatch(r"(\d{4})/S 000-(\d{6})", code)
     return m[2] + "-" + m[1] if m else None
@@ -115,9 +122,7 @@ class Context:
 
     def release(self, ocid, r):
         guard(r["ocid"] == ocid and r["id"], "release scope mismatch")
-        stamp = datetime.fromisoformat(r["date"])
-        guard(stamp.tzinfo, "undated timezone")
-        if stamp.astimezone(UTC).date().isoformat() > self.close:
+        if release_day(r["date"]) > self.close:
             self.excluded["future_release"] += 1
             return
         scope = (ocid, r["id"])

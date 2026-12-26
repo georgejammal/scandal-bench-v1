@@ -21,6 +21,12 @@ def main(argv=None):
         p.add_argument("plan", type=Path)
         if command == "build":
             p.add_argument("out", type=Path)
+            p.add_argument(
+                "--attempts",
+                type=int,
+                default=1,
+                help="Try up to N consecutive seeds on the same companies and source records.",
+            )
     commands.add_parser("client").add_argument("work", type=Path)
     serve = commands.add_parser("serve")
     serve.add_argument("case", type=Path)
@@ -38,7 +44,9 @@ def main(argv=None):
         plan = load_json(a.plan)
         context = build(g, a.folder, plan["close"])
         report = (
-            stats(context) if a.action == "inspect" else seal(g, context, plan, a.out)
+            stats(context)
+            if a.action == "inspect"
+            else seal(g, context, plan, a.out, attempts=a.attempts)
         )
         print(encode(report))
         return 0

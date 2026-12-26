@@ -9,6 +9,7 @@ from ..confirmation.check import posterior, results, verify
 from ..confirmation.strategy import synthesize
 from ..investigation.resolve import Registry
 from ..support import guard
+from . import UnsuitableSeed
 from .flows import classify
 from .recovery import _read, solve
 
@@ -36,7 +37,7 @@ def create_panels(view, seed):
                 if len(choices) == 4:
                     break
         else:
-            raise ValueError("could not certify collateral account")
+            raise UnsuitableSeed("could not certify collateral account")
         guard(verify(file, tree)["valid"], "unproved account")
         replies = choices[0][1]
         files[_id(rng, "l")] = {"books": keys, "catalogue": file, "replies": replies}
@@ -225,7 +226,8 @@ def secure(graph, indirect, panels, seed):
     clean, middle, adverse = [economic_answer(graph, v)[0] for v in views]
     low = max(clean["max_pence"], middle["min_pence"]) // 100 + 1
     high = min(middle["max_pence"], adverse["min_pence"]) // 100
-    guard(low < high, "no common secured reserve")
+    if low >= high:
+        raise UnsuitableSeed("no common secured reserve")
     reserve = Random(seed + 877).randrange(low, high) * 100
     cases = {}
     for v in views:

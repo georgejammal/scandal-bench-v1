@@ -110,6 +110,26 @@ class TestEvidence(unittest.TestCase):
             self.assertEqual(sum(len(b["claims"]) for b in view["book"].values()), 120)
             self.assertFalse(any("answer" in b for b in view["book"].values()))
 
+    def test_release_day_for_selection_and_replay(self):
+        from examples.dossier_candidates import group
+
+        ctx = deepcopy(self.c)
+        for node in ctx["nodes"].values():
+            if node["kind"] == "payment":
+                node["pence"] = 5000
+            if node["kind"] == "release":
+                release_record = node
+        release_record["date"] = "2026-12-01T00:25:00+01:00"
+        self.assertEqual(len(group(ctx, "ZZ012345")), 10)
+        self.assertEqual(
+            variants(self.g, ctx, self.p)["consistent"][1], self.cases["consistent"][1]
+        )
+        release_record["date"] = "2026-11-30T23:55:00-03:00"
+        with self.assertRaisesRegex(Infeasible, "ten-payment"):
+            group(ctx, "ZZ012345")
+        with self.assertRaisesRegex(Infeasible, "noncontemporaneous"):
+            variants(self.g, ctx, self.p)
+
     def test_bad_anchors(self):
         for replacement in [
             {"ids": ["1"] * 10},
@@ -189,6 +209,46 @@ class TestEvidence(unittest.TestCase):
             self.assertEqual(
                 Meter(self.g, view, log).response("start")["error"], "budget exhausted"
             )
+
+    def test_seed_search_keeps_the_case_and_checks_fixed(self):
+        plan = {**self.p, "seed": 2}
+        with TemporaryDirectory() as tmp:
+            p = Path(tmp) / "trial"
+            for count in (True, 0, -1):
+                with self.assertRaisesRegex(Infeasible, "attempt count"):
+                    seal(self.g, self.c, plan, p, attempts=count)
+            with self.assertRaisesRegex(Infeasible, "integer seed"):
+                seal(self.g, self.c, {**plan, "seed": False}, p)
+            with self.assertRaisesRegex(Infeasible, "common separation"):
+                seal(self.g, self.c, plan, p)
+            self.assertFalse(p.exists())
+            with patch(
+                "scandalgen.dossier.harness._generate",
+                side_effect=Infeasible("bad input"),
+            ) as generate:
+                with self.assertRaisesRegex(Infeasible, "bad input"):
+                    seal(self.g, self.c, plan, p, attempts=5)
+                generate.assert_called_once()
+            with patch(
+                "scandalgen.dossier.harness.verify", side_effect=Infeasible("bad proof")
+            ) as verify:
+                with self.assertRaisesRegex(Infeasible, "bad proof"):
+                    seal(self.g, self.c, plan, p, attempts=5)
+                verify.assert_called_once()
+            self.assertFalse(p.exists())
+            reports = seal(self.g, self.c, plan, p, attempts=3)
+            self.assertTrue(all(r["passed"] for r in reports.values()))
+            self.assertEqual(json.loads((p / "plan.json").read_text()), self.p)
+            log = json.loads((p / "selection.json").read_text())
+            self.assertEqual(log["selected_seed"], 3)
+            self.assertEqual([r["seed"] for r in log["rejected"]], [2])
+            self.assertEqual(plan["seed"], 2)
+            self.assertEqual(
+                verify_view(self.g, p / "misstatement")["start"],
+                self.cases["misstatement"][0]["start"],
+            )
+            with self.assertRaisesRegex(Infeasible, "new output"):
+                seal(self.g, self.c, plan, p)
 
     def test_native_triplet_and_drift(self):
         with TemporaryDirectory() as tmp:
