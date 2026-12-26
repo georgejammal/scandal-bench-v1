@@ -309,7 +309,7 @@ A model is a function that takes JSON text and returns JSON text, as for the [pl
 
 - Each call holds the instruction and the whole history, so the function needs no memory.
 - A reply that is not a single JSON object costs a call. An exception loses that case, and the run goes on.
-- The default run takes the careful dummy about 2,200 calls and 32 million characters of prompts. Expect a similar bill from a paid model.
+- On the sample database, the default run takes the careful dummy about 2,200 calls and 32 million characters of prompts. A larger database has enough companies for every kind of case. There it takes about 3,900 calls and 52 million characters. Expect a similar bill from a paid model.
 - Anyone with the code, the database and the seed can work out the answers. If your agent can read files or run code, keep it on a machine without them and connect it to `play`.
 
 ## How we know it works
