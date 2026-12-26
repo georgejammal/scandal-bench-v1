@@ -76,7 +76,7 @@ def unique(values):
 
 
 Verdict = Literal["misstatement", "consistent", "insufficient"]
-Entries = Annotated[list[str], Field(max_length=100), AfterValidator(unique)]
+Nodes = Annotated[list[str], AfterValidator(unique)]
 Explanation = Annotated[str, Field(max_length=4000, pattern=r"\S")]
 
 
@@ -84,7 +84,7 @@ class Answer(Strict):
     op: Literal["submit"]
     verdict: Verdict
     amount: int | None
-    evidence_node_ids: Entries
+    evidence_node_ids: Nodes
     explanation: Explanation
 
 
@@ -94,7 +94,7 @@ class Finding(Strict):
     claim: str
     verdict: Verdict
     amount: int | None
-    evidence_node_ids: Entries
+    evidence_node_ids: Nodes
 
 
 class OpenAnswer(Strict):

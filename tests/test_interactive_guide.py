@@ -115,6 +115,9 @@ DRIVER = """
       outcome: $('#result').dataset.outcome,
       said: $('#outcome').textContent,
       shown: all('[data-proof]').map((n) => [n.dataset.proof, n.innerText]),
+      needed: all('[data-node] small b').map((b) => b.closest('[data-node]').dataset.node),
+      records: $('[data-mark=opened]').innerText,
+      lines: gather('line', 'state'),
       again: again(),
     };
   };
@@ -398,6 +401,21 @@ class Clicks(Base):
             for proof, text in result["shown"]:
                 for node in proof.split(" "):
                     self.assertIn(node, text)
+
+    def test_the_marked_answer_shows_what_it_took(self):
+        """The records that were needed, the ones that nobody opened and the lines of the fraud."""
+        plays = [*self.guided.items(), *((a["version"], result) for a, result in self.others)]
+        for version, result in plays:
+            last = result["seen"][-1]
+            needs = {" ".join(key) for key in self.cases[version].answer["needs"]}
+            opened = {key for key, step in last["records"].items() if step}
+            self.assertEqual(set(result["needed"]), needs & opened)
+            for key in needs:
+                self.assertEqual(key.split(" ", 1)[1] in result["records"], key not in opened)
+            for ref, state in last["accounts"].items():
+                if "request Cash schedule" in opened:
+                    expected = state if state in ("fails", "gap") else "says"
+                    self.assertEqual(result["lines"][f"Cash schedule {ref}"], expected)
 
     def test_nothing_shows_before_it_is_asked_for(self):
         openings = {result["seen"][0]["text"] for result in self.guided.values()}

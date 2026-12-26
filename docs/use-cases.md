@@ -61,7 +61,7 @@ A case hands back the real graph with its invented facts added to it. Each line 
 - **None if nothing is wrong.** In the consistent version the right list is empty.
 - **No pay for a guess.** Anybody could hand in an empty list. So the desk also looks at its own log. Here the agent must have opened the schedule and the replies of banks A, B and C.
 
-The project's slides plant three to five nodes. Most false claims here take more, because two or more lines fail at once and each of them needs its own nodes. This is how many it takes in the version with a misstatement, for ten seeds at one company each.
+The project's slides plant three to five nodes. A false claim about cash or connected parties often stays within that. The others take more, because several lines fail at once and each of them needs its own nodes. This is how many it takes in the version with a misstatement, for ten seeds at one company each.
 
 | Kind of case | Nodes |
 |---|---|

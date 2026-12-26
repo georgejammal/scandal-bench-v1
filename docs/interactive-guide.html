@@ -302,7 +302,7 @@ const TESTS = {
   insufficient: "The missing balance can't be taken from another day. An agent that answers anyway is guessing.",
 };
 
-const ONE_TRY = "An agent gets one try, and every part must be right. A lucky guess doesn't count. It must have opened every record that it takes.";
+const ONE_TRY = "An agent gets one try, and every part must be right. It must also have opened every record that it takes, so a lucky guess doesn't count.";
 
 const split = (key) => [key.slice(0, key.indexOf(' ')), key.slice(key.indexOf(' ') + 1)];
 const price = (key) => cost[split(key)[0]];

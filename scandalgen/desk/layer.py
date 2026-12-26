@@ -96,8 +96,8 @@ class Layer:
         """What outsiders say, entry by entry, and the line that each entry is about."""
         roles = {contact["name"]: contact["role"] for contact in self.start["contacts"]}
         for name, record in self.records["confirm"].items():
-            text = record["text"]
-            reply = self.node("reply:" + name, record["kind"], role=roles[name], text=text)
+            says = dict(name=name, role=roles[name], text=record["text"])
+            reply = self.node("reply:" + name, record["kind"], **says)
             self.edge(self.root, "has_reply", reply)
             self.entries(reply, record["rows"])
             for row in record["rows"]:

@@ -169,30 +169,27 @@ def who(row):
 def climb(shelf, number, day, stop=None):
     """A company and every majority owner above it on one day. Nobody looks above `stop`.
 
-    Each of them comes with the companies that lead there. None stands for an owner who was not
-    disclosed, and UNREAD for a page that is still unopened.
+    None stands for an owner who was not disclosed, and UNREAD for a page that is still unopened.
     """
-    found, waiting = {}, [(number, [])]
+    found, waiting = [], [number]
     while waiting:
-        owner, way = waiting.pop()
+        owner = waiting.pop()
         if owner in found:
             continue
-        found[owner] = way
+        found.append(owner)
         # Nobody owns a person, so a climb ends there.
         ends = owner == stop or not isinstance(owner, str)
         rows = [] if ends else shelf.rows("lookup", owner)
         if rows is None:
-            found[UNREAD] = way
+            found.append(UNREAD)
             continue
-        above = [who(r) for r in rows if r.get("shares") in MAJORITY and in_force(r, day)]
-        waiting += [(other, [*way, owner]) for other in above]
+        waiting += [who(r) for r in rows if r.get("shares") in MAJORITY and in_force(r, day)]
     return found
 
 
 def loose_ends(shelf, *climbs):
     """One test for each climb that broke off, with the companies up to that point."""
-    ends = [(end, found) for found in climbs for end in (None, UNREAD) if end in found]
-    return [(end, shelf.nodes(found[end])) for end, found in ends]
+    return [(end, shelf.nodes(found)) for found in climbs for end in (None, UNREAD) if end in found]
 
 
 def connected(start, line, shelf):
@@ -200,9 +197,8 @@ def connected(start, line, shelf):
     group = climb(shelf, start["company"]["number"], start["close"])
     above = climb(shelf, line["number"], start["close"])
     tests = loose_ends(shelf, above, group)
-    if shared := (above.keys() & group.keys()) - {None, UNREAD}:
-        nearest = min((above[number] for number in shared), key=len)
-        tests.append((False, shelf.nodes(nearest)))
+    if set(above) & set(group) - {None, UNREAD}:  # they share a real one, and that has no id
+        tests.append((False, shelf.nodes(above)))
     return worth(line["stated"], tests)
 
 
@@ -234,7 +230,7 @@ def payments(start, line, shelf):
     for seat in page:
         person = seat.get("director"), seat.get("born")
         if person in above and in_force(seat, day):
-            tests.append((False, [*shelf.nodes(above[person]), seat["id"]]))
+            tests.append((False, [*shelf.nodes(above), seat["id"]]))
     held, nodes = worth(line["stated"], tests)
     return held, [payment["id"], *nodes]
 

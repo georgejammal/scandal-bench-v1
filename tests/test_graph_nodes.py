@@ -9,10 +9,12 @@ import json
 import re
 from collections import Counter, defaultdict
 from copy import deepcopy
+from datetime import date, timedelta
 from io import StringIO
+from unittest import mock
 
 from scandalgen import Graph, Infeasible
-from scandalgen.desk import Desk, generate
+from scandalgen.desk import Desk, generate, rules
 from scandalgen.explorer import serve
 from scandalgen.model import encode
 from tests import test_open_investigation as whole
@@ -133,6 +135,8 @@ class TheGraph(Base):
                 for node in graph.view["nodes"]:
                     with self.assertRaises((KeyError, Infeasible)):
                         self.g.node(node["id"])
+                owned = {edge["to"] for edge in graph.view["edges"] if edge["kind"] == "owns"}
+                self.assertTrue(all(key.startswith("C:SIM") for key in owned))
                 self.assertEqual(graph.restore().view, self.g.view)
         self.assertEqual(before, self.g.path.read_bytes())
 
@@ -156,6 +160,41 @@ class TheGraph(Base):
                 self.assertEqual(len(nodes), len(set(nodes)))
                 self.assertLessEqual(set(nodes), seen)
 
+    def test_everything_that_a_case_invents_is_in_it(self):
+        """Also what nobody can cite: the words of a paper, the report, the filings, the web."""
+        seen = Counter()
+        for at, case in self.everyone(seeds=[1]):
+            with self.subTest(at):
+                start, found = everything(case)
+                roles = {contact["name"]: contact["role"] for contact in start["contacts"]}
+                beside = defaultdict(list)
+                for edge in case.graph.edges("C:" + start["company"]["number"]):
+                    if edge["kind"].startswith("has_"):
+                        beside[edge["kind"]].append(case.graph.node(edge["to"]))
+                papers = {node["title"]: node for node in beside["has_paper"]}
+                replies = {node["name"]: node for node in beside["has_reply"]}
+                filings = {node["title"]: node for node in beside["has_filing"]}
+                self.assertEqual(set(papers), set(start["papers"]))
+                self.assertEqual(set(replies), set(roles))
+                for (kind, name), record in found.items():
+                    seen[kind] += 1
+                    if kind in ("paper", "contact"):
+                        node = (papers if kind == "paper" else replies)[name]
+                        self.assertEqual(node["text"], record["text"])
+                        self.assertEqual(node.get("role"), roles.get(name))
+                        listed = [e["to"] for e in edges_of(case.graph, node["id"], "lists")]
+                        self.assertEqual(listed, [row["id"] for row in record["rows"]])
+                    elif kind == "filing":
+                        for part in record.keys() - {"from"}:
+                            self.assertEqual(filings[name][part], record[part])
+                pages = [{part: x[part] for part in case.web[0]} for x in beside["has_web_page"]]
+                self.assertEqual(pages, case.web)
+                reports = [start["report"]] if "report" in start else []
+                self.assertEqual(len(beside["has_report"]), len(reports))
+                for node, report in zip(beside["has_report"], reports):
+                    self.assertEqual({part: node[part] for part in report}, report)
+        self.assertGreater(min(seen[kind] for kind in ("paper", "contact", "filing")), 10)
+
     def test_owners_are_edges_with_their_dates(self):
         kinds = Counter()
         for at, case in self.everyone():
@@ -172,6 +211,9 @@ class TheGraph(Base):
                             owner = case.graph.node(edge["from"])
                             kinds[owner["kind"], edge["from"][:5] == "C:SIM"] += 1
                             name = owner.get("name", "not disclosed")
+                            if "name" not in owner:  # it links no two companies
+                                belongs = case.graph.edges(owner["id"])
+                                self.assertEqual({e["to"] for e in belongs}, {"C:" + number})
                             drawn[name, edge["shares"], edge["since"], edge["ended"]] += 1
                     listed = Counter(
                         (r["owner"] if "born" in r else r["name"], r["shares"], r["from"], r["to"])
@@ -219,6 +261,9 @@ class TheGraph(Base):
                     self.assertIn(
                         claim["filed"]["amount"], [fact["value"] for fact in filing["facts"]]
                     )
+                    self.assertEqual(node["amount"], claim["amount"])
+                    (edge,) = edges_of(case.graph, node["id"], "rests_on")
+                    self.assertEqual(case.graph.node(edge["to"])["title"], claim["paper"])
 
     def test_an_entry_leads_to_the_line_and_the_company_it_is_about(self):
         followed = Counter()
@@ -251,7 +296,14 @@ class TheGraph(Base):
                         (edge,) = edges_of(case.graph, line["id"], "names")
                         self.assertEqual(edge["to"], "C:" + line["number"])
                         followed["company"] += 1
-        self.assertGreater(min(followed["payment"], followed["company"]), 50)
+                    elif "supplier" in line:  # two companies may have the name that is listed
+                        named = {
+                            key for (name, _), key in pages.items() if name == line["supplier"]
+                        }
+                        edges = edges_of(case.graph, line["id"], "names")
+                        self.assertEqual({edge["to"] for edge in edges}, named)
+                        followed["supplier"] += len(named) > 0
+        self.assertGreater(min(followed[x] for x in ("payment", "company", "supplier")), 50)
 
     def test_anyone_can_walk_from_the_company_to_every_node_of_the_fraud(self):
         """The repo has a reader for such graphs. It gives out one node or edge list at a time."""
@@ -402,6 +454,84 @@ class TheEvidence(Base):
                         self.assertIn("Cite ", " ".join(claim["rules"]))
 
 
+class TheRules(Base):
+    """What the rules say where no case goes, and what happens if a rule is wrong."""
+
+    def test_one_fault_settles_a_line_whatever_else_is_missing(self):
+        tests = [(True, ["a"]), (None, ["b"]), (rules.UNREAD, []), (False, ["c"]), (False, ["d"])]
+        self.assertEqual(rules.worth(100, tests), (0, ["c", "d"]))
+        self.assertEqual(rules.worth(100, tests[:3]), (rules.UNREAD, []))
+        self.assertEqual(rules.worth(100, tests[:2]), (None, ["b"]))
+        self.assertEqual(rules.worth(100, tests[:1]), (100, []))
+
+    def test_beside_a_fault_nobody_cites_a_gap(self):
+        gap, fine = rules.Settled(5, None, ["c"]), rules.Settled(7, 7, [])
+        one, two = rules.Settled(10, 0, ["a", "b"]), rules.Settled(3, 0, ["d", "b"])
+        found = rules.conclude({"one": one, "gap": gap, "fine": fine, "two": two})
+        self.assertEqual((found["verdict"], found["amount"]), ("misstatement", None))
+        self.assertEqual(found["evidence_node_ids"], ["a", "b", "d"])
+        found = rules.conclude({"gap": gap, "fine": fine})
+        self.assertEqual((found["verdict"], found["evidence_node_ids"]), ("insufficient", ["c"]))
+
+    def test_the_last_day_itself(self):
+        """What left on that day was gone by its end, and so was a charge released on that day."""
+        case = self.triplets("collateral", seeds=[1])[0].cases["consistent"]
+        close = case.start["close"]
+        after = (date.fromisoformat(close) + timedelta(days=1)).isoformat()
+        for column, day, holds in (
+            ("left", close, False),
+            ("left", after, True),
+            ("released", close, True),
+            ("released", after, False),
+        ):
+            with self.subTest(column=column, day=day):
+                changed = deepcopy(case)
+                refs = rules.settle(changed.start, changed.records)[0]
+                rows = [row for record in changed.records.values() for row in record["rows"]]
+                row = next(row for row in rows if column in row and row["ref"] in refs)
+                row[column] = day
+                line = rules.settle(changed.start, changed.records)[0][row["ref"]]
+                self.assertEqual(line.held, line.stated if holds else 0)
+                by_hand = BY_HAND["collateral"](Notebook(changed, calls=999, days=999))
+                self.assertEqual(by_hand[row["ref"]][1], line.held)
+
+    def test_two_trails_that_break_off_have_nothing_in_common(self):
+        """Neither before a page is opened nor if both owners are hidden."""
+        case = self.triplets("connected", seeds=[1])[0].cases["misstatement"]
+        key = "request", case.start["claim"]["paper"]
+        sheet = {key: case.records[key]}
+        lines, _ = rules.settle(case.start, sheet)
+        self.assertEqual({line.held for line in lines.values()}, {rules.UNREAD})
+        hidden = {"owner": None, "shares": "75-100%", "from": "2000-01-01", "to": None}
+        numbers = [case.start["company"]["number"], *(row["number"] for row in sheet[key]["rows"])]
+        pages = {("lookup", number): {"rows": [hidden]} for number in numbers}
+        lines, _ = rules.settle(case.start, sheet | pages)
+        self.assertEqual({line.held for line in lines.values()}, {None})
+
+    def test_a_rule_that_points_at_the_wrong_nodes_is_found_out(self):
+        """Each case is tried with its nodes alone before anybody plays it."""
+        right = rules.RULES["payments"]
+
+        def wrong(change):
+            def rule(start, line, shelf):
+                held, nodes = right(start, line, shelf)
+                return held, change(nodes) if held == 0 else nodes
+
+            return rule
+
+        for change, reason in (
+            (lambda nodes: nodes[:1], "a planted fact is not among"),
+            (lambda nodes: nodes[:-1], "the nodes do not show"),  # without the director
+            (lambda nodes: [*nodes, "S:" + "0" * 12], "a node is not needed"),
+        ):
+            with (
+                self.subTest(reason=reason),
+                mock.patch.dict(rules.RULES, payments=wrong(change)),
+                self.assertRaisesRegex(Infeasible, reason),
+            ):
+                generate(self.g, PCS, "payments", seed=1)
+
+
 # --- Marking them -----------------------------------------------------------------------
 
 
@@ -481,6 +611,26 @@ class TheMarks(Base):
                         self.assertIn("record", desk.handle({"op": op, FIELD[op]: name}))
                     desk.handle(answer)
                     self.assertEqual(desk.result["checks"], {**ALL_RIGHT, "opened": False})
+
+    def test_citing_everything_is_accepted_and_wrong(self):
+        case = self.triplets("customers", seeds=[1])[0].cases["misstatement"]
+        nodes = investigate(case)[1]["evidence_node_ids"]
+        ids = list(ids_in(everything(case)[1]).values())
+        self.assertGreater(len(ids), 100)
+        result = self.hand_in(case, ids)
+        self.assertEqual(result["checks"], {**ALL_RIGHT, "evidence": False})
+        share = 2 * len(nodes) / (len(nodes) + len(ids))
+        self.assertAlmostEqual(result["evidence_f1"], share, places=3)
+
+    def test_a_page_counts_as_opened_however_its_number_is_typed(self):
+        case = self.triplets("payments", seeds=[1])[0].cases["misstatement"]
+        n, answer = investigate(case)
+        desk = Desk(case)
+        for op, name in n.opened:
+            typed = f" {name.lower()} " if op == "lookup" else name
+            self.assertIn("record", desk.handle({"op": op, FIELD[op]: typed}))
+        desk.handle(answer)
+        self.assertTrue(desk.result["passed"])
 
     def test_a_refused_question_opens_nothing(self):
         """Neither does a question that nobody has the time to wait for."""
