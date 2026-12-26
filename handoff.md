@@ -20,6 +20,8 @@ The project lead set them. Ask before you break one.
 2. **Do not call a live model** until the project lead names one. Use the dummy.
 3. **Write the steps first, then the tests, then the code.** For a bug, write the failing test before the fix. Run all the tests before you report anything as done.
 
+[CLAUDE.md](CLAUDE.md) repeats these rules for everyone who works with Claude. If one of them changes, change both files.
+
 ## Get it running
 
 The branch is not on GitHub. The project lead can pack it into one file for you. These two commands also work if the repository is deep inside a Windows folder, where the plain ones fail.
