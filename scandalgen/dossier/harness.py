@@ -11,12 +11,14 @@ from ..linkage.desk import client
 from ..procurement.audit import audit
 from ..support import guard
 from .context import freeze, stats
+from .escrow import create_panels, economic_answer, infer, secure
 from .overlay import InvestigationGraph, delta
 from .recovery import solve, variants
 
 
 def judge(graph, view, log, answer):
-    trace = audit(graph, view, log, include_commands=True)
+    trace = audit(graph, view, log, include_commands=True, include_replies=True)
+    replies = trace.pop("confirmed")
     seen = set(trace.pop("commands"))
     from ..linkage.desk import Reader
 
@@ -25,13 +27,23 @@ def judge(graph, view, log, answer):
     def ask(cmd):
         return reader.ask(*cmd.split())
 
-    expected, needed = solve(ask, check=True)
-    trace["complete"] = needed <= seen
+    supported = True
+    if "volumes" in view["start"]:
+        expected, needed = economic_answer(graph, view, check=True)
+        possible = infer(view, replies)
+        trace["widths"] = sorted(len(row) for row in possible.values())
+        trace["confirmations"] = len(replies)
+        supported = all(row == {expected["deposits"][k]} for k, row in possible.items())
+    else:
+        expected, needed = solve(ask, check=True)
+    trace["complete"] = needed <= seen and supported
     trace["required"] = len(needed)
     sub = answer if type(answer) is dict else {}
     checks = {
         k: type(sub.get(k)) is type(v) and sub[k] == v for k, v in expected.items()
     }
+    if "deposits" in expected and checks["deposits"]:
+        checks["deposits"] = all(type(x) is int for x in sub["deposits"].values())
     checks.update(fields=sub.keys() == expected.keys(), evidence=trace["complete"])
     return {"passed": all(checks.values()), "checks": checks, "trace": trace}
 
@@ -54,7 +66,13 @@ def verify(graph, view, answer):
 
 
 def seal(graph, context, plan, path):
-    cases = variants(graph, context, plan)
+    panels = None
+    if plan.get("mode") == "escrow":
+        direct = variants(graph, context, {**plan, "mode": "indirect"})
+        panels = create_panels(direct["misstatement"][0], plan["seed"] + 316)
+        cases = secure(graph, direct, panels, plan["seed"])
+    else:
+        cases = variants(graph, context, plan)
     reports = {
         label: verify(graph, v, answer) for label, (v, answer, _) in cases.items()
     }
@@ -62,6 +80,8 @@ def seal(graph, context, plan, path):
     freeze(context, path / "context.json.gz")
     write(path / "sources.json", stats(context))
     write(path / "plan.json", plan)
+    if panels is not None:
+        write(path / "panels.json", panels)
     for label, (view, answer, _) in cases.items():
         p = path / label
         p.mkdir(mode=0o700)
@@ -90,7 +110,12 @@ def verify_view(graph, path):
         digest(context) == trusted["context"] and digest(plan) == trusted["plan"],
         "source or plan changed",
     )
-    v, answer, _ = variants(graph, context, plan)[path.name]
+    if plan.get("mode") == "escrow":
+        panels = load_json(path.parent / "panels.json")
+        indirect = variants(graph, context, {**plan, "mode": "indirect"})
+        v, answer, _ = secure(graph, indirect, panels, plan["seed"])[path.name]
+    else:
+        v, answer, _ = variants(graph, context, plan)[path.name]
     guard(digest(v) == trusted["view"] and answer == trusted["answer"], "case drift")
     guard(delta(v) == load_json(path / "overlay.json"), "scenario graph drift")
     return v

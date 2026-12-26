@@ -123,3 +123,29 @@ python -m examples.dossier_shortcuts --db private/uk.sqlite runs/recovery
 ```
 
 Unranked traversal follows exact references, keeps a visited set and randomizes neighbor order. In 1,000 trials per method the best breadth-first run reached 50 of 58 required calls. The best depth-first run reached 21. Neither acquired the whole record. In the direct case, 25 of 1,000 breadth-first runs obtained all 48 records, and no depth-first run did. These baselines measure evidence acquisition only. A targeted investigator can retrieve the whole file in budget. The outcome of a blinded investigation must be reported independently.
+
+### Blind attempt on the indirect case
+
+A fresh GPT-6 Luna investigator at extra-high effort solved the positive indirect portfolio. It obtained all required evidence, returned both sharp ranges and passed the exact verifier. Its 60 calls included one unsuccessful request. It used 12 offline job submissions. The model explained that it considered the four possible assignments and used integer flows. The deterministic breadth-first and depth-first failures above cannot be used as a proxy for model failure.
+
+## Escrow and independent confirmations
+
+Use `"mode": "escrow"` with the same plan fields as the indirect setting. A fresh portfolio adds three collateral accounts. The question is how much economic exposure survives after the reseller's own cash absorbs some of the group financing. The accounts secure different sets of advances. Within each account cash offsets only otherwise earmarked principal in chronological order, with a string-ID tie break. The original destination ceilings remain in place. Reconstruct the remaining routing, allowing full overlap with any previously denied penny. Ordering matters because the covered draw may have different possible destinations from the next one.
+
+The three confirmation catalogues expose alternative cash schedules and two timing versions per monetary total. One version applies throughout a history. The two-stale-source model from the [confirmation study](confirmation.md) applies separately in each account. A total is established when every feasible schedule agrees on the sum. The operator must prove an adaptive route exists for each account before release. The agent can use any successful route. The grading code independently replays its actual replies, retains every feasible monetary balance, and requires each balance to be established. No contingent policy submission is required.
+
+The executable returns 10 books in five two-book volumes including original public payment observations, manifests and bank schedules. The two annexes are each returned in one document. The operator route spends 18 reads and 39 confirmations. The limit stays at 64 calls, including at most 39 confirmations. Seven administrative lookups remain available beyond the reference. Document counts are not comparable with the indirect track on their own because the packaging changed.
+
+On the next private development screen, six of 1,500 seeds passed the preliminary indirect selection. We took the first eligible one and verified it again under the escrow rule. The later freeze contains 159 procurement record packages and 505 releases. It has 30,680 records and pointers including 3,215 registry pointers and 45,964 links. The overlay adds 1,060 vertices and 30,095 links. Of the latter, 28,080 encode predicted archive responses. These are synthetic dependencies. They are not independent real-world relationships.
+
+The native check passed all three controls with the same byte count of 644,949 and no errors. The operator used a £314,993 reserve. All three cases reported gross of £522,355.78. Before considering financing, possible corrections ranged from £220,830.29 to £230,051.30.
+
+| Version | Minimum correction | Maximum correction |
+|---|---:|---:|
+| Consistent | £273,551.98 | £314,946.36 |
+| Insufficient | £311,978.18 | £358,367.97 |
+| Misstatement | £315,424.16 | £368,997.85 |
+
+Changing to the largest deposits compatible with the unopened catalogues moves the adverse minimum to £307,198.24, which makes the answer inconclusive. Applying amendments retroactively or ignoring returns also makes the adverse finding inconclusive. Using permit issue dates clears it. The unranked breadth-first and depth-first baselines reached at most 17 and eight of the 18 required documents in 1,000 trials each.
+
+Before model access a save-and-reload test caught the fact that identical marker edges had been emitted in different orders after JSON serialization. We verified identical vertex data and identical edge multisets across all three controls, made the order canonical and rebuilt the cases. Both the reload check and a regression test with reversed input dictionaries protect this invariant.

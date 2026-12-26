@@ -21,6 +21,28 @@ def delta(view):
         edges.append({"from": a, "kind": k, "to": b, "simulation": True, **attrs})
 
     actors = {k: "C:" + start[k] for k in ("seller", "funder", "reseller")}
+    if "volumes" in start:
+        from .escrow import unbundle
+
+        view = unbundle(view)
+        for account, books in sorted(start["ledgers"].items()):
+            cash = node("account:" + account, "cash_collateral", {})
+            for book in books:
+                edge(cash, "secures", "book:" + book)
+            record = view["filing"][account]
+            for code, allocation in sorted(record["options"].items()):
+                form = node("version:" + code, "schedule_version", allocation)
+                edge(cash, "possible_version", form)
+            for test, q in sorted(record["tests"].items()):
+                marker = node("marker:" + test, "archive_marker", {})
+                edge(cash, "examined_by", marker)
+                for source in q["from"]:
+                    f = "archive:" + source
+                    if f not in nodes:
+                        node(f, "source_file", {})
+                    edge(marker, "derived_from", f)
+                for version, prediction in sorted(q["signs"].items()):
+                    edge("version:" + version, "predicts", marker, value=prediction)
     terms = {}
     if "families" in start:
         from .mandate import candidates
@@ -114,6 +136,10 @@ class InvestigationGraph:
                         "load:",
                         "terms:",
                         "desk:",
+                        "account:",
+                        "version:",
+                        "marker:",
+                        "archive:",
                     )
                 )
                 and i not in self.extra
@@ -127,6 +153,10 @@ class InvestigationGraph:
                     "resale_claim",
                     "delivery",
                     "operating_desk",
+                    "cash_collateral",
+                    "schedule_version",
+                    "archive_marker",
+                    "source_file",
                     "schedule",
                 },
                 "invalid simulated node",

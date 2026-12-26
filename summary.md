@@ -8,6 +8,8 @@ A contractor can collect a legitimate payment yet earn only a commission on a se
 
 The [indirect mandate](docs/dossier.md#indirect-references-and-a-missing-assignment) leaves the operating assignment genuinely uncertain. Four globally coherent alternatives remain. Original and amended repayment terms must be matched to draw dates and bank references. In a selected second portfolio, all three controls were independently replayed in 58 calls. Neither of two unranked graph traversals found every required record in 1,000 randomized trials apiece.
 
+A fresh offline Luna run solved the indirect case in 60 of 64 calls. The [secured variation](docs/dossier.md#escrow-and-independent-confirmations) makes buyer deposits a separate disputed input to the same cash allocation. It bundles the evidence into 18 document reads and allows 39 scarce confirmations under the original 64-call cap. Three controls passed the native reference investigation and the independent monetary checks.
+
 ## Payment and confirmation pilots
 
 In the [payment results](docs/payments-pilot.md), the internal and duplicate records always gave the same reference answer. Exact published payments changed two of the five chosen verdicts. Of seven blind Luna runs, five passed all checks. Both misses followed a repeated request for the directory, leaving the last posting unretrieved. In one case the assumed figure changed the verdict. Diagnostic replay using each investigator's hypothetical posting validated both conditional calculations. Both positive register cases passed. These are retrieval failures under a tight budget.

@@ -5,6 +5,7 @@ from copy import deepcopy
 from pathlib import Path
 
 from scandalgen import Graph
+from scandalgen.dossier.escrow import infer, investigate
 from scandalgen.dossier.harness import verify_view
 from scandalgen.dossier.recovery import solve
 from scandalgen.linkage.desk import Reader
@@ -13,6 +14,11 @@ from scandalgen.support import encode
 
 def compare(graph, view):
     reader = Reader(graph, view)
+
+    def lines(page):
+        if "claims" in page:
+            return page["claims"]
+        return [claim for doc in page.values() for claim in doc["sales"]["claims"]]
 
     def run(method):
         def read(command):
@@ -27,13 +33,13 @@ def compare(graph, view):
             elif method == "no_control" and command.startswith("company "):
                 page["controls"] = []
             elif method == "no_returns" and command.startswith("book "):
-                for claim in page["claims"]:
+                for claim in lines(page):
                     claim["return_right"] = False
             elif method == "all_principal" and command.startswith("book "):
-                for claim in page["claims"]:
+                for claim in lines(page):
                     claim["mandate"] = "own_account"
             elif method == "ignore_bank_dates" and command.startswith("book "):
-                for claim in page["claims"]:
+                for claim in lines(page):
                     claim["bank_date"] = view["start"]["close"]
             elif (
                 method == "retroactive"
@@ -45,6 +51,14 @@ def compare(graph, view):
             return page
 
         published = []
+        if "volumes" in view["start"]:
+            choose = {"low_deposit": min, "high_deposit": max}.get(method)
+            options = infer(view, {} if choose else view["confirm"])
+            cash = {key: (choose or min)(values) for key, values in options.items()}
+            if method == "no_control":
+                # The shortcut ignores the group entirely, including its security.
+                cash = dict.fromkeys(cash, 0)
+            return investigate(read, read("start"), settled=cash)
         return solve(read)[0]
 
     rows = {
@@ -73,6 +87,10 @@ def compare(graph, view):
             ]
             == "expires"
         )
+        if "volumes" in view["start"]:
+            support -= sum(rows["full"]["deposits"].values())
+            for method in ("low_deposit", "high_deposit"):
+                rows[method] = run(method)
         rows["gross_addition"] = [
             rows["full"][k] + support for k in ["min_denied_pence", "max_denied_pence"]
         ]

@@ -91,6 +91,10 @@ def solve(ask, check=False):
         return seen[cmd]
 
     start = read("start")
+    if "volumes" in start:
+        from .escrow import investigate
+
+        return investigate(read, start, check), set(seen)
     if "families" in start:
         from .mandate import interpret
 
@@ -109,7 +113,12 @@ def solve(ask, check=False):
             "noncontemporaneous procurement reference",
         )
         checks = read("manifest " + book["manifest"])
-        all_funds.extend(read("advice " + book["advice"]))
+        rows = read("advice " + book["advice"])
+        if "deposits" in start:
+            rows = [
+                {**row, "account": start["account_by_book"][book_id]} for row in rows
+            ]
+        all_funds.extend(rows)
         for line in book["claims"]:
             code = line["bill"]
             guard(code not in sales, "duplicate bill")
@@ -131,7 +140,11 @@ def solve(ask, check=False):
             eligible = {
                 k: v for k, v in t["destinations"].items() if t["date"] <= bank[k]
             }
-            transfers.append({"amount": t["amount"], "destinations": eligible})
+            transfers.append({**t, "destinations": eligible})
+    if "deposits" in start:
+        from .escrow import offset
+
+        transfers = offset(transfers, start["deposits"])
     return _answer(start, sales, transfers, check), set(seen)
 
 
