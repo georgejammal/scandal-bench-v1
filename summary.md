@@ -4,6 +4,8 @@
 
 The [uncertainty implementation](docs/uncertainty.md) treats the legal-office mapping of signing desks as a set of possible graphs. Each desk is stable across the archive and constrained by two independent sets of counts. The verifier reconstructs the full feasible set, compares both readings on the same mapping, checks witnesses at four extrema and tests one optimal advance withdrawal across all mappings. All entities still come from the read-only register. The operator's source mapping is never the grading target.
 
+The [control study](docs/uncertainty.md#development-results) identified a majority-label shortcut in the live cases. The separate [balanced generator](examples/uncertainty_controls.py) releases all three verdicts together only after identical access, masking and independent price checks. Keep the cases private and expose just one sibling in each blind investigation.
+
 ## Budgeted investigation extension
 
 The [linkage track](docs/linkage.md) compiles a verified discovery case into a different evidence interface. A weekly ledger and notices share business facts. Independent logs use local citations. The agent has to resolve the notices, retrieve overlapping batches and substantiate both readings. The answer includes the full record mapping and a feasible assignment after any correction. A shared server-side counter charges each evidence line, including streams and repeats. The latest release also caps outside confirmations. Multiple combinations of submissions can reconcile to the same weekly charges and deposits. The investigator must resolve them and cite the accepted attachment for every work packet. The allowance covers the longest path through a verified decision tree.

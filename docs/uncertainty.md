@@ -81,3 +81,50 @@ After submission stop the server and run these commands from the operator enviro
 .venv/bin/python -m scandalgen.uncertainty --db runs/uncertain/g.sqlite grade runs/uncertain/dev "$work/answer.json" --save runs/uncertain/dev/result.json
 .venv/bin/python -m examples.audit_linkage runs/uncertain/g.sqlite runs/uncertain/dev --uncertain
 ```
+
+## Checking a result a second way
+
+The optional [certificate checker](../examples/certify_uncertainty.py) reads the frozen public graph and an operator key. It shares the reconstruction code with the grader. It uses a different SAT engine and a different price calculation. For a single withdrawal it chooses a breakpoint in the list of packets sorted by price. For multiple withdrawals it tests affordable subsets. To certify a fixed withdrawal it checks every scenario, then finds a counterexample to each maximal strictly cheaper alternative. If even a larger withdrawal fails, each of its subsets fails too. That implication follows because restoring an invoice adds constraints. The search can grow exponentially.
+
+Run this on the private case folder before starting a model. The ordinary grader still works with the private answer deleted.
+
+```sh
+.venv/bin/python -m examples.certify_uncertainty runs/uncertain/g.sqlite runs/uncertain/dev
+```
+
+## Testing verdicts without a majority-label shortcut
+
+The [control sweep](../examples/uncertainty_sweep.py) compares three source arms, three journal families and two masking modes. It refuses any change in call budget, confirmation budget, reference cost or number of mappings within a matched group. In stable mode the result must remain exactly the source outcome. In live mode the original assignment is always feasible, so a definite outcome can become inconclusive. It cannot switch to the opposite definite outcome.
+
+Selecting for a nonzero range of corrections rules out the fully consistent verdict. Use the stress track to evaluate evidence and decisions under uncertainty. Use [matched triplets](../examples/uncertainty_controls.py) to test detection. Every member uses offices with different control relationships. In every member at least one packet changes its restriction across graphs under each reading. The triplet must have one verified case per final verdict. The release checks identical non-attachment evidence, aliases at identical locations, affected packets, links, office schedules and retrieval statistics. A failed check discards the whole staged group.
+
+```sh
+.venv/bin/python -m examples.uncertainty_sweep runs/uncertain/g.sqlite 01069525
+.venv/bin/python -m examples.uncertainty_controls runs/uncertain/g.sqlite 01069525 runs/uncertain/trio --family mandate --seed 1 --width 2
+```
+
+Each control group contains three privately named case folders and an operator-only label map. Randomize which member is served in each fresh context. Keep the other two out of that investigation. Use the same service, client, grading and audit commands as above with one of the case folders. These compact controls evaluate label balance. Their query costs and ambiguity can be much smaller than the stress cases. Keep the two sets separate when reporting results.
+
+### Development results
+
+The unscreened sweep used seeds 7, 12 and 33 on the portable fixture. All 54 cases passed reconstruction and grading. The reference used 5,514 native requests. Stable masking preserved all 27 source outcomes. Live masking produced the following final verdicts.
+
+| Before live masking | Consistent | Misstatement | Insufficient |
+|---|---:|---:|---:|
+| Consistent | 0 | 0 | 9 |
+| Misstatement | 0 | 2 | 7 |
+| Insufficient | 0 | 0 | 9 |
+
+Always guessing insufficient succeeds on 25 of the 27 live cases at the verdict alone. It supplies none of the required graph counts, evidence, allocations or common withdrawal. This is why a single accuracy number on the unscreened data would be misleading.
+
+For a separate balanced check we accepted six triplets with six cases per final label and 1,809 native reference requests. Use one output directory per combination in the control command.
+
+| Family | Width | Fixture seeds | Possible mappings per case |
+|---|---:|---|---:|
+| mandate | 2 | 1, 20 | 2 |
+| acknowledgment | 2 | 2 | 2 |
+| acknowledgment | 3 | 10 | 5 |
+| release | 2 | 7 | 2 |
+| release | 3 | 15 | 5 |
+
+A candidate with mandate seed 14 and width 3 had all three verdicts, but the masked positions varied across siblings. The check rejected it. We retained the check and used a second width-2 mandate triplet. This deliberately selected suite limits the constant-label baseline to 6/18. It tests the release procedure on one fixture seller. The seeds are public and should stay in development. A model evaluation needs its own held-out groups.
