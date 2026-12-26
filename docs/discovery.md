@@ -91,3 +91,34 @@ The compact solutions are verifiable without recovering a planted label. The [lo
 Freeze the generator version, independent seeds, screening criteria and scoring before testing. Split by ultimate controlling group and check buyer overlap across folds. Only one sibling from a group may appear in an agent's context. Randomize the control for prevalence-balanced evaluation. Hold out sectors and new endorsement families. Record stated tools, compute, wall time, requests, distinct records and transcripts. Include human reviewers, a simple local matching baseline, full-evidence solvers and tool-limited agents. Compare identical credentials and tools across conditions. Estimate uncertainty over independent company groups, keeping sibling results clustered.
 
 Report verdict, correction, conflict validity and irreducibility separately. A model can correctly detect a conflict and fail to prove minimality. Distinguish retrieval failures from reasoning failures using transcript coverage. Compare access to the compiled point reader with an authorized full-evidence baseline on development cases. The current records form a reachable archive. An unrestricted agent can crawl it. Exact matching, global consistency and proof minimization can dominate discovery effort. A single targeted attempt cannot establish general model failure, ecological validity or conference readiness.
+
+## Model turns and evidence access
+
+Use the [optional runner](../examples/turns.py) for future runs where the host controls each model call. It follows the [ProgramBench experimental setup](https://arxiv.org/html/2605.03546v1#S3) and [appendix B.1](https://arxiv.org/html/2605.03546v1#A2.SS1) as a starting point. One turn is one response from the investigator model. A generated script can make many executable requests during that turn. A final submission or a malformed response also spends a turn. Server receipts count every request in a stream. They separately count errors, unique documents and unique company pages.
+
+Defaults are 1,000 model turns, six hours overall, 180 seconds per command, warnings near the end and 10,000 output characters retained per action plus an elision marker. The runner privately snapshots the current answer and access counts at turns 50, 100, 250, 500 and 1,000 and at termination. Grade snapshots only after termination. Record an absent answer as missing. Use the terminal answer for later checkpoints if the model submitted early. These observations measure progress within a long run. To study behavior under a known smaller limit, run separate fresh trials with that limit announced at the start.
+
+Supply a model adapter that makes one response call per turn, respects the supplied timeout and returns a shell command or the string SUBMIT. Use the trusted operator environment for the adapter. With the macOS client and server started as above, skip the demonstration lookup and point the runner at the still-empty operator log.
+
+```python
+from examples.turns import Limits, run_macos
+
+# respond(messages, remaining_seconds) is the experimenter's model adapter.
+trace = run_macos(respond, work, log, output_dir, limits=Limits(steps=1000))
+```
+
+Use a new workspace and server per trial. The generic run function accepts a separate isolated executor and snapshot callback for other platforms. The optional local wrapper is for trusted research on macOS. Use isolated workers with independent resource enforcement for third-party code. There is no document cap. Calibrate any future constrained-access track on development cases where a blind reference investigator actually succeeds under that budget. A proof's record footprint is a diagnostic, not a query lower bound.
+
+## Pilot observations
+
+The [frozen discovery version](https://github.com/georgejammal/scandal-bench-v1/commit/24a2610b186b1221d8b8731917edceeea19a6a4e) passed 207 repository tests before generation. The Python discovery package exercised 783 of 803 statements and 214 of 222 branches. A separate [development grid](../examples/discovery_sweep.py) checked three sellers with distinct controlling groups, three families and three seeds at span four, excluding the trial seller's controlling group. All 27 triplets produced the three expected verdicts. All packets reconciled individually. In 26 of the 27 positives, guessing the minimum invoice price failed under both readings. The release gate requires that property. Ignoring any one journal family or accepting late corrections invalidated both selected proofs in each positive. The grid uses automated reference solvers.
+
+For a portable development sweep over the single fixture seller use the following command. The national experiment used three separate seller and sector pairs with an additional excluded seller. The option to exclude a controlling group checks sellers only.
+
+```sh
+python -m examples.discovery_sweep runs/discovery/source.sqlite runs/discovery/sweep --seller 01069525 71 --seeds 12 33 71
+```
+
+One fresh GPT-6 Luna Extra High investigator attempted a targeted positive case with an offline executable and no grading feedback. The three document links changed against 13,652 supplemental documents. All 615 packets and 4,920 invoices were individually supportable. The agent obtained every document, made 13,744 total server requests and passed all ten checks. Its valid proofs contained 386 and 390 packets. The reference proofs contained 393 and 391. A recursive traversal of the two agent proofs, including the agreement, all statement locator pages and linked records, visits 10,357 distinct documents. The corresponding reference traversal visits 9,851 documents. Both figures exclude the 42 register pages.
+
+The model wrote its own constraint solver. There was no step counter on that host, and the optional counted runner was added afterward. The request total cannot recover the number of model turns. This positive case demonstrated that exact point lookup still permits a complete crawl. It did not establish a failure at sparse discovery, specificity on clean controls or a general model success rate.

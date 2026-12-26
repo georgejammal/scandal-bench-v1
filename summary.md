@@ -6,6 +6,8 @@ The [discovery track](docs/discovery.md) introduces an executable interface with
 
 The test measures a narrow hypothetical assurance claim. Its synthetic record structure and solver burden require separate validation before generalizing to human investigation. The [evaluation protocol](docs/discovery.md#before-making-a-research-claim) separates detection, localization and proof quality. Keep the cases, logs and solution keys private.
 
+The [discovery pilot](docs/discovery.md#pilot-observations) passed all ten checks in one fresh Luna Extra High trial. The solver reached every record despite exact lookup only. The optional [turn runner](docs/discovery.md#model-turns-and-evidence-access) now distinguishes model responses from document access and stores private checkpoints. The pilot predates this instrumentation.
+
 ## Real-company investigation extension
 
 The new [investigation package](docs/investigation.md) adds a separate certificate generator and an unrestricted offline reader. Every company is bound to a real snapshot row. Only supplemental evidence is simulated. The investigator must reconstruct ambiguous trade balances, check control paths and corrected notices, and trace the source of deposits. The independent verifier checks exact exposure bounds and accepts alternative valid witnesses. Existing generation and replay APIs below remain available.
