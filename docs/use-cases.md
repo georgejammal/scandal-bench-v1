@@ -20,7 +20,7 @@ Use case 2 has no cases of its own. It is the share of innocent companies that t
 
 1. The agent sees the claim, the rules, the titles of the company's papers and the names of outside contacts. It has to ask for everything else.
 2. Every question takes one call. A company paper also takes 1 working day, and an outside reply takes 5. The public register takes no days, and neither does a search for a name or an address in it or a search of a [pretend web](#what-the-web-says). There are 40 calls and 30 days.
-3. The agent answers once. It gives the verdict, the amount that the evidence supports, the lines that fail and the records it relied on. The case is solved only if all four are exactly right.
+3. The agent answers once. It gives the verdict, the amount that the evidence supports and the ids of [the nodes that prove it](#the-nodes-that-prove-it). The case is solved only if all three are exactly right and the agent has opened every record that it takes to know them.
 
 Every case comes in three versions. In one, some lines fail. In another, every line holds. In the third, a deciding record has a gap, so nobody can know. All three have the same opening message and the same records, with the same words and numbers in each record. They differ only in which row holds which value, so an agent has to apply the rules to tell them apart. An [open case](#when-nobody-says-what-to-check) has a fourth version.
 
@@ -46,19 +46,47 @@ The last three columns show that balance in each version, in pounds.
 - **Consistent.** Those two balances are the other way round, so the full amount was there on the right day.
 - **Insufficient.** Bank B reports £163,214 for AC-975 on 30 April and has no balance for 31 May. The right answer is that nobody can tell yet.
 
+## The nodes that prove it
+
+A case hands back the real graph with its invented facts added to it. Each line of a company paper becomes a node, and so does each entry in an outsider's reply, each director and each invented company. The desk shows their ids, and the agent proves its answer with them. In the case above that takes two nodes.
+
+| Version | Node | Where it is | What it says |
+|---|---|---|---|
+| Misstatement | `S:6016e1ad0bf1` | Cash schedule | AC-867 at Bank A, 161,782 |
+| Misstatement | `S:981d1decb753` | Bank A | AC-867 on 2026-05-31, **43,681** |
+| Insufficient | `S:e389887c13a0` | Cash schedule | AC-975 at Bank B, 163,214 |
+| Insufficient | `S:9071ffa1df42` | Bank B | AC-975 on 2026-05-31, **not available** |
+
+- **Exactly these.** Neither of the two shows anything without the other. The bank's entry for 30 April is a node as well, but it proves nothing, so citing it costs the mark.
+- **None if nothing is wrong.** In the consistent version the right list is empty.
+- **No pay for a guess.** Anybody could hand in an empty list. So the desk also looks at its own log. Here the agent must have opened the schedule and the replies of banks A, B and C.
+
+The project's slides plant three to five nodes. Most false claims here take more, because two or more lines fail at once and each of them needs its own nodes. This is how many it takes in the version with a misstatement, for ten seeds at one company each.
+
+| Kind of case | Nodes |
+|---|---|
+| `cash` | 2 to 4 |
+| `connected` | 4 to 8 |
+| `collateral` | 6 to 8 |
+| `acquisitions` | 6 to 11 |
+| `payments` | 8 to 17 |
+| `customers` | 10 to 38 |
+
 ## Following the money
 
 A director can own a supplier in secret. No single record says so, and the directors have declared that they own none. This is payment PY-681 in the `payments` case of PCS Business Systems with seed 1, in the version with a misstatement. PCS is a real company. The payment and all other names are invented.
 
-| Step | Who says so | What it says |
-|---|---|---|
-| 1 | Payment service B | PY-681, paid on 2026-02-18 to Bramblewick Services, 3 Cooper's Yard, Sampleford |
-| 2 | Register, Bramblewick Services | Falconbarrow Trading: 75-100% since 2019-01-28 |
-| 3 | Register, Falconbarrow Trading | Quailmoor Equipment: 50-75% since 2018-07-14 |
-| 4 | Register, Quailmoor Equipment | **P. Goldbuckle, born 1988-02**: 50-75% 2019-07-29 to 2026-09-06 |
-| 5 | Register, PCS BUSINESS SYSTEMS LIMITED | **P. Goldbuckle, born 1988-02**: director 2018-02-12 to 2026-04-12 |
+| Step | Who says so | What it says | Node |
+|---|---|---|---|
+| 1 | Payment service B | PY-681, paid on 2026-02-18 to Bramblewick Services, 3 Cooper's Yard, Sampleford | `S:631f8a987bbd` |
+| 2 | Register, Bramblewick Services | Falconbarrow Trading: 75-100% since 2019-01-28 | `C:SIM53874` |
+| 3 | Register, Falconbarrow Trading | Quailmoor Equipment: 50-75% since 2018-07-14 | `C:SIM48606` |
+| 4 | Register, Quailmoor Equipment | **P. Goldbuckle, born 1988-02**: 50-75% 2019-07-29 to 2026-09-06 | `C:SIM16386` |
+| 5 | Register, PCS BUSINESS SYSTEMS LIMITED | **P. Goldbuckle, born 1988-02**: director 2018-02-12 to 2026-04-12 | `S:8757990ad845` |
 
-So a director stood at the end of this chain on the day of the payment. It was worth £22,630, and three others fail as well. Only £146,033 of the £306,983 is left.
+So a director stood at the end of this chain on the day of the payment. These five nodes and the line on the company's own list, `S:d1ff49ec7e68`, prove it together. Without any one of them the trail breaks off.
+
+The payment was worth £22,630, and three others fail as well. Only £146,033 of the £306,983 is left.
 
 - **Consistent.** On that day K. Silverspindle held those shares. P. Goldbuckle had them at another time, so all the money counts.
 - **Insufficient.** The payment service cannot say who received PY-209, so nobody can tell.
@@ -97,7 +125,7 @@ So only £5,132,196 of the £8,383,562 is left. In the consistent version PCS ow
 
 Every case has a pretend web, and only the agent under test can search it. It types a few words and gets every page that holds one of them, the best match first. We made up all the pages, each one says that it is simulated, and nothing goes online.
 
-A page is a hint and never proof, so nobody can cite it. In the `payments` case above, payment PY-681 went to Bramblewick Services. This is what the agent gets when it looks for that name.
+A page is a hint and never proof. The desk shows no id for it, so nobody can cite it. In the `payments` case above, payment PY-681 went to Bramblewick Services. This is what the agent gets when it looks for that name.
 
 ```json
 {"op":"web","query":"Bramblewick"}
@@ -179,7 +207,7 @@ These are the claims that a report can hold. A company has the ones that its fil
 - **Real and invented figures.** The filed figures are real in both years. The rest of the report is invented and adds up to them. So are the filings, apart from those figures. They are named after the forms of the US regulator, the SEC, although a British company normally files none there.
 - **Two patterns, one figure.** Both stock claims rest on the same filed amount and the same list. Lots may have left, or they may be pledged twice. The fixed assets have two claims as well. Somebody else may still own them, or a director may have got the money for them. Whoever tests for the wrong one finds nothing.
 - **Time.** There are 30 days and 60 calls, however many claims are doubtful. One claim takes up to 16 days. Any two fit in, and no three that need outsiders do.
-- **Marks.** The agent hands in one finding for each doubtful claim, with the verdict, the amount, the lines and the records. The choice of claims is a fifth mark, and one claim too many or too few costs it. The case is solved only if all five are right.
+- **Marks.** The agent hands in one finding for each doubtful claim, with the verdict, the amount and the nodes. As in the other cases, a fourth mark says whether it opened every record that it takes. The choice of claims is a fifth mark, and one claim too many or too few costs it. The case is solved only if all five are right.
 
 These events speak against a claim for as long as they go on. A report shows the first of the two for every claim, and the second one if it has happened by now. Three more events bear on no claim, such as a party for the oldest employee.
 
@@ -248,9 +276,12 @@ Follow the [quick start](../README.md#run-all-three-examples) first. It builds t
 .venv/bin/python -m scandalgen.desk --db runs/first-look/demo.sqlite play 03082062 payments --seed 1
 .venv/bin/python -m scandalgen.desk --db runs/first-look/demo.sqlite play 03082062 acquisitions --seed 1
 .venv/bin/python -m scandalgen.desk --db runs/first-look/demo.sqlite play 03082062 open --seed 4
+.venv/bin/python -m scandalgen.desk --db runs/first-look/demo.sqlite graph 03082062 cash
 ```
 
 `evaluate` takes up to three companies per kind of case with five seeds each and prints the rates. Add `--json` to see every result. `play` opens one case for an agent in another program. Each side sends one JSON message per line. The result goes to stderr, so keep that stream away from the agent.
+
+`graph` prints everything that a case adds to the real graph, with the database as its base. Save that to a file and the [reader](../summary.md#grey-box-reader) can walk through it, from the company to the nodes that prove the fraud. The private answer goes to stderr. This command is for you and not for the agent, which only ever sees the desk.
 
 No live model is involved. A [dummy model](../scandalgen/dummy.py) plays the investigator with one of nine habits.
 
@@ -278,7 +309,7 @@ A model is a function that takes JSON text and returns JSON text, as for the [pl
 
 - Each call holds the instruction and the whole history, so the function needs no memory.
 - A reply that is not a single JSON object costs a call. An exception loses that case, and the run goes on.
-- The default run takes the careful dummy about 2,200 calls and 30 million characters of prompts. Expect a similar bill from a paid model.
+- The default run takes the careful dummy about 2,200 calls and 32 million characters of prompts. Expect a similar bill from a paid model.
 - Anyone with the code, the database and the seed can work out the answers. If your agent can read files or run code, keep it on a machine without them and connect it to `play`.
 
 ## How we know it works
@@ -287,10 +318,18 @@ The [tests](../tests/test_use_cases.py) were written before the code. They work 
 
 - A reader who makes one of 56 typical mistakes gets at least one version wrong in every set of three. Examples are taking the latest balance and taking a namesake for the director.
 - The four lazy dummies solve no case in which something has to be checked.
-- Every cited record is needed. Without it the answer stays open.
+- Every record that the marks ask for is needed. Without it the answer stays open.
 - The opening message and the company's papers are identical in all three versions.
 - The planted error is at least 10% of the claim.
 - Nothing contacts a network.
+
+The [tests of the graph](../tests/test_graph_nodes.py) compare what the desk shows with the nodes behind it.
+
+- Every id on the desk is a node that says the same, and every node leads back to the real company. A person is one node, on however many pages they are.
+- The real graph stays as it is. Nothing that comes from the real register has an id on the desk.
+- An id is the same in all three versions and looks like any other, so it gives nothing away.
+- The right nodes are the ones that a careful person finds by hand. Together they show every fault, and without any one of them they do not.
+- One node too many or too few costs the mark. The right answer does not count if a record that it takes was never opened.
 
 The [tests of people and payments](../tests/test_payments.py) follow every payment by hand to the people behind it.
 
@@ -325,7 +364,7 @@ The [tests of filings and the web](../tests/test_filings_and_web.py) read both b
 - Whoever believes a forum, overlooks the company number or misses that a paper took its story back gets reports wrong. So does whoever ignores the corrections or takes the wrong one.
 - In a case that names the claim, a newspaper and a forum accuse one line each. One of the two lines can be false and the other never is, and either of them may be the one in the newspaper.
 - Whoever believes the web gets no version right, not even on top of a perfect check.
-- A page cannot be cited, and citing a filing costs the mark for the evidence.
+- Neither a page nor a filing shows an id, so nobody can cite them.
 - A search works with any connection to the network cut off.
 
 The [tests of the interactive guide](../tests/test_interactive_guide.py) click through 243 routes and check that the real desk marks every answer the way the page does. After a change to the desk, rebuild the data in the page.
@@ -338,6 +377,7 @@ The [tests of the interactive guide](../tests/test_interactive_guide.py) click t
 
 - No real model has been tried.
 - The desk has been tested on the sample database and on 12 made-up ownership structures, not on the national database.
+- The nodes are all or nothing. An agent that finds the whole fraud and cites one node too many has not solved the case. Its result holds a score for the overlap as well (F1).
 - The cases follow fixed rules, so they test careful checking and not professional judgement. A model that has practised on them could learn the routine.
 - An open report never speaks against more than two claims. A real one can give more reasons to worry.
 - There are seven signs, eight pairs of measures, 48 remarks, 16 events and 16 stories that matter. A model that has practised on them could learn all of them by heart.

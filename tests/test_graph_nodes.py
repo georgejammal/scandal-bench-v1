@@ -573,6 +573,19 @@ class Guide(Base):
                     says = f"{node['ref']} on {node['date']}, {held}"
                 self.assertIn(f"| {where} | `{name}` | {source} | {says} |", self.text)
 
+    def test_the_hidden_owner_shows_every_node_on_the_way(self):
+        """The section that follows one payment names the nodes of that payment and no others."""
+        section = self.text.split("## Following the money")[1].split("\n## ")[0]
+        ref = re.search(r"payment (PY-\d+)", section)[1]
+        case = generate(self.g, PCS, "payments", seed=1).cases["misstatement"]
+        n = Notebook(case, calls=999, days=999)
+        stated, held, nodes = BY_HAND["payments"](n)[ref]
+        (line,) = [line["id"] for line in n.lines if line["ref"] == ref]
+        self.assertLess(held, stated)
+        self.assertEqual(set(FORM.findall(section)), {line, *nodes})
+        self.assertEqual(re.findall(r"\| `(\S+)` \|\n", section), nodes)
+        self.assertLess(len(nodes) + 1, len(case.answer["evidence_node_ids"]))
+
     def test_the_number_of_nodes_is_right(self):
         """The slides plant three to five nodes. The guide says how many it takes here."""
         for use_case, company in WHERE.items():

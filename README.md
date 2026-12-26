@@ -20,11 +20,11 @@ python3.11 -m venv .venv
 .venv/bin/python -m scandalgen --db runs/first-look/demo.sqlite verify runs/first-look/03082062
 ```
 
-Expect 453 tests to pass. Nine of them click through a web page and are skipped without Chrome or Edge. The portable run builds a small database and reproduces three example triplets with saved planning choices. It needs no API key or bulk download. Choose a fresh output directory for each run. Open [docs/review.html](docs/review.html) locally to explore the evidence and reveal each solution.
+Expect 480 tests to pass. Eleven of them click through a web page and are skipped without Chrome or Edge. The portable run builds a small database and reproduces three example triplets with saved planning choices. It needs no API key or bulk download. Choose a fresh output directory for each run. Open [docs/review.html](docs/review.html) locally to explore the evidence and reveal each solution.
 
 ## Investigate a company whose papers may be false
 
-The investigation desk covers seven use cases. Is the collateral real and pledged only once? Is the cash really in the bank? Is the other party secretly connected? Are the customers real? Did the money go to a director's own company? Does it own the companies it says it bought? And does the agent accuse innocent companies? The company's own papers prove nothing, so the agent has to ask outsiders.
+The investigation desk covers seven use cases. Is the collateral real and pledged only once? Is the cash really in the bank? Is the other party secretly connected? Are the customers real? Did the money go to a director's own company? Does it own the companies it says it bought? And does the agent accuse innocent companies? The company's own papers prove nothing, so the agent has to ask outsiders. It proves its answer with the ids of the graph nodes that show what is wrong.
 
 In an `open` case nobody says what to check. The agent gets a whole company report, and something may speak against none, one or several of its claims. Some of that lies outside the report, in what the company filed before or on a small pretend web that the agent can search. Both are invented, and nothing goes online. The agent has to notice which claims are doubtful, because there is no time to check them all.
 
