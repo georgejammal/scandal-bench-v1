@@ -21,3 +21,15 @@ For each version, the search tracks all stale pairs still capable of explaining 
 A depth-12 guarantee is impossible since 78 balances each require at least 79 possible paths. Their product exceeds 4,096. A verified depth-13 plan is sufficient on every released ledger. Some live answer histories take fewer requests. The offline tests include small paired catalogues checked against all reply sequences and a full executable replay at sealing time.
 
 The [baseline CLI](../examples/confirmation_baseline.py) reports the remaining choices or unrestricted acquisition costs. The [path analysis script](../examples/confirmation_paths.py) measures shuffled acquisition orders. Its retrospective certificate helper is for short, already observed histories only. A small certificate discovered in hindsight need not imply a comparably short worst-case plan.
+
+## Direct financial evaluation
+
+For a study of live identification alone, use the following operator command before opening the investigator workspace.
+
+```sh
+python -m scandalgen.confirmation --db private/uk.sqlite live runs/response runs/direct
+```
+
+Serve and grade `runs/direct` as usual. The operator retains the entire contingent proof and verifies it again before release. The direct mandate asks for three fields, the established balance per ledger, exposure in pence and the verdict. The investigator must still retrieve the filings and enough confirmations to prove every balance. Guessing a correct number without adequate evidence fails the support check. The operator can compare this view with its parent by removing the mandate, answer instructions and live flag. All actual observations and budgets must be byte-equivalent in canonical JSON.
+
+For an evaluation, precommit which mode is scored. Keep paired views in the same split. The direct mode is a different assessment from the all-branches task, and should be reported separately.

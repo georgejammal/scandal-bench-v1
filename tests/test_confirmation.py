@@ -166,6 +166,30 @@ class Lifecycle(TestCase):
             )
         cls.view = harness.verify_view(cls.g, cls.dest)
 
+    def test_live_projection(self):
+        dest = self.root / "live"
+        with (
+            patch.object(cli, "Graph", return_value=self.g),
+            redirect_stdout(io.StringIO()),
+        ):
+            self.assertEqual(cli.main(["live", str(self.dest), str(dest)]), 0)
+        v = harness.verify_view(self.g, dest)
+        self.assertEqual(v["filing"], self.view["filing"])
+        self.assertEqual(v["confirm"], self.view["confirm"])
+        self.assertEqual(v["start"]["budget"], 64)
+        self.assertEqual(v["start"]["confirmation_budget"], 52)
+        self.assertNotIn("policies", v["start"]["answer"])
+        log = dest / "receipts.sqlite"
+        desk = Meter(self.g, v, log)
+        answer = deepcopy(load_json(dest / "private.json")["answer"])
+        answer = {k: answer[k] for k in ("selected", "exposure_pence", "verdict")}
+        self.assertFalse(harness.judge(self.g, v, log, answer)["passed"])
+        ref = harness.investigate(lambda cmd: desk.response(cmd)["result"])
+        self.assertTrue(harness.judge(self.g, v, log, answer)["passed"])
+        self.assertFalse(harness.judge(self.g, v, log, ref)["checks"]["fields"])
+        with self.assertRaises(Infeasible):
+            harness.live(self.g, dest, self.root / "again")
+
     def test_sealed_reference(self):
         v = self.view
         log = self.dest / "receipts.sqlite"

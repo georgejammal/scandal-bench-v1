@@ -61,7 +61,8 @@ def judge(graph, view, log, submission):
             if catalog.get("balance_only")
             else sum(catalog["options"][truth[k]].values())
         )
-        reports[k] = verify(catalog, plans.get(k))
+        if not view["start"].get("live_only"):
+            reports[k] = verify(catalog, plans.get(k))
     result = (
         "misstatement" if exposure > view["start"]["reserve_pence"] else "consistent"
     )
@@ -77,6 +78,9 @@ def judge(graph, view, log, submission):
         "fields": sub.keys() == {"selected", "policies", "exposure_pence", "verdict"}
         and plans.keys() == truth.keys(),
     }
+    if view["start"].get("live_only"):
+        del checks["plans"]
+        checks["fields"] = sub.keys() == {"selected", "exposure_pence", "verdict"}
     trace["unique_confirmations"] = len(observations)
     return {
         "passed": all(checks.values()),
@@ -100,19 +104,66 @@ def seal(graph, folder, plan, path):
     view, key = maker(
         payments, company, plan["close"], plan["seed"], target=plan["target"]
     )
+    private = {"plan": plan, "catalogue": digest(source), "answer": key}
+    return _release(graph, view, private, path)
+
+
+def live(graph, source, path):
+    """Reissue untouched evidence for a live-only investigation in a new private directory."""
+    view = verify_view(graph, source)
+    guard(not view["start"].get("live_only"), "already live")
+    private = load_json(source / "private.json")
+    private["parent"] = digest(load_json(source / "verification.json"))
+    opening = view["start"]
+    amount = all(c.get("balance_only") for c in view["filing"].values())
+    opening["live_only"] = True
+    opening["mandate"] = (
+        "A single fixed timing version governs all tests of its ledger. Different timing versions "
+        "can distribute money across payment IDs differently and still have the same monetary total. "
+        "It suffices to establish each ledger's total in pence. "
+        if amount
+        else "Establish one operative schedule for each ledger. "
+    ) + "Investigate the live receipts. At least one strategy fits the stated caps."
+    target = (
+        "its established total in integer pence"
+        if amount
+        else "its established option ID"
+    )
+    opening["answer"] = (
+        "Write answer.json with exactly three keys. selected maps each ledger ID to "
+        + target
+        + ". exposure_pence is the combined total of the four ledgers in integer pence. "
+        "verdict is misstatement if exposure_pence exceeds reserve_pence, otherwise consistent. "
+        "Server receipts supply the citations. You must establish the answer using the confirmations you ordered."
+    )
+    return _release(graph, view, private, path)
+
+
+def _release(graph, view, private, path):
+    key = private["answer"]
     with TemporaryDirectory() as tmp:
         folder = Path(tmp)
         log = folder / "proof.sqlite"
         with client(graph, view, folder, log) as request:
             answer = investigate(lambda command: request(command)["result"])
+        proofs = answer["policies"]
+        if view["start"].get("live_only"):
+            del answer["policies"]
         report = judge(graph, view, log, answer)
+        if view["start"].get("live_only"):
+            report["operator_plans"] = {
+                k: verify(view["filing"][k], t) for k, t in proofs.items()
+            }
+            guard(
+                all(d["valid"] for d in report["operator_plans"].values()),
+                "invalid operator proof",
+            )
     guard(
         report["passed"]
         and report["trace"]["calls"] == 57
         and all(key[k] == answer[k] for k in ("selected", "exposure_pence", "verdict")),
         "release failed",
     )
-    private = {"plan": plan, "catalogue": digest(source), "answer": key}
     report.update(base=graph.id, view=digest(view), private=digest(private))
     path.mkdir(mode=0o700, parents=True, exist_ok=False)
     write(path / "reader.json", view)

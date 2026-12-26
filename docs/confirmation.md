@@ -41,3 +41,13 @@ python -m scandalgen.confirmation --db private/uk.sqlite grade runs/response "$w
 ```
 
 Only expose the compiled client and evidence socket to an isolated investigator. Large trees should be written programmatically to the answer file. The grader never executes submitted code. A reference strategy is built from the offered filing, exercised through the real client, and checked on every reachable branch before the operator seals a case. The investigator receives no feedback from that check.
+
+## Diagnosing an inadequate plan
+
+The [operator witness tool](../examples/confirmation_witness.py) looks for two possible financial histories that cannot be distinguished along a submitted path. It holds the other three ledgers fixed, supplies the same answers to every test the plan chose in the disputed ledger, and completes all other responses subject to the two-source rule. It independently checks every prediction and the submitted branch. A valid certificate must produce a covered amount on one side and an excess on the other. This establishes that an ambiguous plan can matter to the conclusion. It does not mean that the agent got its original live verdict wrong. An omitted plan or a failure to find a certificate is reported separately.
+
+```sh
+python -m examples.confirmation_witness runs/response --save runs/witness.json
+```
+
+This diagnostic expects the original single submission in `submission.json` in the private case directory. The input and the full alternative histories must remain private. For live-only trials see the [direct evaluation](balances.md#direct-financial-evaluation).

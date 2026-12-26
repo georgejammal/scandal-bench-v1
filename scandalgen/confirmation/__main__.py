@@ -7,7 +7,7 @@ from ..graph import Graph
 from ..investigation.pack import load_json, write
 from ..linkage.desk import Meter, compile_client, server
 from ..support import encode, guard
-from .harness import replay, seal, verify_view
+from .harness import live, replay, seal, verify_view
 
 
 def serve(graph, path, work):
@@ -36,6 +36,9 @@ def main(argv=None):
     build.add_argument("plan", type=Path)
     build.add_argument("path", type=Path)
     commands.add_parser("client").add_argument("work", type=Path)
+    direct = commands.add_parser("live")
+    direct.add_argument("source", type=Path)
+    direct.add_argument("path", type=Path)
     run = commands.add_parser("serve")
     run.add_argument("path", type=Path)
     run.add_argument("work", type=Path)
@@ -48,6 +51,8 @@ def main(argv=None):
         print(compile_client(a.work))
     elif a.action == "serve":
         serve(Graph(a.db), a.path, a.work)
+    elif a.action == "live":
+        print(live(Graph(a.db), a.source, a.path))
     elif a.action == "build":
         print(seal(Graph(a.db), a.source, load_json(a.plan), a.path))
     else:
