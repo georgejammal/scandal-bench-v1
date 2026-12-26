@@ -10,7 +10,7 @@ The companies and the figures they filed are real. The fraud, the people and all
 
 The project lead set these rules. Ask before you break one, even if another file here suggests it.
 
-1. **Never push to origin.** Commit on a local branch only. The repository on GitHub is public. This rule comes before the advice on pull requests in `CONTRIBUTING.md`.
+1. **Push only when the project lead asks for it.** Otherwise commit locally. The repository on GitHub is public, so everyone can read what is pushed. The same goes for pull requests, whatever `CONTRIBUTING.md` says.
 2. **Never call a live AI model** until the project lead names one. That goes for OpenRouter and every other service. Use the dummy in `scandalgen/dummy.py`.
 3. **Write the steps first, then the tests, then the code.** The new tests must fail before the code exists. For a bug, write the failing test before the fix. Run all the tests and fix what fails before you say that something is done.
 

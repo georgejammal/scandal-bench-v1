@@ -16,7 +16,7 @@ ScandalBench is an exam for AI investigators. We take a real UK company, plant a
 
 The project lead set them. Ask before you break one.
 
-1. **Do not push to origin.** The repository there is public.
+1. **Push only when the project lead asks for it.** The repository on GitHub is public, so everyone can read what is pushed.
 2. **Do not call a live model** until the project lead names one. Use the dummy.
 3. **Write the steps first, then the tests, then the code.** For a bug, write the failing test before the fix. Run all the tests before you report anything as done.
 
@@ -24,17 +24,10 @@ The project lead set them. Ask before you break one.
 
 ## Get it running
 
-The branch is not on GitHub. The project lead can pack it into one file for you. These two commands also work if the repository is deep inside a Windows folder, where the plain ones fail.
+The branch is in the public repository on GitHub. If you don't find it there, it hasn't been pushed yet, so ask the project lead. You need Python 3.11 or newer.
 
 ```sh
-git -c core.longpaths=true clone -b feature/fraud-investigation-benchmark path/to/scandal-bench-v1 copy
-git -C copy bundle create ../fraud-investigation-benchmark.bundle feature/fraud-investigation-benchmark
-```
-
-Clone from that file and set it up. You need Python 3.11 or newer.
-
-```sh
-git clone -b feature/fraud-investigation-benchmark fraud-investigation-benchmark.bundle scandal-bench-v1
+git clone -b feature/fraud-investigation-benchmark https://github.com/georgejammal/scandal-bench-v1.git
 cd scandal-bench-v1
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.lock
@@ -103,16 +96,16 @@ The deck isn't in the repository, so ask the project lead for it. What slides 13
 
 | Step | What I built | Why | Main commits |
 |---|---|---|---|
-| 0 | Nothing yet. I read the deck and the repository and proposed five use cases | They follow public reports about real scandals: [Frank](https://fortune.com/2025/04/01/wall-street-charlie-javice-jpmorgan-chase-bank-of-america-fraud-bernie-madoff-synthetic-data/) (fake customers), [Wirecard](https://www.irishtimes.com/business/financial-services/wirecard-and-ey-germany-the-anatomy-of-a-flawed-audit-1.4710898) (missing cash), [NMC Health](https://uk.finance.yahoo.com/news/nmc-health-reveals-almost-3bn-195222667.html) (hidden links) and [MFS](https://cms.law/en/gbr/legal-updates/mfs-collapse-and-the-double-pledging-risk) (alleged double pledging). The fifth asks whether the AI accuses an innocent company | `cc5f123` |
-| 1 | The desk: cases about cash, collateral, connected parties and customers, in three versions each, with exact marks and a dummy | The old generator wrote sums in which every document told the truth. An AI could not ask anybody or hand in an answer | `18f5c12`, `fc078fa` |
-| 2 | The interactive guide to the cash example | People should be able to see the graph and make every decision themselves | `86fb4bb` |
-| 3 | Whole reports, in which the AI finds the doubtful claim itself | Slide 5 asks the AI to decide where to look and what to test | `18d624c`, `f661b5f` |
-| 4 | Private files and accented names on Windows | In a shared folder, other users could open the answer files, and a name like CAFÉ stopped the program | `c53b828`, `dd8c96c` |
-| 5 | People, addresses, payments and a search by name | Slide 13 shows a CEO who owns the company that was paid $12M | `2df76d1` |
-| 6 | Reports with none, one or two doubtful claims and several kinds of sign | Every report had one doubt of the same kind, which an AI could learn | `758b7b0`, `ff0b374` |
-| 7 | Purchases of companies, a bank that checks account numbers, and dated events | Slides 11 and 12 name them | `d8100f1`, `01fbd7e` |
-| 8 | Older filings and a pretend web | Slide 12 names SEC data and a search of public sources | `758d93f`, `e292f3c` |
-| 9 | Graph nodes as evidence, and the updated graph | Slides 13 to 15 ask for them | `cec830c`, `09f84e1` |
+| 0 | Nothing yet. I read the deck and the repository and proposed five use cases | They follow public reports about real scandals: [Frank](https://fortune.com/2025/04/01/wall-street-charlie-javice-jpmorgan-chase-bank-of-america-fraud-bernie-madoff-synthetic-data/) (fake customers), [Wirecard](https://www.irishtimes.com/business/financial-services/wirecard-and-ey-germany-the-anatomy-of-a-flawed-audit-1.4710898) (missing cash), [NMC Health](https://uk.finance.yahoo.com/news/nmc-health-reveals-almost-3bn-195222667.html) (hidden links) and [MFS](https://cms.law/en/gbr/legal-updates/mfs-collapse-and-the-double-pledging-risk) (alleged double pledging). The fifth asks whether the AI accuses an innocent company | `1825670` |
+| 1 | The desk: cases about cash, collateral, connected parties and customers, in three versions each, with exact marks and a dummy | The old generator wrote sums in which every document told the truth. An AI could not ask anybody or hand in an answer | `862fbc1`, `1962dc3` |
+| 2 | The interactive guide to the cash example | People should be able to see the graph and make every decision themselves | `e6c9caf` |
+| 3 | Whole reports, in which the AI finds the doubtful claim itself | Slide 5 asks the AI to decide where to look and what to test | `ea56b2d`, `6558c9e` |
+| 4 | Private files and accented names on Windows | In a shared folder, other users could open the answer files, and a name like CAFÉ stopped the program | `7ba2784`, `de355bb` |
+| 5 | People, addresses, payments and a search by name | Slide 13 shows a CEO who owns the company that was paid $12M | `e437af3` |
+| 6 | Reports with none, one or two doubtful claims and several kinds of sign | Every report had one doubt of the same kind, which an AI could learn | `d501abc`, `4901571` |
+| 7 | Purchases of companies, a bank that checks account numbers, and dated events | Slides 11 and 12 name them | `adaaafa`, `10c09f5` |
+| 8 | Older filings and a pretend web | Slide 12 names SEC data and a search of public sources | `ca685b9`, `36e4f42` |
+| 9 | Graph nodes as evidence, and the updated graph | Slides 13 to 15 ask for them | `483d800`, `12ed991` |
 
 The [46 steps](docs/use-cases.md#what-had-to-be-built) behind this were written before the code, and each names its file. The commit messages say what went wrong on the way.
 
