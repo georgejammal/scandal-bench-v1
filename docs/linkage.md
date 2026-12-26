@@ -2,6 +2,8 @@
 
 **Research simulation.** Real information is limited to a Companies House snapshot, its dated corporate control links, filing context and a closing balance. All commercial relationships, sites, notices, reserves, logs, and contradictions are invented. Nothing establishes misconduct or intent. Keep the generated cases and all solver outputs private.
 
+[Pilot results and reproducibility notes](linkage-pilot.md)
+
 ## What changes
 
 The [previous pilot](discovery.md#pilot-observations) recovered the entire archive by following document references in one program. Here the agent gets one executable and a shared allowance of evidence requests. The published lookup vocabulary covers whole business records such as a weekly ledger page or one local filing tray. An invoice, notice or log citation cannot be dereferenced. Reading a stream of 100 commands costs 100 calls. Local reasoning and coding have no simulated day cost.

@@ -1,5 +1,9 @@
 # ScandalBench development plan
 
+## Selective confirmation follow-up
+
+The [confirmation study](docs/linkage-pilot.md) measures source selection and proof quality separately. For a further difficulty study, hold the evidence-call protocol constant and vary observability. Compare unique linkage, several feasible links that imply the same correction, and multiple interpretations that imply different corrections. Require independently checkable witnesses for the extremes. Include new sellers and unseen evidence families. Freeze all cases before model evaluation and report detection separately from proof construction.
+
 ## Budgeted investigation study
 
 The [linkage track](docs/linkage.md) adds implicit matching and an executable with persistent evidence accounting. Keep the three matched arms isolated. Freeze the company split, case digests, model configuration and request budgets before a run. Separate detection, source linkage, retrieval coverage and proof verification in the report. Compare a reference solver with naive crawls and independent blind investigations. Future work should isolate the contributions of query planning and computational proof burden under equal access to local tools.

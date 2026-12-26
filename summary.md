@@ -6,6 +6,8 @@ The [linkage track](docs/linkage.md) compiles a verified discovery case into a d
 
 The [implementation guide](docs/linkage.md#verification-and-limitations) describes the source assumptions, ambiguity checks, exact cover planner, shortcut tests and 13 grading checks. The three underlying controls use the same companies, routing, collecting terms and budget. This extension adds no corporate entities and leaves the discovery module unchanged for existing frozen cases.
 
+The [pilot report](docs/linkage-pilot.md) separates the first retrieval design, the revised routing tests and the two selective-confirmation runs. In both confirmation runs, the investigator resolved every week and opened every accepted filing without opening superseded copies. This demonstrates that even a strict request budget can leave the task accessible to an agent that writes a targeted solver.
+
 ## Sparse investigation extension
 
 The [discovery track](docs/discovery.md) introduces an executable interface with exact lookups and an offline verification loop. It creates matched positive, clean and inconclusive controls over the same real companies. Three reassigned document references change the joint feasibility of a large simulated service archive while preserving the amounts and graph degrees. The operator verifies the least correction under each contract reading. Alternative optimal withdrawals and independently valid irreducible evidence sets are accepted.
