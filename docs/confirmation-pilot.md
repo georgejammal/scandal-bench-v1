@@ -33,5 +33,6 @@ The operator scores the original contract even when its extra planning requireme
 | C1 | 54 | 49 | Yes | 4, with 23,012 leaves | Pass |
 | C3 | 56 | 51 | Yes | 4, with 19,817 leaves | Pass |
 | C4 | 51 | 46 | Yes | None submitted | Fail |
+| C5 | 54 | 49 | Yes | 4, with 18,036 leaves | Pass |
 
 C4 selected all four schedules uniquely and supplied the correct amount and adverse verdict. The investigator explicitly omitted the four alternate-history plans. This is an incomplete proof. It is not counted as a missed overstatement.

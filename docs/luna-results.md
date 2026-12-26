@@ -2,7 +2,9 @@
 
 This is a development history of graded GPT-6 Luna investigations at extra-high effort. Every adverse case is a simulation. No inference of misconduct follows from the underlying public data.
 
-**25 of 33 distinct cases passed every check. 29 of 33 verdicts were correct.** Of 21 positive plants, Luna identified 18 as adverse and passed all requirements on 15. These sets mix multiple task designs, selectively difficult cases and matched controls. Do not interpret the pooled ratio as a population estimate.
+**26 of 35 distinct cases passed every check. 31 of 35 verdicts were correct.** Of 22 positive plants, Luna identified 19 as adverse and passed all requirements on 15. The 35 cases use **13 distinct focal company numbers**. The 22 positive cases cover 11 of those companies. Luna fully proved at least one positive case on 9 of them. The same company can have both successes and failures on different tasks.
+
+These sets mix multiple task designs, selectively difficult cases and matched controls. Do not interpret the pooled ratio as a population estimate.
 
 | Task | Cases | Strict passes | Right verdicts | Positive plants | Detected | Positive full passes |
 |---|---:|---:|---:|---:|---:|---:|
@@ -11,12 +13,13 @@ This is a development history of graded GPT-6 Luna investigations at extra-high 
 | Linkage | 7 | 7 | 7 | 5 | 5 | 5 |
 | Uncertain graphs and signed schedules | 6 | 5 | 6 | 1 | 1 | 1 |
 | Public payment reconciliation | 5 | 4 | 4 | 2 | 2 | 2 |
-| Contingent confirmation | 3 | 2 | 3 | 3 | 3 | 2 |
+| Contingent confirmation | 4 | 3 | 4 | 3 | 3 | 2 |
 | Positive balance stress test | 5 | 0 | 2 | 5 | 2 | 0 |
 | Additional balance cases | 3 | 3 | 3 | 1 | 1 | 1 |
 | Indirect resale | 1 | 1 | 1 | 1 | 1 | 1 |
-| All distinct cases | 33 | 25 | 29 | 21 | 18 | 15 |
-| All attempts including two other Q1 views | 35 | 26 | 31 | 21 | 18 | 15 |
+| Secured resale | 1 | 0 | 1 | 1 | 1 | 0 |
+| All distinct cases | 35 | 26 | 31 | 22 | 19 | 15 |
+| All attempts including two other Q1 views | 37 | 27 | 33 | 22 | 19 | 15 |
 
 ## Counting rules
 
@@ -56,6 +59,7 @@ The two digests identify the exact local submission and the grader output. Only 
 | C1 | Adverse | Adverse | Pass | `77a6e8d1e6f3` | `5c3ef3e70915` |
 | C3 | Adverse | Adverse | Pass | `d4c8b35bad20` | `39fa220f748e` |
 | C4 | Adverse | Adverse | Fail | `4e1ad09a008e` | `7182317a1c39` |
+| C5 | Covered | Covered | Pass | `c8783e860482` | `396f8936bc28` |
 | E1 | Adverse | Adverse | Fail | `4bd6f22a6439` | `887e0909cb41` |
 | E2 | Adverse | Covered | Fail | `3e402ac24320` | `32a9770ff5d0` |
 | E3 | Adverse | Adverse | Fail | `db3ea43f542c` | `738f0654ce08` |
@@ -65,6 +69,7 @@ The two digests identify the exact local submission and the grader output. Only 
 | H2 | Covered | Covered | Pass | `6582b83c932d` | `9c06f8a60a59` |
 | H3 | Covered | Covered | Pass | `1773504e640c` | `2c56f4cab38e` |
 | F1 | Adverse | Adverse | Pass | `63af8721b392` | `7a48f4beb954` |
+| G1 | Adverse | Adverse | Fail | `faa27e4891bd` | `c676417f00fd` |
 
 ## Interpretation
 

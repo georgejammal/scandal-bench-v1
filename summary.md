@@ -12,6 +12,8 @@ The [indirect mandate](docs/dossier.md#indirect-references-and-a-missing-assignm
 
 A fresh offline Luna run solved the indirect case in 60 of 64 calls. The [secured variation](docs/dossier.md#escrow-and-independent-confirmations) makes buyer deposits a separate disputed input to the same cash allocation. It bundles the evidence into 18 document reads and allows 39 scarce confirmations under the original 64-call cap. Three controls passed the native reference investigation and the independent monetary checks.
 
+In the [secured trial](docs/dossier.md#what-luna-actually-established), Luna identified the simulated misstatement. It used 58 calls and proved two of the three deposits. Seven monetary totals still fit its evidence. The amount it guessed led to a conditionally correct calculation but three other possibilities would have made the verdict inconclusive. The reference established all three balances in 57 calls. The minimum correction in the actual simulated case exceeded the reserve by £431.16. The [ledger](docs/luna-results.md) separates this failure to prove the amount from an incorrect clearance.
+
 ## Payment and confirmation pilots
 
 In the [payment results](docs/payments-pilot.md), the internal and duplicate records always gave the same reference answer. Exact published payments changed two of the five chosen verdicts. Of seven blind Luna runs, five passed all checks. Both misses followed a repeated request for the directory, leaving the last posting unretrieved. In one case the assumed figure changed the verdict. Diagnostic replay using each investigator's hypothetical posting validated both conditional calculations. Both positive register cases passed. These are retrieval failures under a tight budget.
@@ -326,7 +328,7 @@ A new register date needs a fresh build. Different snapshots have different prom
 
 The [test log](logs/tests.txt) contains 136 passing tests, including 63 retained pilot tests. The additional tests cover fiscal contexts, currencies, scale, ambiguous values, archival integrity, role timing, mutations, the constrained model boundary, retry limits, hidden information, the three verdicts, evidence omission, deterministic replay and cross-snapshot portability.
 
-The [stress run](logs/stress.json) used 100 seeds for each of the four installed families and varied pivots, rounding and shift size. It exercised 400 triplets and 1,200 views. Thirty-three initial or subsequent numeric draws were discarded because at least one document was dispensable. No accepted case exceeded six draws. A specific regression test checks that a weak draw is replaced without calling the planner again. These runs measure construction reliability. Agent performance remains untested.
+The [stress run](logs/stress.json) used 100 seeds for each of the four installed families and varied pivots, rounding and shift size. It exercised 400 triplets and 1,200 views. Thirty-three initial or subsequent numeric draws were discarded because at least one document was dispensable. No accepted case exceeded six draws. A specific regression test checks that a weak draw is replaced without calling the planner again. These earlier automated runs measure construction reliability. The later blind investigations are reported separately in the [Luna ledger](docs/luna-results.md).
 
 ```sh
 .venv/bin/python -m unittest discover -v

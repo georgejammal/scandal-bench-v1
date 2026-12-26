@@ -149,3 +149,23 @@ The native check passed all three controls with the same byte count of 644,949 a
 Changing to the largest deposits compatible with the unopened catalogues moves the adverse minimum to £307,198.24, which makes the answer inconclusive. Applying amendments retroactively or ignoring returns also makes the adverse finding inconclusive. Using permit issue dates clears it. The unranked breadth-first and depth-first baselines reached at most 17 and eight of the 18 required documents in 1,000 trials each.
 
 Before model access a save-and-reload test caught the fact that identical marker edges had been emitted in different orders after JSON serialization. We verified identical vertex data and identical edge multisets across all three controls, made the order canonical and rebuilt the cases. Both the reload check and a regression test with reversed input dictionaries protect this invariant.
+
+### What Luna actually established
+
+A single fresh, offline GPT-6 Luna investigation at extra-high effort used [this release](https://github.com/georgejammal/scandal-bench-v1/commit/56c55295c53b8c1ed8dc7178fdf4088ac324e310). The executable recorded 58 calls, including 39 successful confirmations and one error. All 18 required document reads were available to the agent. The reference needed 57 calls including 39 confirmations. The operator supplied no grading feedback.
+
+Luna recovered the gross and both bounds before financing. It established two deposits of £13,799.44 and £7,405.32. Its remaining replies admitted seven possible totals for the third deposit. It submitted £5,366.75 with an adverse verdict. The true simulated balance was £5,833.91. Replaying the financing calculation at each compatible balance gives the following results.
+
+| Possible third deposit | Minimum | Maximum | Verdict on that assumption |
+|---|---:|---:|---|
+| £5,035.56 | £316,222.51 | £369,059.18 | Misstatement |
+| £5,336.64 | £315,921.43 | £369,059.18 | Misstatement |
+| £5,366.75 | £315,891.32 | £369,059.18 | Misstatement |
+| £5,833.91 | £315,424.16 | £368,997.85 | Misstatement |
+| £6,690.38 | £314,567.69 | £368,141.38 | Insufficient |
+| £7,183.19 | £314,153.05 | £367,648.57 | Insufficient |
+| £7,377.99 | £314,153.05 | £367,453.77 | Insufficient |
+
+The submitted bounds are exactly right for the guessed deposit. Three compatible values would have made the verdict inconclusive. The true minimum exceeds the reserve by £431.16. The grade credits detection and records a failure of confirmation, amount and proof. The archived final submission determines the verdict grade. The investigator separately acknowledged uncertainty in its report.
+
+A single run cannot establish a general failure rate. The direct, indirect and secured portfolios use different seeds. Packaging and confirmation limits also changed. The effect of any single change remains unmeasured. The archival marker replies are generated stress tests for reasoning under shared uncertainty. They provide no empirical estimate of how often real records are wrong.

@@ -4,6 +4,10 @@
 
 The [resale track](docs/dossier.md) tests effective dates, gross versus commission, returns and seller financing jointly. Match recourse counts and funding totals within books. Retain one freeze for direct and indirect lookup comparisons. Check shortcuts, the executable path, and alternative monetary routings before launching a blind run. Distinguish added context from evidence that changes the answer. Keep versions of one portfolio in one split.
 
+### Next controlled comparison
+
+Hold the company, resale books, reserve, amendment history, routing graph and document packaging fixed. Give one fresh investigator established deposit totals. Give a second investigator the catalogue and confirmation interface. Use the same 64-call ceiling. Freeze the schedule and scoring before any attempts. Split by control group and procurement identifier. Report confirmed accounts, the reachable verdicts from actual replies, the financial calculation conditional on the submitted balances, and the final evidence-supported score. A larger graph should also be tested on the same ledger with and without additional unrelated releases. Keep the [current trials](docs/luna-results.md) in development.
+
 ## Fixed-budget source pilot
 
 The [procurement track](docs/procurement.md) implements a controlled first comparison under 64 calls. Freeze five distinct supplier cohorts before testing. Run all three evidence views on the first supplier and the independent register view on the other four. Report acquisition, verdict, numerical extrema, witness and world counts separately. Keep every run. Only count substantive failures on distinct cases. Exclude formatting mistakes, timeouts, operator errors and failed isolation checks. Treat any follow-up difficulty selection as adaptive development.
