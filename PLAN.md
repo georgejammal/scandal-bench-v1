@@ -1,5 +1,9 @@
 # ScandalBench development plan
 
+## Fixed-budget source pilot
+
+The [procurement track](docs/procurement.md) implements a controlled first comparison under 64 calls. Freeze five distinct supplier cohorts before testing. Run all three evidence views on the first supplier and the independent register view on the other four. Report acquisition, verdict, numerical extrema, witness and world counts separately. Keep every run. Only count substantive failures on distinct cases. Exclude formatting mistakes, timeouts, operator errors and failed isolation checks. Treat any follow-up difficulty selection as adaptive development.
+
 ## Proposed source comparison
 
 In the [uncertainty pilot](docs/uncertainty-pilot.md), investigators retrieved all 655 required attachments out of 2,620 available proposals. The documents are simulations. The next useful question is which additional sources change what can be established when the budget stays fixed.
@@ -12,7 +16,7 @@ Start with one company for which both registry and independent procurement evide
 4. Hold the total request budget fixed if a verified retrieval plan fits each view. If it does not, redesign the lookup unit before release. Include negative controls with delayed receipts, partial payments and legitimate credits. Keep all three views isolated between investigators.
 5. Measure the number of feasible graphs left, whether the verdict changes, width of the correction interval, exact evidence precision and recall, false-positive rate, native calls, bytes and compute. Test whether the extra source changes conclusions more often than the same volume of copies. Report if more information makes the task easier.
 
-This is a proposed study. No external payment or procurement source is bundled in the current track.
+The broader study, including partial payments and delayed credits, remains proposed. External source captures are held privately.
 
 ### Evidence for a pilot
 

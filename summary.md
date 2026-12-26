@@ -1,5 +1,9 @@
 # ScandalBench generator · implementation and review
 
+## Independent payment evidence
+
+The [payment experiment](docs/procurement.md) leaves every company and published transaction unchanged. It adds a fictional collateral assertion, alternative allocations and filing copies. The operator compares two observations of an internal schedule to one internal observation plus the real published payment. Each case has ten UUIDs under one buyer, supplier and procurement. The information boundary is a 64-call compiled client. A public route must succeed before release. An independent dynamic program verifies feasible worlds, support per lot and the attainable worst and best exposures. The operator scores the verdict, exact reconstruction and evidence receipts separately.
+
 ## Offline investigation results
 
 The [uncertainty pilot report](docs/uncertainty-pilot.md) separates verdicts, evidence links, endpoint witnesses, feasibility and cost optimality. Each Luna Extra High run used a fresh context with only a compiled client for evidence and local programs in a network-disabled worker. The archive stays private. The national runs used the local Companies House snapshot and the first development run used a smaller real-company fixture. No incorporated entities were synthesized. The additional commercial records and all disputed claims are simulations.
