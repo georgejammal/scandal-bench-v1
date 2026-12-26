@@ -1,5 +1,7 @@
 # ScandalBench generator · implementation and review
 
+The [Luna case ledger](docs/luna-results.md) separates full passes, verdicts and actual positive plants. The [eight paired-balance investigations](docs/balances-pilot.md) include five deliberately hard positive trials and three follow-up suppliers.
+
 ## Company, procurement and site evidence
 
 The [resale dossier](docs/dossier.md) adds a private view of 9,570 English waste registrations plus dated notices, tender lots, amendments, bids and contracts. The development freeze contains 28,216 supplemental records including 3,142 existing company pointers, with 41,920 edges. The 310 simulated documents, claims and events add a further 960 edges. The public register is read-only and the simulated graph adds no firms.
@@ -66,7 +68,7 @@ Use the [test-first release workflow](docs/investigation.md#release-a-challenge)
 
 An optional [recovery task](docs/investigation.md#recovery-mode) asks for the cheapest way to settle both the portfolio loss and each nominated line's reason set despite the loss of any one archive. The desk remains unmetered. The operator proves minimal cost, tests every possible outage and accepts alternative optimal selections. A separate exhaustive price audit can independently reject every cheaper set.
 
-One fresh offline GPT-6 Luna agent at extra-high effort solved the first nine-check version in one submission. The new release checks and recovery objective were added after that trial. The [trial history](docs/investigation.md#trial-history) distinguishes measured model performance from automated tests.
+One fresh offline GPT-6 Luna agent at extra-high effort solved the first nine-check version in one submission. A separate later trial passed all eleven checks, including the recovery objective. The [trial history](docs/investigation.md#trial-history) distinguishes measured model performance from automated tests.
 
 **Research simulations.** Real Companies House balance-sheet totals and company identities provide context. All additional schedules, internal rules, counterparties’ simulated account roles, reporting claims and discrepancies are inventions. Nothing here indicates wrongdoing by a company or person. No official records were modified and no simulated filings were submitted.
 

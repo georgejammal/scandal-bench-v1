@@ -23,3 +23,15 @@ The three central numbers are confirmations required to identify all live schedu
 Both single-step methods solved every live case when allowed to redistribute the 52 questions. Only two of 5,000 shuffled trials succeeded. The two observations together show why comparison only with random or breadth-first search would overstate difficulty.
 
 The operator froze the private selection plan as `d39d00ff9330d3cb95e45e57fbaec882358e0b8e072e0a0c544d6cd0320927ae` and used [the original schedule implementation](https://github.com/georgejammal/scandal-bench-v1/commit/a7470be1141b8ba7a4dbc577392454cad223eb31). Its full suite passed 354 tests with 98.89% statement and 96.79% branch coverage across six investigation packages. Matched opposite outcomes were generated separately and verified to have identical starting records and catalogues, with different confirmation vectors.
+
+## Blind runs
+
+The operator scores the original contract even when its extra planning requirement is too strong for the financial question. The [direct trial](balances-pilot.md) separates that question. The current [case ledger](luna-results.md) includes only independently graded submissions.
+
+| Case | Calls | Confirmations | Exact live findings | Complete contingent policies | Strict grade |
+|---|---:|---:|---|---|---|
+| C1 | 54 | 49 | Yes | 4, with 23,012 leaves | Pass |
+| C3 | 56 | 51 | Yes | 4, with 19,817 leaves | Pass |
+| C4 | 51 | 46 | Yes | None submitted | Fail |
+
+C4 selected all four schedules uniquely and supplied the correct amount and adverse verdict. The investigator explicitly omitted the four alternate-history plans. This is an incomplete proof. It is not counted as a missed overstatement.

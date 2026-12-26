@@ -4,7 +4,7 @@ Generate and verify **fictional financial reconciliation exercises** over a read
 
 > **Research simulation.** Company identities and selected public balances provide context. The extra schedules, policies, account allocations and discrepancies are invented. They imply no misconduct by any company or person. The examples include solutions and are intended for development.
 
-[Implementation and worked examples](summary.md) · [Development plan](PLAN.md) · [Contributor guide](CONTRIBUTING.md) · [Source notes](DATA.md)
+[Luna case ledger](docs/luna-results.md) · [Implementation and worked examples](summary.md) · [Development plan](PLAN.md) · [Contributor guide](CONTRIBUTING.md) · [Source notes](DATA.md)
 
 ## Compound resale investigation
 
