@@ -44,7 +44,7 @@ def _entries(log, fingerprint, budget):
         raise Infeasible("unreadable transcript") from exc
 
 
-def audit(graph, view, log: Path) -> dict:
+def audit(graph, view, log: Path, *, include_replies=False) -> dict:
     """Replay the native receipt rules without issuing or charging any calls."""
     start = view["start"]
     budget, confirms = start["budget"], start["confirmation_budget"]
@@ -56,6 +56,7 @@ def audit(graph, view, log: Path) -> dict:
     reader = Reader(graph, view)
     required = {item["id"] for tray in view["tray"].values() for item in tray}
     lines, filings = set(), set()
+    replies = {}
     errors = size = 0
     for position, (seq, command, ok, reply) in enumerate(rows, 1):
         guard(type(seq) is int and seq == position, "invalid transcript order")
@@ -87,6 +88,8 @@ def audit(graph, view, log: Path) -> dict:
             receipt["result"] = result
             if op == "tray":
                 lines.update(item["id"] for item in result)
+            elif op == "confirm":
+                replies[key] = result
             elif op == "filing":
                 filings.add(key)
         guard(
@@ -97,6 +100,7 @@ def audit(graph, view, log: Path) -> dict:
         )
         size += len(encode(receipt).encode("utf-8")) + 1
     return {
+        **({"confirmed": replies} if include_replies else {}),
         "calls": len(rows),
         "errors": errors,
         "bytes": size,

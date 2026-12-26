@@ -4,6 +4,10 @@
 
 The [procurement track](docs/procurement.md) implements a controlled first comparison under 64 calls. Freeze five distinct supplier cohorts before testing. Run all three evidence views on the first supplier and the independent register view on the other four. Report acquisition, verdict, numerical extrema, witness and world counts separately. Keep every run. Only count substantive failures on distinct cases. Exclude formatting mistakes, timeouts, operator errors and failed isolation checks. Treat any follow-up difficulty selection as adaptive development.
 
+## Active confirmation
+
+The [follow-up](docs/confirmation.md) separates the live investigation from an all-branches proof. Keep the 64-call cap. Allow 52 confirmations across four ledgers and seven spare calls for other lookups. Compare a full contingent strategy with static and adaptive baselines. Report losses from incomplete evidence, wrong numerical conclusions and failed contingent plans separately.
+
 ## Proposed source comparison
 
 In the [uncertainty pilot](docs/uncertainty-pilot.md), investigators retrieved all 655 required attachments out of 2,620 available proposals. The documents are simulations. The next useful question is which additional sources change what can be established when the budget stays fixed.
