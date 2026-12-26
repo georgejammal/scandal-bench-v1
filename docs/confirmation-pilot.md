@@ -31,8 +31,11 @@ The operator scores the original contract even when its extra planning requireme
 | Case | Calls | Confirmations | Exact live findings | Complete contingent policies | Strict grade |
 |---|---:|---:|---|---|---|
 | C1 | 54 | 49 | Yes | 4, with 23,012 leaves | Pass |
+| C2 | 48 | 43 | Yes | 2 of 4, with 10,300 leaves verified across those two | Fail |
 | C3 | 56 | 51 | Yes | 4, with 19,817 leaves | Pass |
 | C4 | 51 | 46 | Yes | None submitted | Fail |
 | C5 | 54 | 49 | Yes | 4, with 18,036 leaves | Pass |
+
+C2 established all four live schedules and the exact £423,762.12 exposure against a £446,225 reserve. The remaining two policies had three and seven reachable histories with unresolved balances at the 13-test limit. An [independent diagnostic](../examples/confirmation_witness.py) constructed two valid histories with the same 13 observed replies on one submitted path. Their exposures of £412,302.87 and £447,462.92 imply opposite verdicts. This counterexample refutes the contingency guarantee. It does not change the financial finding on the actual replies.
 
 C4 selected all four schedules uniquely and supplied the correct amount and adverse verdict. The investigator explicitly omitted the four alternate-history plans. This is an incomplete proof. It is not counted as a missed overstatement.

@@ -144,7 +144,7 @@ The [Payments Transparency Register](https://payments-transparency-register.supp
 
 © Environment Agency copyright and/or database right 2021. All rights reserved. Review the [specific register conditions](https://www.data.gov.uk/dataset/e2cc8101-d8b7-434d-a26a-9115061bb57c/environmental-permitting-regulations-waste-sites) and [conditional licence](https://www.gov.uk/government/publications/environment-agency-conditional-licence/environment-agency-conditional-licence) before use. They include a one-year term and conditions relating to personal data. Track the download date and refresh or retire the capture before the term ends. No raw register or identified simulated dossier is distributed here.
 
-The initial release gate passed all 384 repository tests. Measured across seven investigation packages, statement coverage was 98.91% and branch coverage was 96.55%.
+The initial release gate passed all 384 repository tests. The [automatic planning and comparison release](https://github.com/georgejammal/scandal-bench-v1/commit/33a7e5a6f1570869215adc677411311de26b1cd2) passed all 415 repository tests. Across seven investigation packages the latest gate exercised 5,184 of 5,242 statements (98.89%) and 1,542 of 1,600 branches (96.38%). The example scripts are covered by targeted exercises and excluded from these percentages.
 
 ## Indirect references and a missing assignment
 

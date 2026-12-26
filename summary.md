@@ -1,6 +1,6 @@
 # ScandalBench generator · implementation and review
 
-The [Luna case ledger](docs/luna-results.md) separates full passes, verdicts and actual positive plants. The [eight paired-balance investigations](docs/balances-pilot.md) include five deliberately hard positive trials and three follow-up suppliers.
+Across **36 distinct development cases on 13 focal companies**, GPT-6 Luna at extra-high effort passed every requirement on 26 and returned the right verdict on 32. Of 22 simulated positive plants it identified 19 and fully proved 15. Two were incorrectly cleared and one received no verdict. The [Luna case ledger](docs/luna-results.md) counts two extra views of one ledger separately, giving 38 total attempts. The designs, budgets and selection rules differ. These figures describe a development history. The [eight paired-balance investigations](docs/balances-pilot.md) include five deliberately hard positive trials and three follow-up suppliers.
 
 ## Company, procurement and site evidence
 
@@ -22,7 +22,7 @@ A [cash-based acquisition baseline](docs/dossier.md#how-much-does-a-simple-confi
 
 In the [payment results](docs/payments-pilot.md), the internal and duplicate records always gave the same reference answer. Exact published payments changed two of the five chosen verdicts. Of seven blind Luna runs, five passed all checks. Both misses followed a repeated request for the directory, leaving the last posting unretrieved. In one case the assumed figure changed the verdict. Diagnostic replay using each investigator's hypothetical posting validated both conditional calculations. Both positive register cases passed. These are retrieval failures under a tight budget.
 
-The [confirmation experiment](docs/confirmation.md) instead allows seven administrative reads beyond a sufficient route and caps confirmations at 52. It represents multiple observations that depend on the same stale file. The live finding and the guarantee for alternative responses are checked independently.
+The [confirmation experiment](docs/confirmation.md) instead allows seven administrative reads beyond a sufficient route and caps confirmations at 52. It represents multiple observations that depend on the same stale file. The live finding and the guarantee for alternative responses are checked independently. In the [five blind cases](docs/confirmation-pilot.md), all live findings were exact. Three investigators supplied complete policies across all four accounts. Two investigations failed the additional contingency requirement. The later secured resale track asks the agent to establish the actual deposits and does not require a policy tree.
 
 The [balance variant](docs/balances.md) pairs schedules that have different payment allocations but the same economic effect. The solver must carry alternative versions through a whole branch. A ledger can be settled without identifying its exact timing version. The tests compare the proof with exhaustive stale file enumeration and independently replay the live evidence. The reference strategy wins against every allowed reply sequence, while the selected live vectors also defeat two specified adaptive heuristics.
 
