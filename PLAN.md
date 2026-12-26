@@ -1,5 +1,9 @@
 # ScandalBench development plan
 
+## Unresolved appointment edges
+
+The [uncertainty track](docs/uncertainty.md) implements the multi-graph evaluation described below, including invariant controls and a decision that must survive any remaining ambiguity. Keep the development fixtures, screened stress cases and unscreened control evaluation separate. Report the verdict, joint counts, per-reading bounds and common decision independently. Retain all trial results even when the protocol stops at the first failure.
+
 ## Selective confirmation follow-up
 
 The [confirmation study](docs/linkage-pilot.md) measures source selection and proof quality separately. For a further difficulty study, hold the evidence-call protocol constant and vary observability. Compare unique linkage, several feasible links that imply the same correction, and multiple interpretations that imply different corrections. Require independently checkable witnesses for the extremes. Include new sellers and unseen evidence families. Freeze all cases before model evaluation and report detection separately from proof construction.

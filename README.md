@@ -6,6 +6,10 @@ Generate and verify **fictional financial reconciliation exercises** over a read
 
 [Implementation and worked examples](summary.md) · [Development plan](PLAN.md) · [Contributor guide](CONTRIBUTING.md) · [Source notes](DATA.md)
 
+## Investigations with unresolved edges
+
+The [uncertainty track](docs/uncertainty.md) preserves several plausible legal-office assignments even after all available confirmations. Count the outcomes, prove the best and worst corrections, and find one advance decision that works across every possible graph. The existing tracks remain available.
+
 ## Budgeted investigations
 
 The [implicit linkage track](docs/linkage.md) separates weekly ledgers, proposed collections, filing trays, competing journal submissions and dated company records. The investigator must match them and choose which proposals to confirm through a metered executable. The [release harness](examples/release_linkage.py) checks that the public evidence suffices and that simple crawls miss evidence. The original unmetered tracks remain available. Read the [pilot results](docs/linkage-pilot.md) for call counts, controls and limitations.

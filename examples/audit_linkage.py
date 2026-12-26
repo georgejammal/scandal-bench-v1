@@ -16,8 +16,13 @@ from scandalgen.linkage.harness import verify_view
 from scandalgen.support import encode, guard
 
 
-def audit(graph, folder):
-    view = verify_view(graph, folder)
+def audit(graph, folder, *, uncertain=False):
+    if uncertain:
+        from scandalgen.uncertainty.harness import verify_view as verify_uncertain
+
+        view = verify_uncertain(graph, folder)
+    else:
+        view = verify_view(graph, folder)
     path = (folder / "receipts.sqlite").resolve()
     with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)) as db:
         binding = db.execute("SELECT fingerprint FROM binding WHERE id=1").fetchone()
@@ -95,8 +100,9 @@ if __name__ == "__main__":
     parser.add_argument("db")
     parser.add_argument("folder", type=Path)
     parser.add_argument("--save", type=Path)
+    parser.add_argument("--uncertain", action="store_true")
     args = parser.parse_args()
-    result = audit(Graph(args.db), args.folder)
+    result = audit(Graph(args.db), args.folder, uncertain=args.uncertain)
     if args.save:
         write(args.save, result)
     print(encode(result))
