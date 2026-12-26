@@ -69,6 +69,11 @@ def register_entry(number, name, rows, text=CORPORATE):
     return record("Public register", "public register", f"{number} {name}", text, rows)
 
 
+def invented_entry(number, name, rows, text=CORPORATE):
+    """The page of a company that is not real. It is a node that an answer can cite."""
+    return {"id": "C:" + number, **register_entry(number, name, rows, text)}
+
+
 def shareholding(rights):
     """Read the share band from a control notification. Voting rights alone are not shares."""
     for right in rights.split("|"):
@@ -165,7 +170,8 @@ class World:
         self.close, self.today = filing["period"], graph.date
         self.filed = self.concept = None  # the figure that the next builder works on
         self.source = filing["id"]
-        self.rng = Random(digest([graph.id, self.number, use_case, seed]))
+        self.draw = digest([graph.id, self.number, use_case, seed])
+        self.rng = Random(self.draw)
         self.window = days_between(self.close, self.today)
         self.records = {}
         self.contacts = []
@@ -226,12 +232,21 @@ class World:
 
     # Records
 
+    def entries(self, key, rows):
+        """Make each row a node of the graph. Its id tells where it stands and not what it says."""
+        for i, row in enumerate(rows):
+            row["id"] = "S:" + digest([self.draw, key, i])[:12]
+        return rows
+
     def paper(self, title, text, rows=()):
-        self.records["request", title] = record(self.name, "company paper", title, text, rows)
+        key = "request", title
+        rows = self.entries(key, rows)
+        self.records[key] = record(self.name, "company paper", title, text, rows)
 
     def reply(self, name, role, text, rows=()):
         self.contacts.append({"name": name, "role": role})
         key = "confirm", name
+        rows = self.entries(key, rows)
         self.records[key] = record(name, "outside reply", "Reply from " + name, text, rows)
         return key
 

@@ -1,4 +1,9 @@
-"""Marks. Every check is exact and none needs a model's judgement."""
+"""Marks. Every check is exact and none needs a model's judgement.
+
+The evidence is a set of node ids, and it is right if it equals the set that shows the problem. An
+innocent company has none, so there an empty list is right. That alone would pay a lucky guess. So
+one more mark says whether the agent opened every record that it takes to settle the claim.
+"""
 
 OUTCOMES = {
     "misstatement": {
@@ -17,24 +22,23 @@ OUTCOMES = {
         "insufficient": "held back",
     },
 }
-MARKS = ("verdict", "amount", "items", "evidence")
+MARKS = ("verdict", "amount", "evidence", "opened")
 
 
 def compare(truth, finding, opened):
-    """Mark what the agent says about one claim. An id that was never opened counts as wrong."""
-    needed, cited = set(truth["evidence"]), [opened.get(code) for code in finding.evidence]
+    """Mark what the agent says about one claim, and whether it had looked at all it takes."""
     return dict(
         verdict=finding.verdict == truth["verdict"],
         amount=finding.amount == truth["amount"],
-        items=set(finding.items) == set(truth["items"]),
-        evidence=len(needed & set(cited)) == len(needed) == len(cited),
+        evidence=set(finding.evidence_node_ids) == set(truth["evidence_node_ids"]),
+        opened=set(truth["needs"]) <= opened,
     )
 
 
-def overlap(needed, cited):
-    """F1 for the records that were cited. With nothing to cite, an empty list is perfect."""
-    total = len(needed) + len(cited)
-    return round(2 * len(needed & set(cited)) / total, 4) if total else 1.0
+def overlap(right, cited):
+    """F1 for the nodes that were cited. With nothing to cite, an empty list is perfect."""
+    total = len(right) + len(cited)
+    return round(2 * len(right & cited) / total, 4) if total else 1.0
 
 
 def grade(truth, answer, opened):
@@ -47,7 +51,7 @@ def grade(truth, answer, opened):
         passed=all(checks.values()),
         outcome=OUTCOMES[truth["verdict"]][answer.verdict],
         checks=checks,
-        evidence_f1=overlap(set(truth["evidence"]), [opened.get(code) for code in answer.evidence]),
+        evidence_f1=overlap(set(truth["evidence_node_ids"]), set(answer.evidence_node_ids)),
     )
 
 
@@ -77,11 +81,11 @@ def grade_report(truth, answer, opened):
     checks |= {mark: all(mark in claims[name]["right"] for name in truth) for mark in MARKS}
     if answer is None:
         checks = dict.fromkeys(checks, False)
-    needed = {(name, key) for name, known in truth.items() for key in known["evidence"]}
-    cited = [(name, opened.get(code)) for name, f in findings.items() for code in f.evidence]
+    right = {(name, node) for name, known in truth.items() for node in known["evidence_node_ids"]}
+    cited = {(name, node) for name, f in findings.items() for node in f.evidence_node_ids}
     return dict(
         passed=all(checks.values()),
         claims=claims,
         checks=checks,
-        evidence_f1=overlap(needed, cited) if answer else 0.0,
+        evidence_f1=overlap(right, cited) if answer else 0.0,
     )

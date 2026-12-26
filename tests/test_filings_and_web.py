@@ -534,7 +534,8 @@ class Rumours(Base):
                 with self.subTest(use_case=t.use_case, seed=t.seed, version=version):
                     n, lines = settled(case)
                     for ref in accused(n.lines, web_of(case)) & set(lines):
-                        lines[ref] = lines[ref][0], 0
+                        stated, _, nodes = lines[ref]
+                        lines[ref] = stated, 0, nodes
                     n.desk.handle(write_up(n, lines))
                     self.assertFalse(n.desk.result["passed"])
                     if version == "consistent":

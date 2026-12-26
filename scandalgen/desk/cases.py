@@ -5,14 +5,16 @@ from __future__ import annotations
 from collections import Counter
 from copy import deepcopy
 from dataclasses import dataclass, field
+from functools import cached_property
 
 from ..api import VARIANTS
 from ..graph import Graph
 from ..model import Infeasible, guard
 from .families import cash, collateral, customers
+from .layer import layer
 from .ownership import acquisitions, connected
 from .payments import payments
-from .rules import conclude, focus, settle
+from .rules import conclude, focus, listed_once, settle
 from .signs import doubts
 from .suspicion import PARTS, two_years, whole
 from .web import browse, gossip
@@ -123,7 +125,9 @@ def mentions(number, page, wanted):
 class Case:
     """One version. An agent may see `start`, `records` and `web`. The other parts are private.
 
-    A whole report has one answer for each doubtful claim, which also names the sign against it.
+    An answer holds the verdict, the amount, the ids of the nodes that show what is wrong and the
+    records that it takes to find out. A whole report has one answer for each doubtful claim, which
+    also names the sign against it.
     """
 
     version: str
@@ -131,7 +135,12 @@ class Case:
     records: dict
     web: list
     answer: dict
-    graph: Graph = field(compare=False, repr=False)
+    base: Graph = field(compare=False, repr=False)  # the real graph
+
+    @cached_property
+    def graph(self):
+        """The real graph with everything in it that this version adds to it."""
+        return self.base.apply(layer(self))
 
     def find(self, op, name):
         """Return the key and content of a record, reading the real register where needed."""
@@ -139,14 +148,14 @@ class Case:
         if key not in self.records:
             message = "no such paper, contact or filing. Use a name from the opening message"
             guard(op == "lookup", message)
-            key = op, self.graph.resolve(name)["number"]
-        return key, self.records.get(key) or register_page(self.graph, key[1])
+            key = op, self.base.resolve(name)["number"]
+        return key, self.records.get(key) or register_page(self.base, key[1])
 
     def search(self, text):
         """Every register page that names a person, a company or an address, by its full name."""
         wanted = plain(text)
         guard(wanted, "name must be a full name or address")
-        pages = pages_naming(self.graph, text.strip(), HITS + 1)
+        pages = pages_naming(self.base, text.strip(), HITS + 1)
         pages |= {number: page for (op, number), page in self.records.items() if op == "lookup"}
         hits = [hit for number, page in pages.items() for hit in mentions(number, page, wanted)]
         guard(len(hits) <= HITS, "too many pages name that. Look up a company by its number")
@@ -208,27 +217,29 @@ def one_claim(w, figures, seed):
     web = gossip(w, draft)
     for version in VARIANTS:
         records = deepcopy(w.records)
-        answer = trade(w.records, records, draft, version)
+        answer = trade(start, w.records, records, draft, version)
         cases[version] = Case(version, start, records, deepcopy(web), answer, w.graph)
     return cases
 
 
 def whole_report(w, figures, seed):
     """The four versions of a case in which the agent has to find the claims that need a check."""
-    signs, drafts, sources, view, quiet = whole(w, figures, seed)
-    w.records |= view.records
+    signs, drafts, sources, doubtful, quiet = whole(w, figures, seed)
+    w.records |= doubtful.records
     w.pad(3)
     claims = [
         dict(id=n, **describe(draft, sources[n]), rules=draft.rules) for n, draft in drafts.items()
     ]
-    start = opening(w, {**view.opening, "claims": w.shuffled(claims)}, OPEN_RULES)
+    start = opening(w, {**doubtful.opening, "claims": w.shuffled(claims)}, OPEN_RULES)
     cases = {}
     for version in VARIANTS:
         records, answer = deepcopy(w.records), {}
         verdicts = version, w.rng.choice(ENDINGS[version])
         for (name, sign), verdict in zip(signs.items(), verdicts):
-            answer[name] = dict(trade(w.records, records, drafts[name], verdict), sign=sign)
-        cases[version] = Case(version, start, records, deepcopy(view.web), answer, w.graph)
+            view = focus(start, name)
+            answer[name] = trade(view, w.records, records, drafts[name], verdict)
+            answer[name]["sign"] = sign
+        cases[version] = Case(version, start, records, deepcopy(doubtful.web), answer, w.graph)
     start, records = {**start, **quiet.opening}, deepcopy(w.records | quiet.records)
     return {**cases, QUIET: Case(QUIET, start, records, quiet.web, {}, w.graph)}
 
@@ -249,30 +260,36 @@ def opening(w, body, rules):
     )
 
 
-def trade(honest, records, draft, verdict):
-    """Let lines trade values until the claim deserves this verdict, and return the answer."""
+def trade(start, honest, records, draft, verdict):
+    """Let lines trade values until the claim deserves this verdict, and return the answer.
+
+    The draft says what is true. The rules say which nodes show it and which records that takes.
+    """
     trades = {
         "misstatement": [(line, line.bad) for line in draft.fails],
         "consistent": [],
         "insufficient": [(line, line.gap) for line in draft.gaps],
     }[verdict]
+    planted = set()
     for line, other in trades:
+        page = records[line.key]
         a, b = (
-            records[line.key]["rows"][
-                next(i for i, r in enumerate(honest[line.key]["rows"]) if r is row)
-            ]
+            page["rows"][next(i for i, r in enumerate(honest[line.key]["rows"]) if r is row)]
             for row in (line.row, other)
         )
         for column in draft.moves:
             if column in a:
                 a[column], b[column] = b[column], a[column]
-    hit = {line.ref: other for line, other in trades}
+        planted.add(a.get("id") or page["id"])  # an owner is no node, but the company is
+    lines, shelf = settle(start, records)
+    nodes = listed_once(line.why for line in lines.values())
+    guard(planted <= set(nodes), "a planted fact is not among the nodes that show the problem")
     lost = sum(line.loss for line, _ in trades)
     return dict(
         verdict=verdict,
         amount=None if verdict == "insufficient" else draft.amount - lost,
-        items=sorted(hit),
-        evidence=[("request", draft.paper), *draft.evidence(hit)],
+        evidence_node_ids=nodes,
+        needs=shelf.used,
     )
 
 
@@ -295,19 +312,44 @@ def lines_add_up(claims, records):
     return True
 
 
+def only(records, nodes):
+    """The records without any invented fact that is not one of these nodes."""
+
+    def stays(part):
+        return "id" not in part or part["id"] in nodes
+
+    return {
+        key: {**record, "rows": [row for row in record["rows"] if stays(row)]}
+        for key, record in records.items()
+        if stays(record)
+    }
+
+
 def prove(start, answer, records):
-    """The answer about one claim follows from the records it cites, and it needs every one."""
-    truth = {k: answer[k] for k in ("verdict", "amount", "items")}
-    guard(all(k in records for k in answer["evidence"]), "missing evidence")
-    cited = {k: records[k] for k in answer["evidence"]}
+    """The answer about one claim follows from the records it takes, and it takes every one.
+
+    The nodes in it show the same problem with no other invented fact around, and again all of them
+    are needed.
+    """
+    truth = {k: answer[k] for k in ("verdict", "amount", "evidence_node_ids")}
+    guard(all(key in records for key in answer["needs"]), "a record is missing")
+    needed = {key: records[key] for key in answer["needs"]}
+    cited = set(answer["evidence_node_ids"])
 
     def follows(records):
         return conclude(settle(start, records)[0]) == truth
 
-    guard(follows(cited), "the cited records do not give the answer")
-    for key in cited:
-        rest = {k: v for k, v in cited.items() if k != key}
-        guard(not follows(rest), "a cited record is not needed")
+    def shown(nodes):
+        lines = settle(start, only(needed, nodes))[0]
+        return {ref: line.why for ref, line in lines.items() if line.why}
+
+    guard(follows(needed), "the records do not give the answer")
+    for key in needed:
+        rest = {k: v for k, v in needed.items() if k != key}
+        guard(not follows(rest), "a record is not needed for the answer")
+    guard(set(listed_once(shown(cited).values())) == cited, "the nodes do not show the problem")
+    for node in cited:
+        guard(shown(cited - {node}) != shown(cited), "a node is not needed to show the problem")
     amount = start["claim"]["amount"]
     if truth["verdict"] == "misstatement" and (amount - truth["amount"]) * MATERIAL < amount:
         raise Redraw("the misstatement is not material")
@@ -320,7 +362,7 @@ def check_choice(case):
     guard(doubts(case.start, read) == signs, "the signs point at other claims than the answer")
     for claim in case.start["claims"]:
         if claim["id"] not in signs:
-            holds = dict(verdict="consistent", amount=claim["amount"], items=[])
+            holds = dict(verdict="consistent", amount=claim["amount"], evidence_node_ids=[])
             found = conclude(settle(focus(case.start, claim["id"]), case.records)[0])
             guard(found == holds, "a claim that nothing speaks against is not true")
 

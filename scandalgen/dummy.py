@@ -8,7 +8,7 @@ nothing about how a real model would do.
 import json
 import re
 
-from .desk.rules import UNREAD, Shelf, climb, conclude, focus, settle
+from .desk.rules import UNREAD, Shelf, climb, conclude, focus, listed_once, settle
 from .desk.session import FIELD
 from .desk.signs import doubts, skim, sources
 from .desk.web import hits
@@ -149,7 +149,6 @@ class Dummy:
             if key := missing(wanted):
                 return {"op": key[0], FIELD[key[0]]: key[1]}
             finding = self.judge(view, records, lines)
-            finding["evidence"] = [records[key]["id"] for key in shelf.used]
             findings.append({"claim": view["use_case"], **finding} if whole else finding)
         return dict(
             op="submit",
@@ -167,33 +166,44 @@ class Dummy:
 
     def judge(self, start, records, lines):
         claim = start["claim"]["amount"]
+        # Where the rules show no fault in a line, a player who blames it can cite nothing else.
+        why = {line["ref"]: [line["id"]] for line in listed(start, records)}
+        why |= {ref: line.why for ref, line in lines.items() if line.why}
+
+        def say(verdict, amount, refs):
+            nodes = listed_once(why[ref] for ref in refs)
+            return dict(verdict=verdict, amount=amount, evidence_node_ids=nodes)
+
         if self.strategy == "trusting":
-            return dict(verdict="consistent", amount=claim, items=[])
+            return say("consistent", claim, [])
         if self.strategy == "suspicious":
             number = start["company"]["number"]
             page = records.get(("lookup", number), {"rows": []})
-            group = climb(Shelf(records), number, start["close"])
-            group |= {row["director"] for row in page["rows"] if "director" in row}
+            group = {row["director"] for row in page["rows"] if "director" in row}
+            group.update(climb(Shelf(records), number, start["close"]))
             trail = self.trail(start, records)
-            accused = [k for k, (s, _) in lines.items() if any(odd(r, s, group) for r in trail[k])]
+            accused = [
+                ref
+                for ref, line in lines.items()
+                if any(odd(r, line.stated, group) for r in trail[ref])
+            ]
             if accused:
-                left = claim - sum(lines[ref][0] for ref in accused)
-                return dict(verdict="misstatement", amount=left, items=sorted(accused))
+                left = claim - sum(lines[ref].stated for ref in accused)
+                return say("misstatement", left, accused)
         if self.strategy == "cautious":
             trail = self.trail(start, records)
-            gaps = sorted(ref for ref, rows in trail.items() if any(map(blank, rows)))
-            if gaps:
-                return dict(verdict="insufficient", amount=None, items=gaps)
+            if gaps := [ref for ref, rows in trail.items() if any(map(blank, rows))]:
+                return say("insufficient", None, gaps)
         # Whatever is still open counts as fine to a shallow reader and as unresolved to the rest.
         shallow = self.strategy == "shallow"
-        for ref, (stated, held) in lines.items():
-            if held in (None, UNREAD):
-                lines[ref] = stated, stated if shallow else None
-        if self.strategy == "gullible":
-            lines |= {
-                ref: (lines[ref][0], 0) for ref in self.accused(start, records) & lines.keys()
-            }
-        return conclude(lines) or dict(verdict="insufficient", amount=None, items=[])
+        blamed = self.accused(start, records) if self.strategy == "gullible" else ()
+        for ref, line in lines.items():
+            if ref in blamed:
+                lines[ref] = line._replace(held=0, why=why[ref])
+            elif line.held in (None, UNREAD):
+                held, nodes = (line.stated, []) if shallow else (None, why[ref])
+                lines[ref] = line._replace(held=held, why=nodes)
+        return conclude(lines) or say("insufficient", None, [])
 
     def accused(self, start, records):
         """Every line that some page on the web speaks about."""

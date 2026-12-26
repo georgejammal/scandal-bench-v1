@@ -1,8 +1,6 @@
 """The investigation desk. It holds the answer, so only its messages may reach an agent."""
 
-import hashlib
 import json
-import secrets
 from copy import deepcopy
 from typing import Annotated, Literal
 
@@ -46,10 +44,11 @@ ANSWER = {
     "verdict": "misstatement, consistent or insufficient",
     "amount": "how much of the claim the evidence supports, in whole pounds. Use null if the "
     "verdict is insufficient",
-    "items": "refs of the lines that fail, or of the unresolved lines if the verdict is "
-    "insufficient. Empty if consistent",
-    "evidence": "ids of the records the answer rests on: the company's list of lines and every "
-    "outside record needed to settle each line. Leave out all others",
+    "evidence_node_ids": "ids of exactly the nodes that show what is wrong. Entries and companies "
+    "are nodes if they show an id. For each line that fails, give the line on the company's list "
+    "and every outside entry, company or director on the way to the fault. If the verdict is "
+    "insufficient, do the same for each unresolved line, up to the gap. Leave out all others. "
+    "Empty if consistent",
     "explanation": "one or two sentences",
 }
 OPEN_ANSWER = {
@@ -58,7 +57,7 @@ OPEN_ANSWER = {
         {
             "claim": "id of a doubtful claim. Give one entry like this for each of them, or an "
             "empty list if there is none",
-            **{part: ANSWER[part] for part in ("verdict", "amount", "items", "evidence")},
+            **{part: ANSWER[part] for part in ("verdict", "amount", "evidence_node_ids")},
         }
     ],
     "explanation": ANSWER["explanation"],
@@ -85,8 +84,7 @@ class Answer(Strict):
     op: Literal["submit"]
     verdict: Verdict
     amount: int | None
-    items: Entries
-    evidence: Entries
+    evidence_node_ids: Entries
     explanation: Explanation
 
 
@@ -96,8 +94,7 @@ class Finding(Strict):
     claim: str
     verdict: Verdict
     amount: int | None
-    items: Entries
-    evidence: Entries
+    evidence_node_ids: Entries
 
 
 class OpenAnswer(Strict):
@@ -117,14 +114,13 @@ def place(error):
 class Desk:
     """One investigation. Papers are locked, outsiders take days, and there is one submission."""
 
-    def __init__(self, case, key=None, calls=None, days=DAYS):
+    def __init__(self, case, calls=None, days=DAYS):
         self.case = case
         self.claims = [claim["id"] for claim in case.start.get("claims", ())]
         self.calls = calls if calls is not None else OPEN_CALLS if self.claims else CALLS
         self.days = days
         self.limits = self.calls, self.days
-        self.key = key or secrets.token_bytes(16)
-        self.opened = {}
+        self.opened = set()
         self.result = None
 
     def reply(self, **body):
@@ -179,13 +175,11 @@ class Desk:
             find = self.case.search if op == "search" else self.case.browse
             return dict(found=find(name))
         key, record = self.case.find(op, name)
-        if key not in self.opened.values():
+        if key not in self.opened:
             guard(self.days >= COST[op], "not enough working days left for that")
             self.days -= COST[op]
-        # An id depends only on the session key and the record, never on what the record is for.
-        code = hashlib.blake2b(encode(key).encode(), digest_size=6, key=self.key).hexdigest()
-        self.opened["R-" + code] = key
-        return dict(record=dict(id="R-" + code, **deepcopy(record)))
+            self.opened.add(key)
+        return dict(record=deepcopy(record))
 
     def close(self, answer):
         calls, days = self.limits
@@ -213,9 +207,9 @@ def read(reply):
         return ascii(reply)[:200]
 
 
-def play(case, model, key=None):
+def play(case, model):
     """Run a model against one case. A model is a function from JSON text to JSON text."""
-    desk = Desk(case, key=key)
+    desk = Desk(case)
     history = [desk.start()]
     failure = None
     while desk.result is None:

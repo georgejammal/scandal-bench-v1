@@ -18,11 +18,15 @@ def main(argv=None):
     parser.add_argument("--db", default="private/uk.sqlite")
     sub = parser.add_subparsers(dest="cmd", required=True)
     sub.add_parser("list", help="the kinds of case and how many companies can host them")
-    p = sub.add_parser("play", help="one case as JSON lines. The result goes to stderr")
-    p.add_argument("company")
-    p.add_argument("use_case", choices=KINDS)
-    p.add_argument("--seed", type=int, default=1)
-    p.add_argument("--version", choices=(*VARIANTS, QUIET), default="misstatement")
+    for name, what in (
+        ("play", "one case as JSON lines. The result goes to stderr"),
+        ("graph", "the graph with one case in it, for the operator. The answer goes to stderr"),
+    ):
+        p = sub.add_parser(name, help=what)
+        p.add_argument("company")
+        p.add_argument("use_case", choices=KINDS)
+        p.add_argument("--seed", type=int, default=1)
+        p.add_argument("--version", choices=(*VARIANTS, QUIET), default="misstatement")
     p = sub.add_parser("evaluate", help="run a model over many cases and report the rates")
     p.add_argument(
         "--agent",
@@ -42,10 +46,14 @@ def main(argv=None):
                 where = f"{use_case}, companies in this database: {len(eligible(graph, use_case))}"
             print(f"{i}. {question:<48} {where}")
         return 0
-    if a.cmd == "play":
+    if a.cmd in ("play", "graph"):
         cases = generate(graph, a.company, a.use_case, seed=a.seed).cases
         guard(a.version in cases, "only a whole report has a quiet version")
-        print(encode(serve(cases[a.version], sys.stdin, sys.stdout)), file=sys.stderr)
+        case = cases[a.version]
+        if a.cmd == "graph":
+            print(encode(case.graph.view))
+        private = case.answer if a.cmd == "graph" else serve(case, sys.stdin, sys.stdout)
+        print(encode(private), file=sys.stderr)
         return 0
     model = provider_at(a.agent) if ":" in a.agent else Dummy(a.agent)
     report = evaluate(

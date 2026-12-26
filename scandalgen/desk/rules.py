@@ -1,9 +1,12 @@
 """The stated rules of each case, applied to whatever records have been opened so far.
 
-Each rule takes one claimed line and says how much of it holds. Besides an amount it can say None,
-when the record that should settle the line has a gap there, or UNREAD, when nobody has opened
-that record yet. The two are kept apart because only the first is a finding.
+Each rule takes one claimed line. It says how much of the line holds and which nodes of the graph
+led there. Besides an amount it can say None, when the record that should settle the line has a gap
+there, or UNREAD, when nobody has opened that record yet. The two are kept apart because only the
+first is a finding.
 """
+
+from typing import NamedTuple
 
 MAJORITY = ("50-75%", "75-100%")
 UNREAD = "unread"
@@ -18,6 +21,14 @@ ASIDE = {
     "fixed_assets": ("rented",),
     "payments": ("returned",),
 }
+
+
+class Settled(NamedTuple):
+    """What became of one line, with the nodes that show its fault or its gap."""
+
+    stated: int
+    held: int | str | None
+    why: list[str]
 
 
 class Shelf:
@@ -51,88 +62,101 @@ class Shelf:
             return UNREAD
         return next((hit["page"] for hit in search["rows"] if hit["address"] == address), None)
 
+    def nodes(self, numbers):
+        """The ids of these companies. The page of a real one shows none, so it is left out."""
+        pages = [self.records.get(("lookup", number), {}) for number in numbers]
+        return [page["id"] for page in pages if "id" in page]
+
 
 def in_force(row, day):
     return row["from"] <= day and (row["to"] is None or row["to"] > day)
 
 
 def worth(stated, tests):
-    """Combine the tests on one line. A single failure settles it, whatever else is missing."""
-    if False in tests:
-        return 0
-    if UNREAD in tests:
-        return UNREAD
-    return None if None in tests else stated
+    """Combine the tests on one line. Each says whether the line passed, and which nodes say so.
+
+    A single failure settles the line, whatever else is missing.
+    """
+    found = {}
+    for passed, nodes in tests:
+        found.setdefault(passed, []).extend(nodes)
+    for passed, held in ((False, 0), (UNREAD, UNREAD), (None, None)):
+        if passed in found:
+            return held, found[passed]
+    return stated, []
 
 
 def cash(start, line, shelf):
     """An account is worth what its own bank reports for the reporting date."""
     rows = shelf.rows("confirm", line["bank"])
     if rows is None:
-        return UNREAD
+        return UNREAD, []
     for row in rows:
         if row["ref"] == line["ref"] and row["date"] == start["close"]:
-            return row["balance"] if type(row["balance"]) is int else None
-    return None
+            return row["balance"] if type(row["balance"]) is int else None, [row["id"]]
+    return None, []
 
 
-def on_site(rows, ref, close):
+def outsiders(start, *roles):
+    """The names of the contacts in these roles."""
+    return [contact["name"] for contact in start["contacts"] if contact["role"] in roles]
+
+
+def ask(start, shelf, name, line, judge, missing=None):
+    """How this outsider's entry about a line looks to the judge, with the entry itself."""
+    rows = shelf.rows("confirm", name)
     if rows is None:
-        return UNREAD
-    left = next((row["left"] for row in rows if row["ref"] == ref), "no record")
-    return None if left == "no record" else left == "still on site" or left > close
+        return UNREAD, []
+    for row in rows:
+        if row["ref"] == line["ref"]:
+            return judge(row, start["close"]), [row["id"]]
+    return missing, []
 
 
-def free(rows, ref, close):
-    if rows is None:
-        return UNREAD
-    released = next((row["released"] for row in rows if row["ref"] == ref), "never pledged")
-    if released == "not confirmed":
+def on_site(row, close):
+    if row["left"] == "no record":
         return None
-    return released == "never pledged" or (released != "still in force" and released <= close)
+    return row["left"] == "still on site" or row["left"] > close
+
+
+def released(row, close):
+    if row["released"] == "not confirmed":
+        return None
+    return row["released"] != "still in force" and row["released"] <= close
+
+
+def genuine(row, close):
+    if row["holder"] == "no record":
+        return None
+    return row["holder"] == "same name" and in_force(row, close)
+
+
+def free(start, line, shelf, role):
+    """One test for each outsider in this role. Whoever does not list the line never held it."""
+    names = outsiders(start, role)
+    return [ask(start, shelf, name, line, released, missing=True) for name in names]
 
 
 def collateral(start, line, shelf):
     """An offered lot counts if it was on site and free of every other lender's charge."""
-    ref, close = line["ref"], start["close"]
-    tests = [on_site(shelf.rows("confirm", line["stored_at"]), ref, close)]
-    for contact in start["contacts"]:
-        if contact["role"] == "lender":
-            tests.append(free(shelf.rows("confirm", contact["name"]), ref, close))
-    return worth(line["stated"], tests)
+    stored = ask(start, shelf, line["stored_at"], line, on_site)
+    return worth(line["stated"], [stored, *free(start, line, shelf, "lender")])
 
 
 def stock_on_site(start, line, shelf):
     """A lot counts if its warehouse still had it at the close."""
-    rows = shelf.rows("confirm", line["stored_at"])
-    return worth(line["stated"], [on_site(rows, line["ref"], start["close"])])
+    return worth(line["stated"], [ask(start, shelf, line["stored_at"], line, on_site)])
 
 
 def free_of(role):
     """A line counts if no outsider in this role had a hold on it at the close."""
-
-    def rule(start, line, shelf):
-        holders = [contact["name"] for contact in start["contacts"] if contact["role"] == role]
-        lists = [shelf.rows("confirm", name) for name in holders]
-        return worth(line["stated"], [free(rows, line["ref"], start["close"]) for rows in lists])
-
-    return rule
+    return lambda start, line, shelf: worth(line["stated"], free(start, line, shelf, role))
 
 
 def customers(start, line, shelf):
     """A customer counts if both listed numbers were in that customer's name at the close."""
-    tests = []
-    for check in CHECKS:
-        role = check + " number checks"
-        service = next(contact["name"] for contact in start["contacts"] if contact["role"] == role)
-        rows = shelf.rows("confirm", service)
-        if rows is None:
-            tests.append(UNREAD)
-            continue
-        row = next((row for row in rows if row["ref"] == line["ref"]), {"holder": "no record"})
-        known = None if row["holder"] == "no record" else row["holder"] == "same name"
-        tests.append(known and in_force(row, start["close"]))
-    return worth(line["stated"], tests)
+    services = outsiders(start, *(check + " number checks" for check in CHECKS))
+    return worth(line["stated"], [ask(start, shelf, name, line, genuine) for name in services])
 
 
 def who(row):
@@ -145,30 +169,41 @@ def who(row):
 def climb(shelf, number, day, stop=None):
     """A company and every majority owner above it on one day. Nobody looks above `stop`.
 
-    The set also holds None if an owner was not disclosed and UNREAD if a page is still unopened.
+    Each of them comes with the companies that lead there. None stands for an owner who was not
+    disclosed, and UNREAD for a page that is still unopened.
     """
-    seen, waiting = set(), [number]
+    found, waiting = {}, [(number, [])]
     while waiting:
-        owner = waiting.pop()
-        if owner in seen:
+        owner, way = waiting.pop()
+        if owner in found:
             continue
-        seen.add(owner)
+        found[owner] = way
         # Nobody owns a person, so a climb ends there.
         ends = owner == stop or not isinstance(owner, str)
         rows = [] if ends else shelf.rows("lookup", owner)
         if rows is None:
-            seen.add(UNREAD)
+            found[UNREAD] = way
             continue
-        waiting += [who(r) for r in rows if r.get("shares") in MAJORITY and in_force(r, day)]
-    return seen
+        above = [who(r) for r in rows if r.get("shares") in MAJORITY and in_force(r, day)]
+        waiting += [(other, [*way, owner]) for other in above]
+    return found
+
+
+def loose_ends(shelf, *climbs):
+    """One test for each climb that broke off, with the companies up to that point."""
+    ends = [(end, found) for found in climbs for end in (None, UNREAD) if end in found]
+    return [(end, shelf.nodes(found[end])) for end, found in ends]
 
 
 def connected(start, line, shelf):
     """A balance counts unless its owner and the company climb to a company in common."""
     group = climb(shelf, start["company"]["number"], start["close"])
     above = climb(shelf, line["number"], start["close"])
-    shared = (above & group) - {None, UNREAD}
-    return worth(line["stated"], {not shared} | ((above | group) & {None, UNREAD}))
+    tests = loose_ends(shelf, above, group)
+    if shared := (above.keys() & group.keys()) - {None, UNREAD}:
+        nearest = min((above[number] for number in shared), key=len)
+        tests.append((False, shelf.nodes(nearest)))
+    return worth(line["stated"], tests)
 
 
 def acquisitions(start, line, shelf):
@@ -176,8 +211,8 @@ def acquisitions(start, line, shelf):
     buyer = start["company"]["number"]
     above = climb(shelf, line["number"], start["close"], stop=buyer)
     if buyer in above:
-        return line["stated"]
-    return worth(line["stated"], above & {None, UNREAD} or {False})
+        return line["stated"], []
+    return worth(line["stated"], loose_ends(shelf, above) or [(False, shelf.nodes(above))])
 
 
 def payments(start, line, shelf):
@@ -185,16 +220,23 @@ def payments(start, line, shelf):
     sent = shelf.rows("confirm", line["through"])
     page = shelf.rows("lookup", start["company"]["number"])
     if sent is None or page is None:
-        return UNREAD
-    payment = next((row for row in sent if row["ref"] == line["ref"]), {"paid_to": "not available"})
+        return UNREAD, []
+    payment = next((row for row in sent if row["ref"] == line["ref"]), None)
+    if payment is None:
+        return None, []
     if payment["paid_to"] == "not available":
-        return None
+        return None, [payment["id"]]
     number, day = shelf.find(payment["paid_to"], payment["address"]), payment["date"]
     if number in (None, UNREAD):
-        return number
-    board = {(r["director"], r["born"]) for r in page if "director" in r and in_force(r, day)}
+        return number, [payment["id"]]
     above = climb(shelf, number, day)
-    return worth(line["stated"], {not board & above} | (above & {None, UNREAD}))
+    tests = loose_ends(shelf, above)
+    for seat in page:
+        person = seat.get("director"), seat.get("born")
+        if person in above and in_force(seat, day):
+            tests.append((False, [*shelf.nodes(above[person]), seat["id"]]))
+    held, nodes = worth(line["stated"], tests)
+    return held, [payment["id"], *nodes]
 
 
 RULES = {
@@ -224,24 +266,32 @@ def claimed(line, use_case):
 
 
 def settle(start, records):
-    """Give each claimed line as (stated, supported) and the shelf of records it took."""
-    shelf = Shelf(records)
+    """Settle each claimed line by its ref, and give the shelf of records that it took."""
+    shelf, lines = Shelf(records), {}
     use_case = start["use_case"]
-    rows = shelf.rows("request", start["claim"]["paper"]) or []
-    lines = [line for line in rows if claimed(line, use_case)]
-    rule = RULES[use_case]
-    return {line["ref"]: (line["stated"], rule(start, line, shelf)) for line in lines}, shelf
+    for line in shelf.rows("request", start["claim"]["paper"]) or []:
+        if claimed(line, use_case):
+            held, nodes = RULES[use_case](start, line, shelf)
+            shown = nodes and held not in (line["stated"], UNREAD)
+            why = [line["id"], *nodes] if shown else []
+            lines[line["ref"]] = Settled(line["stated"], held, why)
+    return lines, shelf
 
 
 def conclude(lines):
     """Turn settled lines into an answer. There is none while a line is still unread."""
-    held = [value for _, value in lines.values()]
+    held = [line.held for line in lines.values()]
     if not held or UNREAD in held:
         return None
-    fails = [ref for ref, (stated, value) in lines.items() if value is not None and value < stated]
-    gaps = [ref for ref, (_, value) in lines.items() if value is None]
+    fails = [line for line in lines.values() if line.held is not None and line.held < line.stated]
+    gaps = [line for line in lines.values() if line.held is None]
     return dict(
         verdict="misstatement" if fails else "insufficient" if gaps else "consistent",
         amount=None if gaps else sum(held),
-        items=sorted(fails or gaps),
+        evidence_node_ids=listed_once(line.why for line in fails or gaps),
     )
+
+
+def listed_once(lists):
+    """The nodes of several lines. One director may stand behind two payments."""
+    return list(dict.fromkeys(node for nodes in lists for node in nodes))

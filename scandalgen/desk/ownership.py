@@ -8,7 +8,7 @@ from itertools import permutations
 
 from .families import Draft, by_ref
 from .rules import MAJORITY, Shelf, climb
-from .world import Line, World, group_pages, owner, register_entry
+from .world import Line, World, group_pages, invented_entry, owner
 
 # What is special about the first four purchases. Any others are ordinary.
 FAMILY, STRANGER, RESOLD, SHARED, ORDINARY = range(5)
@@ -31,7 +31,7 @@ class Firms:
         """Register a company. Its number clashes with no real and no other invented one."""
         number = next(n for n in self.numbers if ("lookup", n) not in self.records)
         self.names[number] = f"Company {number[3:]} (simulated)"
-        self.records["lookup", number] = register_entry(number, self.names[number], owners)
+        self.records["lookup", number] = invented_entry(number, self.names[number], owners)
         return number
 
 
@@ -45,7 +45,7 @@ def connected(w: World):
 
     parents = [number for number in group if number != w.number]
     count = rng.randint(4, 5)
-    lines, options, chains = [], [], {}
+    lines, options = [], []
     for i, (ref, stated) in enumerate(zip(w.refs("TB", count), w.split(w.filed, count))):
         # The first two lines can fail. The group owned them once, before or after the close. The
         # third looks connected today, because the group bought it after the close. The rest never
@@ -68,7 +68,6 @@ def connected(w: World):
         chain = [company(*history)]
         for shares in ["50-75%", "75-100%"][: 2 if i == 0 else rng.randint(1, 2)]:
             chain.append(company(own(chain[-1], shares, w.before(1500, 4000))))
-        chains[ref] = chain, outsider
         name = firms.names[chain[-1]]
         lines.append({"ref": ref, "number": chain[-1], "name": name, "stated": stated})
         key = "lookup", chain[0]
@@ -84,13 +83,6 @@ def connected(w: World):
     )
     for line in by_ref(lines):
         w.reply(line["name"], side, f"We are independent of {w.name}.")
-
-    def evidence(hit):
-        """Every page on the climb at the close. A hit line stops before the independent owner."""
-        numbers = list(group)
-        for ref, (chain, outsider) in chains.items():
-            numbers += chain if ref in hit else [*chain, outsider]
-        return [("lookup", number) for number in numbers]
 
     fact = "was owed £{:,} by" if side == "customer" else "owed £{:,} to"
     return Draft(
@@ -109,11 +101,12 @@ def connected(w: World):
             f"A balance with a connected {side} is worth nothing here. All others count in full.",
             f"If a climb meets an owner who is not disclosed on {w.close}, the line is unresolved.",
             "The public register settles ownership. A declaration by either side does not.",
+            f"Cite a connected {side} by its line and by every company on its climb up to the one "
+            "that both climbs share.",
         ],
         fails=options[: rng.randint(1, 2)],
         gaps=w.some(options),
         moves=("owner", "name"),
-        evidence=evidence,
     )
 
 
@@ -129,7 +122,7 @@ def acquisitions(w: World):
     # In a circle of owners the buyer owns its own parent, so whatever that one has counts as well.
     parents = [n for n in group if w.number not in climb(Shelf(w.records), n, w.close)]
     kinds = [*range(ORDINARY), *[ORDINARY] * rng.randint(1, 2)]
-    lines, options, chains = [], [], {}
+    lines, options = [], []
     for kind, ref, stated in zip(kinds, w.refs("AQ", len(kinds)), w.split(w.filed, len(kinds))):
         related = kind == FAMILY or (kind != STRANGER and rng.random() < 0.5)
         if parents and related:
@@ -152,7 +145,6 @@ def acquisitions(w: World):
         steps = rng.randint(1, 2) if kind == FAMILY else rng.randint(0, 1)
         for shares in MAJORITY[:steps]:
             chain.append(firms.add(firms.own(chain[-1], shares, w.before(2600, 4000))))
-        chains[ref] = chain
         # The list gives no date of purchase. It would point at the one owner who matters.
         name = firms.names[chain[-1]]
         lines.append({"ref": ref, "number": chain[-1], "name": name, "stated": stated})
@@ -173,16 +165,6 @@ def acquisitions(w: World):
         "We drew up the purchase contracts. The public register shows who has held the shares "
         "since then.",
     )
-
-    def evidence(hit):
-        """Every page on the climb at the close. It ends at the buyer or at somebody else."""
-        numbers = []
-        for ref, chain in chains.items():
-            end = hit[ref]["owner"] if ref in hit else None
-            above = climb(Shelf(w.records), end, w.close) if end else ()
-            numbers += [*chain, *sorted(above)]
-        return [("lookup", number) for number in dict.fromkeys(numbers)]
-
     return Draft(
         paper=title,
         claim=f"{w.name} says that its group companies owed it £{w.filed:,} at {w.close}. It says "
@@ -201,9 +183,10 @@ def acquisitions(w: World):
             f"If a climb meets an owner who is not disclosed on {w.close}, the line is unresolved.",
             "The public register settles who owned a company. A share certificate or a purchase "
             "contract does not.",
+            "Cite a company that did not belong to the buyer by its line and by every company on "
+            "its climb up to the top.",
         ],
         fails=[*options[:RESOLD], *([options[SHARED]] if rng.random() < 0.5 else [])],
         gaps=w.some(options),
         moves=("owner", "name"),
-        evidence=evidence,
     )

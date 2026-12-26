@@ -16,7 +16,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from random import Random
 
-from examples.guide import CASE, KEY, embed, export
+from examples.guide import CASE, embed, export
 from scandalgen.demo import create
 from scandalgen.desk import Desk, generate, play
 from scandalgen.desk.score import OUTCOMES
@@ -73,6 +73,7 @@ DRIVER = """
       reason: document.getElementById(b.getAttribute('aria-describedby'))?.textContent ?? '',
     })),
     records: gather('node', 'step'),
+    nodes: all('[name=evidence]').map((box) => box.value),
     accounts: gather('account', 'state'),
     lines: gather('line', 'state'),
     text: withText ? document.body.innerText : '',
@@ -96,8 +97,7 @@ DRIVER = """
     if (!$('#answer')) $('[data-do=answer]').click();
     if (answer) {
       tick('verdict', [answer.verdict]);
-      tick('item', answer.items);
-      tick('evidence', answer.evidence);
+      tick('evidence', answer.evidence_node_ids);
       $('[name=amount]').value = answer.amount ?? '';
       $('[name=amount]').dispatchEvent(new Event('input', {bubbles: true}));
     } else $('#fill').click();
@@ -114,6 +114,7 @@ DRIVER = """
       passed: $('#result').dataset.passed === 'true',
       outcome: $('#result').dataset.outcome,
       said: $('#outcome').textContent,
+      shown: all('[data-proof]').map((n) => [n.dataset.proof, n.innerText]),
       again: again(),
     };
   };
@@ -169,13 +170,13 @@ class Base(unittest.TestCase):
         cls.cases = generate(cls.graph, company, use_case, seed=seed).cases
         cls.records = {}  # version -> key -> what the desk hands over
         for version, case in cls.cases.items():
-            desk = Desk(case, key=KEY, calls=1000, days=1000)
+            desk = Desk(case, calls=1000, days=1000)
             start = desk.start()
             keys = ["request " + title for title in start["papers"]]
             keys += ["confirm " + contact["name"] for contact in start["contacts"]]
             keys += ["lookup " + start["company"]["number"]]
             cls.records[version] = {k: desk.handle(cls.action(k))["record"] for k in keys}
-        cls.start = Desk(cls.cases["consistent"], key=KEY).start()
+        cls.start = Desk(cls.cases["consistent"]).start()
 
     @staticmethod
     def action(key):
@@ -185,6 +186,12 @@ class Base(unittest.TestCase):
     @staticmethod
     def cost(key):
         return COST[key.split(" ")[0]]
+
+    @classmethod
+    def entries(cls, version, keys):
+        """The ids of all the nodes in these records."""
+        rows = [row for key in keys for row in cls.records[version][key]["rows"]]
+        return [row["id"] for row in rows if "id" in row]
 
 
 class Page(Base):
@@ -202,11 +209,7 @@ class Page(Base):
         self.assertEqual(data["cost"], COST)
         for version, case in self.cases.items():
             self.assertEqual({**data["records"], **data["changes"][version]}, self.records[version])
-            ids = {
-                (k.split(" ", 1)[0], k.split(" ", 1)[1]): r["id"]
-                for k, r in data["records"].items()
-            }
-            answer = {**case.answer, "evidence": [ids[key] for key in case.answer["evidence"]]}
+            answer = {**case.answer, "needs": [" ".join(key) for key in case.answer["needs"]]}
             self.assertEqual(data["answers"][version], answer)
             self.assertEqual(data["outcomes"][version], OUTCOMES[version])
 
@@ -229,6 +232,12 @@ class Page(Base):
         self.assertEqual({"search", "web"} - set(self.start["actions"]), set())
         self.assertIn("An agent can also search the register and a small pretend web.", self.text)
 
+    def test_it_says_what_a_node_is(self):
+        text = " ".join(self.text.split())
+        self.assertIn("An account box holds two nodes:", text)
+        self.assertIn("Every entry is a node with an id.", text)
+        self.assertNotIn("all four parts", text)
+
     def test_the_documents_point_to_it(self):
         self.assertIn("(docs/interactive-guide.html)", (R / "README.md").read_text("utf-8"))
         self.assertIn("(interactive-guide.html)", (R / "docs/use-cases.md").read_text("utf-8"))
@@ -243,7 +252,7 @@ class Clicks(Base):
         super().setUpClass()
         guided = [{"version": version} for version in VERSIONS]
         others = [cls.wander(Random(seed), VERSIONS[seed % 3]) for seed in range(240)]
-        needed = [" ".join(key) for key in cls.cases["consistent"].answer["evidence"]]
+        needed = [" ".join(key) for key in cls.cases["consistent"].answer["needs"]]
         cheap = [key for key in cls.records["consistent"] if cls.cost(key) < 5]
         route = [*(key for key in cheap if key not in needed), *needed[::-1]]
         taps = [{"version": version, "steps": route, "map": True} for version in VERSIONS]
@@ -258,33 +267,28 @@ class Clicks(Base):
     def wander(cls, rng, version):
         """A route and an answer. Many are nearly right, so that each mark gets tested alone."""
         records, truth = cls.records[version], cls.cases[version].answer
-        needed = [" ".join(key) for key in truth["evidence"]]
-        refs = [row["ref"] for row in records[needed[0]]["rows"]]
+        needed = [" ".join(key) for key in truth["needs"]]
         steps = rng.sample(list(records), rng.randint(0, len(records)))
         if rng.random() < 0.6:
             steps = rng.sample(needed, len(needed)) + rng.sample(steps, min(2, len(steps)))
             steps = list(dict.fromkeys(steps))
-        answer = {
-            "verdict": truth["verdict"],
-            "amount": truth["amount"],
-            "items": truth["items"],
-            "evidence": [records[key]["id"] for key in needed],
-        }
+        answer = {part: truth[part] for part in ("verdict", "amount", "evidence_node_ids")}
+        nodes = truth["evidence_node_ids"]
+        others = [node for node in cls.entries(version, steps) if node not in nodes]
+        others = rng.sample(others, min(2, len(others)))
+        few, wrong, many = nodes[1:], nodes[:1] + others[:1], nodes + others
         swaps = {
             "verdict": rng.choice(VERSIONS),
             "amount": rng.choice([None, 0, cls.start["claim"]["amount"], 831120, 831121]),
-            "items": rng.sample(refs, rng.randint(0, 3)),
-            "evidence": [
-                records[key]["id"] for key in rng.sample(steps, rng.randint(0, len(steps)))
-            ],
+            "evidence_node_ids": rng.choice([few, wrong, many, others]),
         }
-        for part in rng.sample(list(swaps), rng.choice([0, 1, 1, 2, 4])):
+        for part in rng.sample(list(swaps), rng.choice([0, 1, 1, 2, 3])):
             answer[part] = swaps[part]
         return {"version": version, "steps": steps, "answer": answer}
 
     def replay(self, version, result):
         """Send the page's own messages to the real desk."""
-        desk = Desk(self.cases[version], key=KEY)
+        desk = Desk(self.cases[version])
         desk.start()
         replies = [desk.handle(json.loads(message)) for message in result["messages"]]
         for reply in replies[:-1]:
@@ -348,12 +352,13 @@ class Clicks(Base):
                 sent.append(json.loads(Dummy()(prompt)))
                 return json.dumps(sent[-1])
 
-            expected = play(self.cases[version], model, key=KEY)
+            expected = play(self.cases[version], model)
             messages = [json.loads(message) for message in result["messages"]]
             self.assertEqual(messages[:-1], sent[:-1])
-            for part in ("verdict", "amount", "items"):
+            for part in ("verdict", "amount"):
                 self.assertEqual(messages[-1][part], sent[-1][part])
-            self.assertEqual(set(messages[-1]["evidence"]), set(sent[-1]["evidence"]))
+            nodes = [message["evidence_node_ids"] for message in (messages[-1], sent[-1])]
+            self.assertEqual(*map(set, nodes))
             self.assertTrue(result["passed"])
             self.assertEqual(30 - result["seen"][-1]["daysLeft"], expected["days_used"])
             self.assertTrue(self.replay(version, result)["passed"])
@@ -371,6 +376,28 @@ class Clicks(Base):
                 solved += real["passed"]
         self.assertGreater(solved, 20)
         self.assertGreater(len(self.others) - solved, 100)
+
+    def test_the_form_offers_every_node_that_was_opened_and_no_other(self):
+        """That includes the copies and the other months, which are the traps."""
+        plays = [*self.guided.items(), *((a["version"], result) for a, result in self.others)]
+        for version, result in plays:
+            for view in result["seen"]:
+                opened = [key for key, step in view["records"].items() if step]
+                nodes = self.entries(version, opened) if view["form"] else []
+                self.assertEqual(sorted(view["nodes"]), sorted(nodes))
+
+    def test_the_graph_shows_the_nodes_of_the_fraud_once_the_answer_is_marked(self):
+        plays = [*self.guided.items(), *((a["version"], result) for a, result in self.others)]
+        for version, result in plays:
+            answer = self.cases[version].answer
+            opened = [key for key, step in result["seen"][-1]["records"].items() if step]
+            seen = set(answer["evidence_node_ids"]) <= set(self.entries(version, opened))
+            shown = [proof.split(" ") for proof, _ in result["shown"]]
+            expected = answer["evidence_node_ids"] if seen else []
+            self.assertEqual([node for nodes in shown for node in nodes], expected)
+            for proof, text in result["shown"]:
+                for node in proof.split(" "):
+                    self.assertIn(node, text)
 
     def test_nothing_shows_before_it_is_asked_for(self):
         openings = {result["seen"][0]["text"] for result in self.guided.values()}

@@ -7,7 +7,6 @@ Every stated rule decides something in every set of three versions. So a reader 
 rule wrong cannot get all three right.
 """
 
-from collections.abc import Callable
 from typing import NamedTuple
 
 from .rules import CHECKS
@@ -28,8 +27,6 @@ class Draft(NamedTuple):
     fails: list[Line]
     gaps: list[Line]
     moves: tuple[str, ...]  # the columns that trade places
-    # Lines hit in this version, each with the row it traded with -> records the answer rests on.
-    evidence: Callable
 
 
 def by_ref(rows):
@@ -37,14 +34,15 @@ def by_ref(rows):
 
 
 def ask(w, name, role, text, column, mine, good, others, spare):
-    """One outsider's list. The first two spare values are a bad one and a gap.
+    """One outsider's list, and what could become of each line on it.
 
-    They start on lines that the claim leaves out, where they mean no harm.
+    The first two spare values are a bad one and a gap. They start on lines that the claim leaves
+    out, where they mean no harm.
     """
     rows = [{"ref": x["ref"], column: value} for x, value in zip(mine + others, good + spare)]
     key = w.reply(name, role, text, by_ref(rows))
     bad, gap = rows[len(mine)], rows[len(mine) + 1]
-    return key, [Line(x["ref"], key, r, bad, gap, x["stated"]) for x, r in zip(mine, rows)]
+    return [Line(x["ref"], key, r, bad, gap, x["stated"]) for x, r in zip(mine, rows)]
 
 
 def cash(w: World):
@@ -74,10 +72,8 @@ def cash(w: World):
         "Each letter confirms the balance in the cash schedule.",
         by_ref({"ref": x["ref"], "date": w.close, "balance": x["stated"]} for x in lines),
     )
-    keys = [
+    for bank in banks:
         w.reply(bank, "bank", "Month-end balances from our own ledger.", by_ref(rows[bank]))
-        for bank in banks
-    ]
     w.reply(idle, "bank", "We offer an undrawn overdraft. We hold no deposits for this company.")
     return Draft(
         paper=title,
@@ -92,7 +88,6 @@ def cash(w: World):
         fails=w.some(options),
         gaps=w.some(options),
         moves=("balance",),
-        evidence=lambda hit: keys,
     )
 
 
@@ -113,7 +108,7 @@ def collateral(w: World):
         for i, (ref, stated) in enumerate(zip(w.refs("LOT", count), w.split(w.filed, count)))
     ]
     offered, kept = lines[:offers], lines[offers:]
-    options = []  # one entry per outsider: its key and the offered lots on its list
+    options = []  # the offered lots on the list of each outsider
     for i, site in enumerate(sites):
         mine = [x for x in offered if x["stored_at"] == site]
         # One lot left after the close. That looks odd and is allowed.
@@ -132,8 +127,7 @@ def collateral(w: World):
         others = rng.sample(kept, 3)
         spare = [bad, "not confirmed", "still in force"]
         options.append(ask(w, lender, "lender", text, "released", mine, good, others, spare))
-    keys, groups = zip(*options)
-    stores, charges = w.shuffled(groups[:2]), groups[2:]
+    stores, charges = w.shuffled(options[:2]), options[2:]
 
     title = "Stock offered as security"
     text = f"All stock owned at {w.close}. A warehouse is given only for the lots offered."
@@ -163,7 +157,6 @@ def collateral(w: World):
         fails=w.one_from_each([*charges, *stores[: rng.randint(1, 2)]]),
         gaps=w.one_from_each([rng.choice(charges), rng.choice(stores)]),
         moves=("left", "released"),
-        evidence=lambda hit: keys,
     )
 
 
@@ -175,7 +168,7 @@ def holders(w, names, role, text, mine, others):
         good = [w.before() for _ in mine[i::2]]
         spare = [bad, "not confirmed", "not confirmed"] + ["still in force"] * len(others[i])
         replies.append(ask(w, name, role, text, "released", mine[i::2], good, others[i], spare))
-    return zip(*replies)
+    return replies
 
 
 def stock(w: World):
@@ -193,19 +186,18 @@ def stock(w: World):
     free, pledged, sold = ([x for x in lines if x["status"] == status] for status in counts)
 
     text = f"Every lot we stored for this company around {w.close}, with the date any lot left."
-    replies = []
+    stores = []
     for site in sites:
         mine = w.shuffled([x for x in free + pledged if x["stored_at"] == site])
         # Two lots left after the close. That looks odd and is allowed.
         good = [w.after(), w.after()] + ["still on site"] * (len(mine) - 2)
         others = w.shuffled([x for x in sold if x["stored_at"] == site])
         spare = [w.before(), "no record", "no record"] + ["still on site"] * len(others)
-        replies.append(ask(w, site, "warehouse", text, "left", mine, good, others, spare))
-    site_keys, stores = zip(*replies)
+        stores.append(ask(w, site, "warehouse", text, "left", mine, good, others, spare))
     text = "Every lot we have held a charge over, with the date we released it."
     # Each lender holds declared lots. It cannot say whether it released two that were sold.
     others = [[pledged[i], *sold[i::2][:2], *pledged[i + 2 :: 2]] for i in range(2)]
-    lender_keys, charges = holders(w, lenders, "lender", text, rng.sample(free, 6), others)
+    charges = holders(w, lenders, "lender", text, rng.sample(free, 6), others)
 
     title = "Stock list"
     text = f"Every lot on the books at {w.close}. Lots marked sold are no longer part of the stock."
@@ -236,7 +228,6 @@ def stock(w: World):
             fails=w.one_from_each(rng.sample(stores, rng.randint(1, 2))),
             gaps=w.one_from_each(rng.sample(stores, rng.randint(1, 2))),
             moves=("left",),
-            evidence=lambda hit: site_keys,
         ),
         "stock_unpledged": Draft(
             paper=title,
@@ -255,7 +246,6 @@ def stock(w: World):
             fails=w.one_from_each(charges),
             gaps=w.one_from_each(rng.sample(charges, rng.randint(1, 2))),
             moves=("released",),
-            evidence=lambda hit: lender_keys,
         ),
     }
 
@@ -272,7 +262,7 @@ def fixed_assets(w: World):
     ]
     text = "Every item we have leased to this company, with the date we released ownership of it."
     mine, others = rng.sample(lines[:count], 6), [lines[count + i :: 2] for i in range(2)]
-    keys, titles = holders(w, firms, "leasing firm", text, mine, others)
+    titles = holders(w, firms, "leasing firm", text, mine, others)
 
     title = "Fixed asset register"
     text = f"Everything in use at {w.close}. Items marked rented are not counted as assets."
@@ -299,7 +289,6 @@ def fixed_assets(w: World):
         fails=w.one_from_each(titles),
         gaps=w.one_from_each(rng.sample(titles, rng.randint(1, 2))),
         moves=("released",),
-        evidence=lambda hit: keys,
     )
 
 
@@ -396,7 +385,6 @@ def customers(w: World, who="customers"):
         fails=[x for x in options if x.bad],
         gaps=[x for x in options if x.gap],
         moves=("holder", "from", "to"),
-        evidence=lambda hit: keys,
     )
 
 

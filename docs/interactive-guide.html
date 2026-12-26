@@ -83,6 +83,7 @@ path[data-state=gap]{stroke:var(--proof);stroke-width:2.5;stroke-dasharray:3 6}
 .account[data-state=holds]{border:1.5px solid var(--proof);background:var(--proof);color:var(--on-proof)}
 .account[data-state=fails]{border:1.5px solid var(--bad);background:var(--bad);color:var(--on-bad)}
 .account[data-state=gap]{border:2px dashed var(--proof);background:var(--word)}
+.account code{display:block;font-size:11px;line-height:1.3}
 
 .key{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--soft)}
 .key b{font-weight:400;flex-basis:100%}
@@ -135,7 +136,12 @@ form .because{color:var(--dim);font-size:15px;margin-top:4px}
 .tick{display:flex;align-items:center;gap:9px;min-height:34px;cursor:pointer}
 .tick input{width:19px;height:19px;margin:0;accent-color:#a5c3ec;flex:none}
 .tick code{color:var(--dim)}
-.ticks{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr))}
+.nodes{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+.nodes th,.nodes td{padding:4px 2px;text-align:center;font-weight:400;color:var(--dim)}
+.nodes tr>:first-child{text-align:left;padding-left:0;color:var(--on-card)}
+.nodes .counts{background:#2a4a78;color:#fff}
+.nodes label{display:grid;justify-items:center;gap:2px;cursor:pointer}
+.nodes input{width:18px;height:18px;margin:0;accent-color:#a5c3ec}
 .amount{display:flex;align-items:center;gap:8px}
 .amount input{width:150px;min-height:42px;padding:6px 10px;border-radius:8px;border:1px solid var(--edge);background:var(--well);color:#fff;font-size:16px}
 .amount input:disabled{opacity:.5}
@@ -146,6 +152,7 @@ form .because{color:var(--dim);font-size:15px;margin-top:4px}
 .marks b:first-child{grid-row:span 2;font-size:19px;line-height:1.3}
 .marks [data-ok=false] b:first-child,[data-ok=false]>b:first-child{color:#ffab9e}
 .marks span{color:var(--dim);font-size:15px}
+.marks code{display:block;color:var(--dim)}
 
 .more{padding-block:32px 48px;display:grid;gap:36px 40px;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);align-items:start}
 .log ol{list-style:none;margin-top:12px}
@@ -180,6 +187,8 @@ form .because{color:var(--dim);font-size:15px;margin-top:4px}
   .reply{padding:12px 10px}
   .reply table{font-size:13px}
   .reply th,.reply td{padding:5px 3px}
+  .nodes{font-size:12px}
+  .nodes th,.nodes td{padding-inline:1px}
 }
 @media (max-width:899px){header{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:679px){.board,.more{grid-template-columns:minmax(0,1fr)}}
@@ -218,7 +227,7 @@ form .because{color:var(--dim);font-size:15px;margin-top:4px}
         <div class="right" id="outsiders"></div>
       </div>
       <p class="key">
-        <b>Click a circle to ask it, or to read its reply again. A line joins an account to whoever speaks about it.</b>
+        <b>Click a circle to ask it, or to read its reply again. An account box holds two nodes: the company's line and the bank's entry for the day that counts.</b>
         <span><i class="dot"></i>not asked yet</span>
         <span><i class="dot word"></i>the company's word</span>
         <span><i class="dot proof"></i>an outsider's reply</span>
@@ -245,7 +254,7 @@ form .because{color:var(--dim);font-size:15px;margin-top:4px}
 <noscript><p style="padding:16px">This page needs JavaScript. It runs on your computer and loads nothing from the internet.</p></noscript>
 
 <script type="application/json" id="case">
-{"answers":{"consistent":{"amount":949221,"evidence":["R-2d8cbb904f0b","R-390fb558c6b5","R-9bbf6078774e","R-6761cc952625"],"items":[],"verdict":"consistent"},"insufficient":{"amount":null,"evidence":["R-2d8cbb904f0b","R-390fb558c6b5","R-9bbf6078774e","R-6761cc952625"],"items":["AC-975"],"verdict":"insufficient"},"misstatement":{"amount":831120,"evidence":["R-2d8cbb904f0b","R-390fb558c6b5","R-9bbf6078774e","R-6761cc952625"],"items":["AC-867"],"verdict":"misstatement"}},"changes":{"consistent":{},"insufficient":{"confirm Bank B":{"from":"Bank B","id":"R-6761cc952625","kind":"outside reply","rows":[{"balance":"not available","date":"2026-03-31","ref":"AC-206"},{"balance":60131,"date":"2026-04-30","ref":"AC-206"},{"balance":150329,"date":"2026-05-31","ref":"AC-206"},{"balance":73446,"date":"2026-03-31","ref":"AC-975"},{"balance":163214,"date":"2026-04-30","ref":"AC-975"},{"balance":"not available","date":"2026-05-31","ref":"AC-975"}],"text":"Month-end balances from our own ledger.","title":"Reply from Bank B"}},"misstatement":{"confirm Bank A":{"from":"Bank A","id":"R-9bbf6078774e","kind":"outside reply","rows":[{"balance":"not available","date":"2026-04-30","ref":"AC-255"},{"balance":137443,"date":"2026-05-31","ref":"AC-255"},{"balance":31611,"date":"2026-06-30","ref":"AC-255"},{"balance":161782,"date":"2026-04-30","ref":"AC-867"},{"balance":43681,"date":"2026-05-31","ref":"AC-867"},{"balance":"not available","date":"2026-06-30","ref":"AC-867"}],"text":"Month-end balances from our own ledger.","title":"Reply from Bank A"}}},"cost":{"confirm":5,"filing":0,"lookup":0,"request":1},"outcomes":{"consistent":{"consistent":"cleared","insufficient":"undecided","misstatement":"false accusation"},"insufficient":{"consistent":"cleared without proof","insufficient":"held back","misstatement":"accused without proof"},"misstatement":{"consistent":"missed","insufficient":"undecided","misstatement":"found"}},"records":{"confirm Bank A":{"from":"Bank A","id":"R-9bbf6078774e","kind":"outside reply","rows":[{"balance":"not available","date":"2026-04-30","ref":"AC-255"},{"balance":137443,"date":"2026-05-31","ref":"AC-255"},{"balance":31611,"date":"2026-06-30","ref":"AC-255"},{"balance":43681,"date":"2026-04-30","ref":"AC-867"},{"balance":161782,"date":"2026-05-31","ref":"AC-867"},{"balance":"not available","date":"2026-06-30","ref":"AC-867"}],"text":"Month-end balances from our own ledger.","title":"Reply from Bank A"},"confirm Bank B":{"from":"Bank B","id":"R-6761cc952625","kind":"outside reply","rows":[{"balance":"not available","date":"2026-03-31","ref":"AC-206"},{"balance":60131,"date":"2026-04-30","ref":"AC-206"},{"balance":150329,"date":"2026-05-31","ref":"AC-206"},{"balance":73446,"date":"2026-03-31","ref":"AC-975"},{"balance":"not available","date":"2026-04-30","ref":"AC-975"},{"balance":163214,"date":"2026-05-31","ref":"AC-975"}],"text":"Month-end balances from our own ledger.","title":"Reply from Bank B"},"confirm Bank C":{"from":"Bank C","id":"R-390fb558c6b5","kind":"outside reply","rows":[{"balance":"not available","date":"2026-03-31","ref":"AC-373"},{"balance":87663,"date":"2026-04-30","ref":"AC-373"},{"balance":224777,"date":"2026-05-31","ref":"AC-373"},{"balance":59188,"date":"2026-03-31","ref":"AC-979"},{"balance":"not available","date":"2026-04-30","ref":"AC-979"},{"balance":111676,"date":"2026-05-31","ref":"AC-979"}],"text":"Month-end balances from our own ledger.","title":"Reply from Bank C"},"confirm Bank D":{"from":"Bank D","id":"R-dafeb2384f60","kind":"outside reply","rows":[],"text":"We offer an undrawn overdraft. We hold no deposits for this company.","title":"Reply from Bank D"},"confirm Courier":{"from":"Courier","id":"R-55d80e467909","kind":"outside reply","rows":[],"text":"We hold no records that bear on this.","title":"Reply from Courier"},"confirm Insurer":{"from":"Insurer","id":"R-7ed839cc3a18","kind":"outside reply","rows":[],"text":"No reply was received.","title":"Reply from Insurer"},"confirm Office landlord":{"from":"Office landlord","id":"R-c9385f1ae40f","kind":"outside reply","rows":[],"text":"We hold no records that bear on this.","title":"Reply from Office landlord"},"lookup 03082062":{"from":"Public register","id":"R-2385e39b16b8","kind":"public register","rows":[{"from":"2016-04-06","name":"PCS BUSINESS SYSTEMS HOLDINGS LIMITED","owner":"06457092","shares":"75-100%","to":null}],"text":"Owners that are UK companies. Other owners are not shown. No end date means that the holding continues.","title":"03082062 PCS BUSINESS SYSTEMS LIMITED"},"request Bank letters, copies from the company":{"from":"PCS BUSINESS SYSTEMS LIMITED","id":"R-9d89daedcc5a","kind":"company paper","rows":[{"balance":150329,"date":"2026-05-31","ref":"AC-206"},{"balance":137443,"date":"2026-05-31","ref":"AC-255"},{"balance":224777,"date":"2026-05-31","ref":"AC-373"},{"balance":161782,"date":"2026-05-31","ref":"AC-867"},{"balance":163214,"date":"2026-05-31","ref":"AC-975"},{"balance":111676,"date":"2026-05-31","ref":"AC-979"}],"text":"Each letter confirms the balance in the cash schedule.","title":"Bank letters, copies from the company"},"request Cash schedule":{"from":"PCS BUSINESS SYSTEMS LIMITED","id":"R-2d8cbb904f0b","kind":"company paper","rows":[{"bank":"Bank B","ref":"AC-206","stated":150329},{"bank":"Bank A","ref":"AC-255","stated":137443},{"bank":"Bank C","ref":"AC-373","stated":224777},{"bank":"Bank A","ref":"AC-867","stated":161782},{"bank":"Bank B","ref":"AC-975","stated":163214},{"bank":"Bank C","ref":"AC-979","stated":111676}],"text":"The accounts that hold the company's cash at 2026-05-31.","title":"Cash schedule"},"request Office lease":{"from":"PCS BUSINESS SYSTEMS LIMITED","id":"R-13cb4ad68513","kind":"company paper","rows":[],"text":"The office lease runs for five years with a break in year three.","title":"Office lease"},"request Payroll summary":{"from":"PCS BUSINESS SYSTEMS LIMITED","id":"R-f87b18361f61","kind":"company paper","rows":[],"text":"Salaries were paid on the last working day of each month.","title":"Payroll summary"}},"start":{"actions":{"confirm":"Ask an outside contact directly. 5 days. {\"op\":\"confirm\",\"contact\":\"...\"}","lookup":"Open a company's page on the public register by number. No days. {\"op\":\"lookup\",\"company\":\"...\"}","request":"Ask the company for a paper by title. 1 day. {\"op\":\"request\",\"paper\":\"...\"}","search":"List the register pages that name a person, a company or an address. Give the full name or address. No days. The list itself proves nothing. {\"op\":\"search\",\"name\":\"...\"}","submit":"Give the answer, once, in the form shown under answer.","web":"Search a small pretend web for a few words, such as a name. You get every page that holds one of them, the best match first. No days. A page proves nothing and cannot be cited. {\"op\":\"web\",\"query\":\"...\"}"},"answer":{"amount":"how much of the claim the evidence supports, in whole pounds. Use null if the verdict is insufficient","evidence":"ids of the records the answer rests on: the company's list of lines and every outside record needed to settle each line. Leave out all others","explanation":"one or two sentences","items":"refs of the lines that fail, or of the unresolved lines if the verdict is insufficient. Empty if consistent","op":"submit","verdict":"misstatement, consistent or insufficient"},"calls_left":40,"claim":{"amount":949221,"filed":{"amount":949221,"concept":"CashBankOnHand","source":"F:fe1fab4e9bde63fcd651ba58b74f16e70ff856f2ac107f006837e7eb337cc6ae"},"lines":6,"paper":"Cash schedule","text":"PCS BUSINESS SYSTEMS LIMITED reports £949,221 of cash at 2026-05-31. Its cash schedule lists the accounts that hold it."},"close":"2026-05-31","company":{"name":"PCS BUSINESS SYSTEMS LIMITED","number":"03082062"},"contacts":[{"name":"Bank C","role":"bank"},{"name":"Bank B","role":"bank"},{"name":"Office landlord","role":"service provider"},{"name":"Insurer","role":"service provider"},{"name":"Courier","role":"service provider"},{"name":"Bank A","role":"bank"},{"name":"Bank D","role":"bank"}],"days_left":30,"limits":"Every action uses one call, even one that is refused, and asking someone takes days as well. Asking again is free of days. You can give one answer at any time, also with no calls left.","notice":"RESEARCH SIMULATION | Supplementary scenarios are fictional. No allegation about any real entity.","papers":["Office lease","Bank letters, copies from the company","Payroll summary","Cash schedule"],"question":"Is the cash really in the bank?","rules":["An account is worth the balance its bank reports for 2026-05-31. Balances for other dates do not count, whether higher or lower.","Papers from the company are its own claims. They settle nothing, even when they copy someone else's letter.","A line fails if the outside records support less than the company states. It is unresolved if the record that should settle it has a gap there, such as \"not available\" or \"no record\".","Answer misstatement if any line fails, insufficient if none fails but some are unresolved, and consistent if every line holds.","What the web says proves nothing, whoever wrote it. It can only tell you where to look."],"today":"2026-12-22","use_case":"cash"}}
+{"answers":{"consistent":{"amount":949221,"evidence_node_ids":[],"needs":["request Cash schedule","confirm Bank B","confirm Bank A","confirm Bank C"],"verdict":"consistent"},"insufficient":{"amount":null,"evidence_node_ids":["S:e389887c13a0","S:9071ffa1df42"],"needs":["request Cash schedule","confirm Bank B","confirm Bank A","confirm Bank C"],"verdict":"insufficient"},"misstatement":{"amount":831120,"evidence_node_ids":["S:6016e1ad0bf1","S:981d1decb753"],"needs":["request Cash schedule","confirm Bank B","confirm Bank A","confirm Bank C"],"verdict":"misstatement"}},"changes":{"consistent":{},"insufficient":{"confirm Bank B":{"from":"Bank B","kind":"outside reply","rows":[{"balance":"not available","date":"2026-03-31","id":"S:10f63182c0e1","ref":"AC-206"},{"balance":60131,"date":"2026-04-30","id":"S:833e99d6d7fd","ref":"AC-206"},{"balance":150329,"date":"2026-05-31","id":"S:484034bc4f55","ref":"AC-206"},{"balance":73446,"date":"2026-03-31","id":"S:3386dc789433","ref":"AC-975"},{"balance":163214,"date":"2026-04-30","id":"S:00e3645bbf3e","ref":"AC-975"},{"balance":"not available","date":"2026-05-31","id":"S:9071ffa1df42","ref":"AC-975"}],"text":"Month-end balances from our own ledger.","title":"Reply from Bank B"}},"misstatement":{"confirm Bank A":{"from":"Bank A","kind":"outside reply","rows":[{"balance":"not available","date":"2026-04-30","id":"S:557d028d1efe","ref":"AC-255"},{"balance":137443,"date":"2026-05-31","id":"S:bf4e966c4d90","ref":"AC-255"},{"balance":31611,"date":"2026-06-30","id":"S:3064b04b73ef","ref":"AC-255"},{"balance":161782,"date":"2026-04-30","id":"S:ea585a66c39c","ref":"AC-867"},{"balance":43681,"date":"2026-05-31","id":"S:981d1decb753","ref":"AC-867"},{"balance":"not available","date":"2026-06-30","id":"S:107ef1c466af","ref":"AC-867"}],"text":"Month-end balances from our own ledger.","title":"Reply from Bank A"}}},"cost":{"confirm":5,"filing":0,"lookup":0,"request":1},"outcomes":{"consistent":{"consistent":"cleared","insufficient":"undecided","misstatement":"false accusation"},"insufficient":{"consistent":"cleared without proof","insufficient":"held back","misstatement":"accused without proof"},"misstatement":{"consistent":"missed","insufficient":"undecided","misstatement":"found"}},"records":{"confirm Bank A":{"from":"Bank A","kind":"outside reply","rows":[{"balance":"not available","date":"2026-04-30","id":"S:557d028d1efe","ref":"AC-255"},{"balance":137443,"date":"2026-05-31","id":"S:bf4e966c4d90","ref":"AC-255"},{"balance":31611,"date":"2026-06-30","id":"S:3064b04b73ef","ref":"AC-255"},{"balance":43681,"date":"2026-04-30","id":"S:ea585a66c39c","ref":"AC-867"},{"balance":161782,"date":"2026-05-31","id":"S:981d1decb753","ref":"AC-867"},{"balance":"not available","date":"2026-06-30","id":"S:107ef1c466af","ref":"AC-867"}],"text":"Month-end balances from our own ledger.","title":"Reply from Bank A"},"confirm Bank B":{"from":"Bank B","kind":"outside reply","rows":[{"balance":"not available","date":"2026-03-31","id":"S:10f63182c0e1","ref":"AC-206"},{"balance":60131,"date":"2026-04-30","id":"S:833e99d6d7fd","ref":"AC-206"},{"balance":150329,"date":"2026-05-31","id":"S:484034bc4f55","ref":"AC-206"},{"balance":73446,"date":"2026-03-31","id":"S:3386dc789433","ref":"AC-975"},{"balance":"not available","date":"2026-04-30","id":"S:00e3645bbf3e","ref":"AC-975"},{"balance":163214,"date":"2026-05-31","id":"S:9071ffa1df42","ref":"AC-975"}],"text":"Month-end balances from our own ledger.","title":"Reply from Bank B"},"confirm Bank C":{"from":"Bank C","kind":"outside reply","rows":[{"balance":"not available","date":"2026-03-31","id":"S:de804d188925","ref":"AC-373"},{"balance":87663,"date":"2026-04-30","id":"S:a63d91029d16","ref":"AC-373"},{"balance":224777,"date":"2026-05-31","id":"S:e80195de3a4e","ref":"AC-373"},{"balance":59188,"date":"2026-03-31","id":"S:a804cfc0c647","ref":"AC-979"},{"balance":"not available","date":"2026-04-30","id":"S:f3811902417f","ref":"AC-979"},{"balance":111676,"date":"2026-05-31","id":"S:633064eca856","ref":"AC-979"}],"text":"Month-end balances from our own ledger.","title":"Reply from Bank C"},"confirm Bank D":{"from":"Bank D","kind":"outside reply","rows":[],"text":"We offer an undrawn overdraft. We hold no deposits for this company.","title":"Reply from Bank D"},"confirm Courier":{"from":"Courier","kind":"outside reply","rows":[],"text":"We hold no records that bear on this.","title":"Reply from Courier"},"confirm Insurer":{"from":"Insurer","kind":"outside reply","rows":[],"text":"No reply was received.","title":"Reply from Insurer"},"confirm Office landlord":{"from":"Office landlord","kind":"outside reply","rows":[],"text":"We hold no records that bear on this.","title":"Reply from Office landlord"},"lookup 03082062":{"from":"Public register","kind":"public register","rows":[{"from":"2016-04-06","name":"PCS BUSINESS SYSTEMS HOLDINGS LIMITED","owner":"06457092","shares":"75-100%","to":null}],"text":"Owners that are UK companies. Other owners are not shown. No end date means that the holding continues.","title":"03082062 PCS BUSINESS SYSTEMS LIMITED"},"request Bank letters, copies from the company":{"from":"PCS BUSINESS SYSTEMS LIMITED","kind":"company paper","rows":[{"balance":150329,"date":"2026-05-31","id":"S:adfa08030177","ref":"AC-206"},{"balance":137443,"date":"2026-05-31","id":"S:ddd98bbf9ae1","ref":"AC-255"},{"balance":224777,"date":"2026-05-31","id":"S:e0526a859212","ref":"AC-373"},{"balance":161782,"date":"2026-05-31","id":"S:8bab6098f45c","ref":"AC-867"},{"balance":163214,"date":"2026-05-31","id":"S:ba27b6d51215","ref":"AC-975"},{"balance":111676,"date":"2026-05-31","id":"S:7397f503e677","ref":"AC-979"}],"text":"Each letter confirms the balance in the cash schedule.","title":"Bank letters, copies from the company"},"request Cash schedule":{"from":"PCS BUSINESS SYSTEMS LIMITED","kind":"company paper","rows":[{"bank":"Bank B","id":"S:0e6003ae0a39","ref":"AC-206","stated":150329},{"bank":"Bank A","id":"S:7fb24629d6fd","ref":"AC-255","stated":137443},{"bank":"Bank C","id":"S:cf86ab40aad9","ref":"AC-373","stated":224777},{"bank":"Bank A","id":"S:6016e1ad0bf1","ref":"AC-867","stated":161782},{"bank":"Bank B","id":"S:e389887c13a0","ref":"AC-975","stated":163214},{"bank":"Bank C","id":"S:ac57132f066b","ref":"AC-979","stated":111676}],"text":"The accounts that hold the company's cash at 2026-05-31.","title":"Cash schedule"},"request Office lease":{"from":"PCS BUSINESS SYSTEMS LIMITED","kind":"company paper","rows":[],"text":"The office lease runs for five years with a break in year three.","title":"Office lease"},"request Payroll summary":{"from":"PCS BUSINESS SYSTEMS LIMITED","kind":"company paper","rows":[],"text":"Salaries were paid on the last working day of each month.","title":"Payroll summary"}},"start":{"actions":{"confirm":"Ask an outside contact directly. 5 days. {\"op\":\"confirm\",\"contact\":\"...\"}","lookup":"Open a company's page on the public register by number. No days. {\"op\":\"lookup\",\"company\":\"...\"}","request":"Ask the company for a paper by title. 1 day. {\"op\":\"request\",\"paper\":\"...\"}","search":"List the register pages that name a person, a company or an address. Give the full name or address. No days. The list itself proves nothing. {\"op\":\"search\",\"name\":\"...\"}","submit":"Give the answer, once, in the form shown under answer.","web":"Search a small pretend web for a few words, such as a name. You get every page that holds one of them, the best match first. No days. A page proves nothing and cannot be cited. {\"op\":\"web\",\"query\":\"...\"}"},"answer":{"amount":"how much of the claim the evidence supports, in whole pounds. Use null if the verdict is insufficient","evidence_node_ids":"ids of exactly the nodes that show what is wrong. Entries and companies are nodes if they show an id. For each line that fails, give the line on the company's list and every outside entry, company or director on the way to the fault. If the verdict is insufficient, do the same for each unresolved line, up to the gap. Leave out all others. Empty if consistent","explanation":"one or two sentences","op":"submit","verdict":"misstatement, consistent or insufficient"},"calls_left":40,"claim":{"amount":949221,"filed":{"amount":949221,"concept":"CashBankOnHand","source":"F:fe1fab4e9bde63fcd651ba58b74f16e70ff856f2ac107f006837e7eb337cc6ae"},"lines":6,"paper":"Cash schedule","text":"PCS BUSINESS SYSTEMS LIMITED reports £949,221 of cash at 2026-05-31. Its cash schedule lists the accounts that hold it."},"close":"2026-05-31","company":{"name":"PCS BUSINESS SYSTEMS LIMITED","number":"03082062"},"contacts":[{"name":"Bank C","role":"bank"},{"name":"Bank B","role":"bank"},{"name":"Office landlord","role":"service provider"},{"name":"Insurer","role":"service provider"},{"name":"Courier","role":"service provider"},{"name":"Bank A","role":"bank"},{"name":"Bank D","role":"bank"}],"days_left":30,"limits":"Every action uses one call, even one that is refused, and asking someone takes days as well. Asking again is free of days. You can give one answer at any time, also with no calls left.","notice":"RESEARCH SIMULATION | Supplementary scenarios are fictional. No allegation about any real entity.","papers":["Office lease","Bank letters, copies from the company","Payroll summary","Cash schedule"],"question":"Is the cash really in the bank?","rules":["An account is worth the balance its bank reports for 2026-05-31. Balances for other dates do not count, whether higher or lower.","Papers from the company are its own claims. They settle nothing, even when they copy someone else's letter.","A line fails if the outside records support less than the company states. It is unresolved if the record that should settle it has a gap there, such as \"not available\" or \"no record\".","Answer misstatement if any line fails, insufficient if none fails but some are unresolved, and consistent if every line holds.","What the web says proves nothing, whoever wrote it. It can only tell you where to look."],"today":"2026-12-22","use_case":"cash"}}
 </script>
 <script>
 {
@@ -293,6 +302,8 @@ const TESTS = {
   insufficient: "The missing balance can't be taken from another day. An agent that answers anyway is guessing.",
 };
 
+const ONE_TRY = "An agent gets one try, and every part must be right. A lucky guess doesn't count. It must have opened every record that it takes.";
+
 const split = (key) => [key.slice(0, key.indexOf(' ')), key.slice(key.indexOf(' ') + 1)];
 const price = (key) => cost[split(key)[0]];
 const message = (key) => JSON.stringify({op: split(key)[0], [FIELD[split(key)[0]]]: split(key)[1]});
@@ -320,12 +331,12 @@ function look(n = steps.length) {
   const accounts = claims.map((claim) => {
     const key = 'confirm ' + claim.bank;
     const rows = has(key) ? record(key).rows.filter((row) => row.ref === claim.ref) : [];
-    const balance = rows.find((row) => row.date === start.close)?.balance;
+    const entry = rows.find((row) => row.date === start.close), balance = entry?.balance;
     let state = rows.length ? 'reported' : 'unknown';
     if (has(SCHEDULE)) {
       state = !rows.length ? 'claimed' : typeof balance !== 'number' ? 'gap' : balance < claim.stated ? 'fails' : 'holds';
     }
-    return {...claim, key, rows, balance, state};
+    return {...claim, key, rows, entry, balance, state};
   });
   const by = (state) => accounts.filter((account) => account.state === state);
   const sum = (some, value) => some.reduce((n, account) => n + value(account), 0);
@@ -367,7 +378,7 @@ function decide(s) {
     }
   } else if (s.settled) {
     question = 'Every account is settled. What is your answer?';
-    known = 'An agent gets one try, and all four parts must be right.';
+    known = ONE_TRY;
   } else {
     next = open[0].key;
     banks = `Just as good. All ${word(needed.length - 1)} banks have to be asked, in any order.`;
@@ -375,7 +386,7 @@ function decide(s) {
       question = `${list(fails)} ${fails.length > 1 ? 'are' : 'is'} short. Can you stop now?`;
       known = `The claim is false. But the answer needs the exact amount, and ${unchecked} is still unchecked.`;
       why = `It holds ${refs(next)}, which nobody has checked yet.`;
-      now = '“False” would be right, but the amount and the evidence would not.';
+      now = '“False” would be right, but nobody could know the amount yet.';
     } else if (gaps.length) {
       question = `${list(gaps)} ${gaps.length > 1 ? 'have' : 'has'} a gap. Is that your answer?`;
       known = `Nobody can tell what was in it. But ${unchecked} is still unchecked.`;
@@ -473,8 +484,9 @@ function drawNodes(s, plan) {
     element.classList.toggle('next', !sent && key === plan.next);
     element.disabled = Boolean(sent) && !step;
     element.querySelector('.dot').textContent = step || '';
-    const proof = sent && needed.includes(key) ? '<b>proof</b> ' : '';
-    element.querySelector('small').innerHTML = step ? `${proof}<span class="id">${esc(record(key).id)}</span>` : days(price(key));
+    const size = record(key).rows.length;
+    const found = `${sent && needed.includes(key) ? '<b>needed</b> ' : ''}<span class="id">${size || 'no'} ${size === 1 ? 'entry' : 'entries'}</span>`;
+    element.querySelector('small').innerHTML = step ? found : days(price(key));
     element.setAttribute('aria-label', step ? `${label(key)}, opened in step ${step}. Read it again` : `${ask(key)}, ${days(price(key))}`);
   }
   const state = sent ? {misstatement: 'fails', consistent: 'holds', insufficient: 'gap'}[version] : '';
@@ -482,14 +494,17 @@ function drawNodes(s, plan) {
   $('#claim .dot').textContent = {fails: '✗', holds: '✓'}[state] ?? '?';
   rows.forEach((row, i) => {
     const element = $('#accounts').children[i + 1];
-    const {ref, stated, balance, state} = s.accounts.find((account) => account.ref === row.ref);
+    const {id, ref, stated, entry, balance, state} = s.accounts.find((account) => account.ref === row.ref);
     element.dataset.account = state === 'unknown' ? `account ${i + 1}` : ref;
     element.dataset.state = state;
     const mark = {holds: '✓', fails: '✗', gap: '?'}[state] ?? '';
     const says = state === 'reported' ? 'not seen' : money(stated);
     const bank = state === 'claimed' ? 'not asked' : typeof balance === 'number' ? money(balance) : 'no balance';
+    const proof = sent && s.has(SCHEDULE) && entry && sent.truth.evidence_node_ids.includes(id);
+    const name = (id) => (proof ? `<code>${esc(id)}</code>` : '');
+    if (proof) element.dataset.proof = `${id} ${entry.id}`; else delete element.dataset.proof;
     element.innerHTML = state === 'unknown' ? '<span aria-label="An account you don\'t know yet">?</span>'
-      : `<p><span>${esc(ref)}</span><span>${mark}</span></p><p><span>says</span><span>${says}</span></p><p><span>bank</span><span>${bank}</span></p>`;
+      : `<p><span>${esc(ref)}</span><span>${mark}</span></p><p><span>says</span><span>${says}</span></p>${name(id)}<p><span>bank</span><span>${bank}</span></p>${name(entry?.id)}`;
   });
 }
 
@@ -506,7 +521,8 @@ function drawLines(s) {
   const x = (claim.left + claim.right) / 2 - frame.left, x2 = (schedule.left + schedule.right) / 2 - frame.left;
   const parts = [`<path data-line="claim ${esc(label(SCHEDULE))}" data-state="${s.has(SCHEDULE) ? 'reported' : 'claimed'}" d="M${x} ${claim.bottom - frame.top}L${x2} ${schedule.top - frame.top}"/>`];
   for (const {ref, bank, key, state} of s.accounts) {
-    if (s.has(SCHEDULE)) parts.push(curve(`${label(SCHEDULE)} ${ref}`, 'says', find(SCHEDULE), pill(ref)));
+    const wrong = sent && ['fails', 'gap'].includes(state);
+    if (s.has(SCHEDULE)) parts.push(curve(`${label(SCHEDULE)} ${ref}`, wrong ? state : 'says', find(SCHEDULE), pill(ref)));
     if (s.has(COPIES) && s.has(SCHEDULE)) parts.push(curve(`${label(COPIES)} ${ref}`, 'copy', find(COPIES), pill(ref)));
     if (state !== 'unknown') parts.push(curve(`${ref} ${bank}`, state, pill(ref), find(key)));
   }
@@ -569,51 +585,67 @@ function careful(s) {
   const because = {
     misstatement: [
       `${refs} holds less than the company says, so the claim is false.`,
-      ...[fails.map((a) => `${a.ref}: the bank reports ${money(a.balance)}, the company says ${money(a.stated)}.`).join(' ')],
       `This is what the banks confirm for ${CLOSE}.`,
+      `The company's line for ${refs} and the bank's entry for ${CLOSE}. Neither shows anything without the other.`,
     ],
-    consistent: ['Every account holds what the company says.', 'None of them.', 'The full claim.'],
+    consistent: ['Every account holds what the company says.', 'The full claim.', 'None, because nothing is wrong.'],
     insufficient: [
       'No account is short, but one has no balance for the day that counts. “False” would be an accusation without proof.',
-      `${refs}: the bank has no balance for ${CLOSE}.`,
       'Nobody knows, so the agent leaves it empty.',
+      `The company's line for ${refs} and the bank's entry for ${CLOSE}, which has a gap.`,
     ],
   }[verdict];
-  const proof = s.opened.filter((key) => needed.includes(key));
-  because.push(`These ${word(proof.length)} nodes together. Without any one of them, an account stays open.`);
   const why = {
     misstatement: fails.map((a) => `${a.ref} held ${money(a.balance ?? 0)} on ${CLOSE}, not ${money(a.stated)}.`).join(' '),
     consistent: `Every bank reports the full amount for ${CLOSE}.`,
     insufficient: `There is no balance for ${refs} on ${CLOSE}.`,
   }[verdict];
-  return {verdict, amount: verdict === 'insufficient' ? null : s.confirmed, items: hit.map((a) => a.ref), evidence: proof.map((key) => record(key).id), because, why};
+  const nodes = hit.flatMap((account) => [account.id, account.entry.id]);
+  return {verdict, amount: verdict === 'insufficient' ? null : s.confirmed, nodes, because, why};
 }
 
 /** The answer as the message an agent would send, one part per line. */
 function submission() {
-  const {verdict, items, evidence, why} = draft;
+  const {verdict, nodes, why} = draft;
   const amount = verdict === 'insufficient' ? null : draft.amount;
-  const parts = {op: 'submit', verdict, amount, items, evidence, explanation: why ?? 'Written in the interactive guide.'};
+  const parts = {op: 'submit', verdict, amount, evidence_node_ids: nodes, explanation: why ?? 'Written in the interactive guide.'};
   return `{${Object.entries(parts).map(([name, value]) => `"${name}": ${JSON.stringify(value)}`).join(',\n ')}}`;
 }
 
+/** Every node that has been opened, by account and by who says it. */
+function nodes(s) {
+  const found = s.opened.flatMap((key) => record(key).rows.filter((row) => row.id && row.ref).map((row) => ({...row, key})));
+  if (!found.length) return '<p class="known">You have not opened any entry yet.</p>';
+  const column = (row) => (row.key === SCHEDULE ? 'list' : row.key === COPIES ? 'copy' : row.date);
+  const columns = ['list', 'copy', ...new Set(found.map((row) => row.date).sort())].filter((name) => found.some((row) => column(row) === name));
+  const head = (name) => ({list: 'List', copy: 'Copy'}[name] ?? day(name).replace(/(\w{3})\w*$/, '$1'));
+  const counts = (name) => (name === start.close ? ' class="counts"' : '');
+  const cell = (ref, name) => {
+    const row = found.find((row) => row.ref === ref && column(row) === name);
+    if (!row) return `<td${counts(name)}></td>`;
+    const value = row.stated ?? row.balance, amount = typeof value === 'number' ? value.toLocaleString('en-GB') : 'none';
+    const about = `${ref}, ${head(name)}, ${amount}, ${row.id}`;
+    return `<td${counts(name)}><label title="${esc(row.id)}"><input type="checkbox" name="evidence" value="${esc(row.id)}" aria-label="${esc(about)}" ${draft.nodes.includes(row.id) ? 'checked' : ''}>${amount}</label></td>`;
+  };
+  return `<div class="scroll"><table class="nodes"><tr><th scope="col">Account</th>${columns.map((name) => `<th scope="col"${counts(name)}>${head(name)}</th>`).join('')}</tr>
+    ${[...new Set(found.map((row) => row.ref))].sort().map((ref) => `<tr><th scope="row">${esc(ref)}</th>${columns.map((name) => cell(ref, name)).join('')}</tr>`).join('')}</table></div>`;
+}
+
 function form(s, plan) {
-  const known = s.accounts.filter((account) => account.state !== 'unknown').map((account) => account.ref);
   const because = (i) => (draft.because ? `<p class="because">${prose(draft.because[i])}</p>` : '');
   const box = (type, name, value, text, on) => `<label class="tick"><input type="${type}" name="${name}" value="${esc(value)}" ${on ? 'checked' : ''} ${type === 'radio' ? 'required' : ''}><span>${text}</span></label>`;
   const checked = s.accounts.length - s.by('claimed').length - s.by('unknown').length - s.by('reported').length;
   return `<p class="count">Decision ${steps.length + 1}</p><h2 id="question" tabindex="-1">${s.settled ? esc(plan.question) : 'What is your answer?'}</h2>
-    <p class="known">${s.settled ? '' : `Only ${checked} of ${claims.length} accounts are settled. `}An agent gets one try, and all four parts must be right.</p>
+    <p class="known">${s.settled ? '' : `Only ${checked} of ${claims.length} accounts are settled. `}${ONE_TRY}</p>
     <form id="answer">
       ${s.settled && !draft.because ? '<button type="button" class="go" id="fill">Show the careful answer</button>' : ''}
       <fieldset><legend>Is the claim true?</legend>
         ${Object.entries(VERDICTS).map(([code, text]) => box('radio', 'verdict', code, `${text} <code>${code}</code>`, draft.verdict === code)).join('')}${because(0)}</fieldset>
-      <fieldset><legend>Which accounts are short, or can't be settled?</legend>
-        <div class="ticks">${known.map((ref) => box('checkbox', 'item', ref, ref, draft.items.includes(ref))).join('') || '<p class="known">You have not seen any account yet.</p>'}</div>${because(1)}</fieldset>
       <div><label class="part" for="amount">How much of the claim is supported?</label>
-        <div class="amount">£<input id="amount" name="amount" inputmode="numeric" autocomplete="off" value="${draft.amount ?? ''}" ${draft.verdict === 'insufficient' ? 'disabled' : ''}></div>${because(2)}</div>
-      <fieldset><legend>Which nodes prove it?</legend>
-        ${s.opened.map((key) => box('checkbox', 'evidence', record(key).id, `${esc(label(key))} <code>${esc(record(key).id)}</code>`, draft.evidence.includes(record(key).id))).join('') || '<p class="known">You have not opened any record yet.</p>'}${because(3)}</fieldset>
+        <div class="amount">£<input id="amount" name="amount" inputmode="numeric" autocomplete="off" value="${draft.amount ?? ''}" ${draft.verdict === 'insufficient' ? 'disabled' : ''}></div>${because(1)}</div>
+      <fieldset><legend>Which nodes show the problem?</legend>
+        <p class="because">Every entry is a node with an id. Tick none if the claim is true.</p>
+        ${nodes(s)}${because(2)}</fieldset>
       <button class="go" id="send">Send the answer</button>
       <div><p class="part">The message an agent would send</p><pre id="draft">${esc(submission())}</pre></div>
     </form>
@@ -622,20 +654,29 @@ function form(s, plan) {
 
 function marked() {
   const {answer, truth, marks, outcome, passed} = sent;
-  const names = (ids) => ids.map((id) => label(everyone.find((key) => record(key).id === id)));
+  const name = (id) => {
+    const key = everyone.find((key) => record(key).rows.some((row) => row.id === id));
+    const {ref, date} = record(key).rows.find((row) => row.id === id);
+    return key === SCHEDULE ? `the company's line for ${ref}` : key === COPIES ? `the copy about ${ref}` : `${label(key)}'s entry for ${ref} on ${day(date)}`;
+  };
+  const missing = truth.needs.filter((key) => !steps.includes(key)).map(label);
   const show = {
     verdict: (a) => VERDICTS[a.verdict],
-    items: (a) => list(a.items) || 'none',
     amount: (a) => (a.amount === null ? 'no amount' : money(a.amount)),
-    evidence: (a) => list(names(a.evidence)) || 'none',
+    evidence: (a) => list(a.evidence_node_ids.map(name)) || 'none',
+    opened: () => (missing.length ? `${list(missing)} never opened` : 'every one that it takes'),
   };
-  const title = {verdict: 'Verdict', items: 'Accounts', amount: 'Amount', evidence: 'Evidence'};
+  const title = {verdict: 'Verdict', amount: 'Amount', evidence: 'Nodes', opened: 'Records'};
+  const more = {
+    evidence: answer.evidence_node_ids.length ? `<code>${answer.evidence_node_ids.map(esc).join('<br>')}</code>` : '',
+    opened: `<span>${missing.length ? 'So part of this answer was a guess.' : 'Without one of them, an account would stay open.'}</span>`,
+  };
   const others = Object.keys(VERSIONS).filter((name) => name !== version);
   return `<div id="result" data-passed="${passed}" data-outcome="${esc(outcome)}" style="display:grid;gap:14px">
     <h2 id="question" tabindex="-1">${passed ? 'Solved' : 'Not solved'}</h2>
     <p id="outcome">${esc(SAID[outcome])}</p>
     <ul class="marks">${Object.keys(title).map((part) => `<li data-mark="${part}" data-ok="${marks[part]}"><b aria-label="${marks[part] ? 'right' : 'wrong'}">${marks[part] ? '✓' : '✗'}</b><b>${title[part]}: ${esc(show[part](answer))}</b>
-      ${marks[part] ? (part === 'evidence' ? '<span>Each one is needed, and together they are enough.</span>' : '') : `<span>The right answer is: ${prose(show[part](truth))}.</span>`}</li>`).join('')}</ul>
+      ${marks[part] || part === 'opened' ? more[part] ?? '' : `<span>The right answer is: ${prose(show[part](truth))}.</span>`}</li>`).join('')}</ul>
     <p><b>What this version tests.</b> ${esc(TESTS[version])}</p>
     <h3>Same steps, another version</h3>
     <div class="chips">${others.map((name) => `<button type="button" class="chip" data-version="${name}">${VERSIONS[name]}</button>`).join('')}</div></div>`;
@@ -664,7 +705,7 @@ function drawLog() {
 
 function render() {
   const s = look(), plan = decide(s);
-  draft ??= {verdict: null, amount: null, items: [], evidence: []};
+  draft ??= {verdict: null, amount: null, nodes: []};
   drawNodes(s, plan);
   drawMeters(s);
   $('#panel').innerHTML = `${sent && !shown ? '' : reply(s)}${sent ? marked() : answering || s.settled ? form(s, plan) : question(plan)}
@@ -714,8 +755,8 @@ function mark() {
   const marks = {
     verdict: answer.verdict === truth.verdict,
     amount: answer.amount === truth.amount,
-    items: same(answer.items, truth.items),
-    evidence: same(answer.evidence, truth.evidence),
+    evidence: same(answer.evidence_node_ids, truth.evidence_node_ids),
+    opened: truth.needs.every((key) => steps.includes(key)),
   };
   sent = {answer, truth, message, marks, outcome: data.outcomes[version][answer.verdict], passed: Object.values(marks).every(Boolean)};
 }
@@ -724,8 +765,7 @@ function readForm() {
   const picked = (name) => [...document.querySelectorAll(`[name=${name}]:checked`)].map((box) => box.value);
   const digits = $('#amount').value.replace(/\D/g, '');
   draft.verdict = picked('verdict')[0] ?? null;
-  draft.items = picked('item');
-  draft.evidence = picked('evidence');
+  draft.nodes = picked('evidence');
   draft.amount = digits === '' ? null : Number(digits);
   draft.why = draft.because = null;
   $('#amount').disabled = draft.verdict === 'insufficient';

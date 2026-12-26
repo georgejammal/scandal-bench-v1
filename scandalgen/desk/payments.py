@@ -8,7 +8,7 @@ from typing import NamedTuple
 
 from .families import Draft, by_ref
 from .rules import MAJORITY, in_force
-from .world import Line, World, owner, register_entry, register_page
+from .world import Line, World, invented_entry, owner, register_page
 
 COLOURS = "Amber Black Blue Brown Copper Gold Green Grey Iron Red Silver White".split()
 THINGS = "anvil basket bobbin buckle hinge kettle ladder latch satchel spindle thimble".split()
@@ -76,7 +76,7 @@ class Cast:
         records = self.w.records
         number = next(n for n in self.numbers if ("lookup", n) not in records)
         name, address = name or next(self.firms) + " (simulated)", address or next(self.homes)
-        page = register_entry(number, name, sorted(rows, key=since), OWNERS)
+        page = invented_entry(number, name, sorted(rows, key=since), OWNERS)
         records["lookup", number] = {**page, "address": address}
         return Firm(number, name, address)
 
@@ -88,7 +88,7 @@ class Cast:
             seats.append(seat(self.guest, long_ago(w), w.before(360, 900)))
         else:
             seats = [seat(self.insider, long_ago(w)), seat(self.guest, lately(w))]
-        seats = sorted([*seats, seat(self.colleague, long_ago(w))], key=since)
+        seats = w.entries(key, sorted([*seats, seat(self.colleague, long_ago(w))], key=since))
         page = w.records.get(key) or register_page(w.graph, w.number)
         w.records[key] = {**page, "text": page["text"] + BOARD, "rows": page["rows"] + seats}
         return seats
@@ -120,7 +120,7 @@ class Stake(NamedTuple):
     """Who was behind a company that got a payment. Two of the rows can trade places with `mine`."""
 
     firm: Firm
-    chain: list[str]  # register numbers from that company up to the last one
+    key: tuple  # the page with the rows, of that company or of one above it
     mine: dict  # the owner on every payment day
     bad: dict | None  # a director who owned it at another time
     gap: dict  # a time when nobody disclosed the owner
@@ -153,11 +153,10 @@ def stake(cast, kind, days, steps=0, name=None):
         minority, address = [held(director, "25-50%", long_ago(w))], director["address"]
     mine, bad, gap = (held(x, band, *spans[i]) for x, i in zip((now, other, NOBODY), turns))
     firm = cast.company([mine, bad, gap, *minority], name, address)
-    chain = [firm.number]
+    key = "lookup", firm.number
     for shares in ("50-75%", "75-100%")[:steps]:
         firm = cast.company([owner(firm.number, firm.name, shares, long_ago(w))])
-        chain.insert(0, firm.number)
-    return Stake(firm, chain, mine, bad if other in cast.serving else None, gap)
+    return Stake(firm, key, mine, bad if other in cast.serving else None, gap)
 
 
 def payments(w: World):
@@ -172,7 +171,6 @@ def payments(w: World):
     again = rng.choice([kind for kind in range(ORDINARY) if kind != DIVERTED])
     refs = iter(w.refs("PY", len(kinds) + 4))
     lines, replies = [], ([], [])
-    climbs = {}  # who got money, as name and address -> register numbers from there upwards
 
     def pay(turn, supplier, payee, day, stated=0):
         """List a payment and let its service say where it went. Without a value it came back."""
@@ -193,21 +191,18 @@ def payments(w: World):
         days, other = (some_day(), some_day()), None  # the second one if the money came back
         found = stake(cast, kind, days, rng.randint(1, 2) if kind == HIDDEN else kind in stepped)
         firm, supplier = found.firm, found.firm.name
-        climbs[firm.name, firm.address] = found.chain
         if kind == DIVERTED:
             # The money went to another company than the supplier on the list. A second company of
             # the same name was paid as well and sent the money back. A director owned that one.
             supplier = cast.company([held(cast.person(), "75-100%", long_ago(w))]).name
-            twin = stake(cast, TWIN, days, name=firm.name)
-            climbs[twin.firm.name, twin.firm.address] = twin.chain
-            other = pay(turn, supplier, twin.firm.payee, days[1])
+            twin = stake(cast, TWIN, days, name=firm.name).firm
+            other = pay(turn, supplier, twin.payee, days[1])
         if kind == again:
             pay(turn, supplier, firm.payee, days[1])
         row = pay(turn, supplier, firm.payee, days[0], stated)
         sent[turn].append(Line(row["ref"], keys[turn], row, other, None, stated))
-        key = "lookup", found.chain[-1]
         bad = None if other else found.bad  # one fault is enough for the diverted payment
-        owned.append(Line(row["ref"], key, found.mine, bad, found.gap, stated))
+        owned.append(Line(row["ref"], found.key, found.mine, bad, found.gap, stated))
 
     # Each service has lost track of one payment that came back.
     for turn, service in enumerate(services[:2]):
@@ -235,16 +230,6 @@ def payments(w: World):
     for service, rows in zip(services, replies):
         w.reply(service, "payment service", text, by_ref(rows))
     w.reply(services[2], "payment service", "This company opened an account and never used it.")
-
-    def evidence(hit):
-        """The board, and every page from whoever got a payment up to a person."""
-        pages = [w.number]
-        for line in sent[0] + sent[1]:
-            row = hit.get(line.ref, line.row)
-            row = row if "paid_to" in row else line.row
-            pages += climbs.get((row["paid_to"], row["address"]), [])
-        return keys + [("lookup", number) for number in pages]
-
     return Draft(
         paper=title,
         claim=f"{w.name} reports {goods} worth £{w.filed:,} at {w.close}. It says that none of the "
@@ -268,10 +253,11 @@ def payments(w: World):
             "A payment is unresolved if its recipient is not available, or if the climb meets an "
             "owner who is not disclosed on that day.",
             "Returned payments came back and are outside the claim.",
+            "Cite a payment to a director's company by its line, by the payment service's entry, "
+            "by every company on the climb and by the director's entry on the board.",
         ],
         fails=[line for line in sent[0] + sent[1] if line.bad]
         + [x for i, x in enumerate(owned) if x.bad and (i == HIDDEN or rng.random() < 0.5)],
         gaps=w.one_from_each(rng.sample([*sent, owned, owned], rng.randint(1, 2))),
         moves=("owner", "born", "address", "paid_to", "date"),
-        evidence=evidence,
     )

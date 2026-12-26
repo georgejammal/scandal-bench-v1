@@ -11,7 +11,6 @@ from scandalgen.desk.session import COST, FIELD
 from scandalgen.model import encode, guard
 
 CASE = "03082062", "cash", 1  # company, use case and seed, as in docs/use-cases.md
-KEY = b"guide"  # keeps the record ids the same, which normally change with every session
 BLOCK = re.compile(r'(<script type="application/json" id="case">\n).*?(\n</script>)', re.DOTALL)
 
 
@@ -19,17 +18,16 @@ def export(graph):
     """The opening message, every record once, what differs between versions, and the answers."""
     company, use_case, seed = CASE
     cases = generate(graph, company, use_case, seed=seed).cases
-    start = Desk(cases["consistent"], key=KEY).start()
+    start = Desk(cases["consistent"]).start()
     asks = [("request", title) for title in start["papers"]]
     asks += [("confirm", contact["name"]) for contact in start["contacts"]]
     asks += [("lookup", start["company"]["number"])]
     records, answers = {}, {}
     for version, case in cases.items():
-        desk = Desk(case, key=KEY, days=1000)
+        desk = Desk(case, days=1000)
         opened = {(op, name): desk.handle({"op": op, FIELD[op]: name}) for op, name in asks}
         records[version] = {" ".join(key): reply["record"] for key, reply in opened.items()}
-        evidence = [opened[key]["record"]["id"] for key in case.answer["evidence"]]
-        answers[version] = {**case.answer, "evidence": evidence}
+        answers[version] = {**case.answer, "needs": [" ".join(key) for key in case.answer["needs"]]}
     plain = records["consistent"]
     return dict(
         start=start,
