@@ -317,3 +317,52 @@ class Sessions(unittest.TestCase):
         self.assertFalse(result["passed"])
         self.assertFalse(result["checks"]["coverage"])
         self.assertTrue(result["checks"]["verdict"])
+
+    def extra(self, records):
+        with sqlite3.connect(self.path / "acts") as d:
+            for row in records:
+                code = row.pop("row")
+                kind = row.pop("kind")
+                for no in row.get("companies", [row.get("company")]):
+                    d.execute("insert into party values(?,?)", (code, no))
+                d.execute(
+                    "insert into data values(?,?,?,?)",
+                    (code, kind, "H", json.dumps(row)),
+                )
+        self.s.ledger.cache_clear()
+
+    def test_other_grant_recipient(self):
+        self.extra([grant(B, "Z")])
+        base = Reader(self.s, world(self.s, dict(self.plan, page_size=8), False))
+        self.assertNotIn(D, base.ask("search", "G23:WTEST")["items"])
+        w = world(
+            self.s, dict(self.plan, change={"assign": "Z", "to": D}, page_size=8), True
+        )
+        r = Reader(self.s, w)
+        self.assertEqual(r.ask("document", "Z")["company"], D)
+        self.assertIn(D, r.ask("search", "G23:WTEST")["items"])
+        self.assertNotIn(D, base.ask("search", "G23:WTEST")["items"])
+        self.assertEqual(
+            [row["row"] for row in r.ask("index", "G23:" + D)["items"]], ["Z"]
+        )
+        self.assertEqual(
+            [row["row"] for row in r.ask("index", "G23:" + B)["items"]], ["X"]
+        )
+
+    def test_full_process_reassignment(self):
+        self.extra([procurement("bid", [B, C], "L"), procurement("award", [B], "M")])
+        change = {"process": "abc", "old": B, "to": D}
+        v = world(self.s, dict(self.plan, change=change, page_size=8), True)
+        r = Reader(self.s, v)
+        self.assertEqual(r.ask("document", "L")["companies"], [D, C])
+        self.assertEqual(r.ask("document", "M")["companies"], [D])
+        self.assertEqual(
+            [x["row"] for x in r.ask("index", "F:" + D)["items"]], ["L", "M"]
+        )
+        self.assertNotIn(B, r.ask("search", "F:WTEST")["items"])
+        self.assertEqual(r.ask("search", "F:WTEST")["items"], [C, D])
+        self.assertEqual(
+            next(x for x in r.ledger(C) if x["row"] == "L")["companies"], [D, C]
+        )
+        with self.assertRaises(Infeasible):
+            world(self.s, dict(self.plan, change=dict(change, to=C)), True)

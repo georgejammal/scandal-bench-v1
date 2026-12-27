@@ -54,8 +54,29 @@ def directory(source):
     return source.catalogue
 
 
-def ask(reader, op, code, offset):
+def effective_directory(reader):
+    if hasattr(reader, "postings"):
+        return reader.postings
     d = directory(reader.source)
+    link = reader.view["change"].get("replace")
+    if link:
+        d = d.copy()
+        for no in [link["from"], link["to"]]:
+            present = {portal(r) for r in reader.ledger(no)}
+            for term in keys(reader.source.firm(no)):
+                for channel in PORTS:
+                    numbers = set(d.get((channel, term), []))
+                    if channel in present:
+                        numbers.add(no)
+                    else:
+                        numbers.discard(no)
+                    d[channel, term] = sorted(numbers)
+    reader.postings = d
+    return d
+
+
+def ask(reader, op, code, offset):
+    d = effective_directory(reader)
 
     def profile(no):
         co = reader.source.firm(no)
@@ -157,7 +178,7 @@ def completeness(reader, commands):
         terms = keys(reader.source.firm(no))
         for p in PORTS:
             if no in profiles and any(
-                not directory(reader.source).get((p, k)) for k in terms
+                not effective_directory(reader).get((p, k)) for k in terms
             ):
                 continue
             if done("index", p + ":" + no) is not None:

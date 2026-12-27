@@ -50,6 +50,49 @@ def world(s, plan, plant):
             ).fetchone()[0]
         guard(not other, "conflicting declaration")
         view["change"] = {"edge": e, "since": new}
+    elif "assign" in c or "process" in c:
+        target = c["to"]
+        if "assign" in c:
+            original = Reader(s, view).ask("document", c["assign"])
+            guard(
+                original["kind"] == "grant" and original["pence"] > 0,
+                "need a positive grant",
+            )
+            before = original["company"]
+            rows = [original]
+            guard(
+                any(
+                    r["row"] != original["row"]
+                    and r.get("scheme") == original["scheme"]
+                    and r.get("fy") == original["fy"]
+                    and r["pence"] > 0
+                    for r in s.ledger(before)
+                ),
+                "no other source award",
+            )
+        else:
+            before = c["old"]
+            rows = [r for r in s.ledger(before) if r.get("ocid") == c["process"]]
+            guard(
+                rows
+                and not any(r.get("ocid") == c["process"] for r in s.ledger(target)),
+                "already in process or missing party",
+            )
+        now = s.firm(target)
+        sic = (s.firm(before)["industry"] or "")[:2]
+        guard(
+            before != target
+            and now["status"] == "Active"
+            and sic.isdigit()
+            and (now["industry"] or "")[:2] == sic,
+            "incompatible substitution",
+        )
+        for r in rows:
+            dates = [r.get(k) for k in ("deadline", "date") if r.get(k)]
+            guard(dates and birth(now) <= min(dates), "impossible substitution date")
+        view["change"] = {
+            "replace": {"from": before, "to": target, "rows": [r["row"] for r in rows]}
+        }
     else:
         a, b = [Reader(s, view).ask("document", i) for i in c["swap"]]
         guard(

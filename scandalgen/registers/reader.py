@@ -110,6 +110,17 @@ class Reader:
         update = change.get("move", {})
         rows = [r for r in self.source.ledger(no) if r["row"] not in update]
         rows.extend(self.ask("document", key) for key, co in update.items() if co == no)
+        if "replace" in change:
+            link = change["replace"]
+            if no == link["from"]:
+                rows = [r for r in rows if r["row"] not in link["rows"]]
+            elif no == link["to"]:
+                rows.extend(self.ask("document", key) for key in link["rows"])
+            else:
+                rows = [
+                    self.ask("document", r["row"]) if r["row"] in link["rows"] else r
+                    for r in rows
+                ]
         return sorted(rows, key=lambda r: r["row"])
 
     def ask(self, op, key=None):
@@ -137,6 +148,14 @@ class Reader:
             move = self.view.get("change", {}).get("move", {})
             if key in move:
                 row["company"] = move[key]
+            link = self.view["change"].get("replace")
+            if link and key in link["rows"]:
+                if "company" in row:
+                    row["company"] = link["to"]
+                else:
+                    row["companies"] = [
+                        link["to"] if x == link["from"] else x for x in row["companies"]
+                    ]
             return row
         name, sep, tail = key.rpartition("/")
         if not sep or not tail.isdigit():
