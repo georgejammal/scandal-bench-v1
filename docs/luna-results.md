@@ -2,7 +2,7 @@
 
 This is a development history of graded GPT-6 Luna investigations at extra-high effort. Every adverse case is a simulation. No inference of misconduct follows from the underlying public data.
 
-**26 of 36 distinct cases passed every check. 32 of 36 verdicts were correct.** Of 22 positive plants, Luna identified 19 as adverse and passed all requirements on 15. The 36 cases use **13 distinct focal company numbers**. The 22 positive cases cover 11 of those companies. Luna fully proved at least one positive case on 9 of them. The same company can have both successes and failures on different tasks.
+**26 of 37 distinct cases passed every check. 32 of 37 verdicts were correct.** Of 23 positive plants, Luna identified 19 as adverse and passed all requirements on 15. The 37 cases use **13 distinct focal company numbers**. The 23 positive cases cover 11 of those companies. Luna fully proved at least one positive case on 9 of them. The same company can have both successes and failures on different tasks.
 
 These sets mix multiple task designs, selectively difficult cases and matched controls. Do not interpret the pooled ratio as a population estimate.
 
@@ -18,8 +18,9 @@ These sets mix multiple task designs, selectively difficult cases and matched co
 | Additional balance cases | 3 | 3 | 3 | 1 | 1 | 1 |
 | Indirect resale | 1 | 1 | 1 | 1 | 1 | 1 |
 | Secured resale | 1 | 0 | 1 | 1 | 1 | 0 |
-| All distinct cases | 36 | 26 | 32 | 22 | 19 | 15 |
-| All attempts including two other Q1 views | 38 | 27 | 34 | 22 | 19 | 15 |
+| Level 3 open investigation | 1 | 0 | 0 | 1 | 0 | 0 |
+| All distinct cases | 37 | 26 | 32 | 23 | 19 | 15 |
+| All attempts including two other Q1 views | 39 | 27 | 34 | 23 | 19 | 15 |
 
 ## Counting rules
 
@@ -71,9 +72,12 @@ The two digests identify the exact local submission and the grader output. Only 
 | H3 | Covered | Covered | Pass | `1773504e640c` | `2c56f4cab38e` |
 | F1 | Adverse | Adverse | Pass | `63af8721b392` | `7a48f4beb954` |
 | G1 | Adverse | Adverse | Fail | `faa27e4891bd` | `c676417f00fd` |
+| L3A | Adverse | Open | Fail | `00dc26fbfa9e` | `b8f772f0bf33` |
 
 ## Interpretation
 
 The [original portfolio and recovery](investigation.md#trial-history), [sparse discovery](discovery.md#pilot-observations) and [linkage](linkage-pilot.md) runs all passed. In the [uncertainty study](uncertainty-pilot.md), J returned the right links inside an extra object. The [payment pilot](payments-pilot.md) records the missed archive pages, including the extra Q1 copy condition.
 
 The [confirmation study](confirmation-pilot.md) separates actual financial answers from the stronger requirement to handle all possible reply paths. The [paired-balance study](balances-pilot.md) reports the deliberately positive selection and the three additional companies separately. The [multi-source investigation](dossier.md) describes the actual public evidence, invented additions, controls, and executable interface.
+
+The [Level 3 pilot](level3.md#blind-trial-l3a) reused the focal company from the resale study. The first submission supplied sufficient citations for all 36 pools. It established one exposure but missed the other and concluded that the claim was undecidable. This counts as a wrong verdict. Only one version was tested with Luna.

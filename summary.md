@@ -1,6 +1,14 @@
 # ScandalBench generator · implementation and review
 
-Across **36 distinct development cases on 13 focal companies**, GPT-6 Luna at extra-high effort passed every requirement on 26 and returned the right verdict on 32. Of 22 simulated positive plants it identified 19 and fully proved 15. Two were incorrectly cleared and one received no verdict. The [Luna case ledger](docs/luna-results.md) counts two extra views of one ledger separately, giving 38 total attempts. The designs, budgets and selection rules differ. These figures describe a development history. The [eight paired-balance investigations](docs/balances-pilot.md) include five deliberately hard positive trials and three follow-up suppliers.
+Across **37 distinct development cases on 13 focal companies**, GPT-6 Luna at extra-high effort passed every requirement on 26 and returned the right verdict on 32. Of 23 simulated positive plants it identified 19 and fully proved 15. Of the four remaining plants, two were incorrectly cleared, one was called inconclusive and one received no verdict. The [Luna case ledger](docs/luna-results.md) counts two extra views of one ledger separately, giving 39 total attempts. The designs, budgets and selection rules differ. These figures describe a development history. The [eight paired-balance investigations](docs/balances-pilot.md) include five deliberately hard positive trials and three follow-up suppliers.
+
+## Level 3 follow-up
+
+[The latest investigation](docs/level3.md) starts with the company and the reporting cutoff. A real UK registry snapshot is joined to 37,544 supplementary records and pointers with 56,951 links. The overlay adds 990 simulated publications across 38 real company identities. The investigator searches through a compiled client with 250 metered requests. No company is invented. This is a sector-specific development case.
+
+The plant changes which draw is restricted by an executed variation. One interpretation of a missing group migration record leaves a resale exposure of £4,636.47. The other leaves a £2,403.80 collateral shortfall. The statement fails under either interpretation even though each book can be explained on its own. The hand-written solver proves every version in 224 calls. A second search strategy passes in 167 calls. The itemized route takes 562. The public repository contains the implementation, tests and aggregate results. Raw records, company-specific simulations and investigator transcripts stay private.
+
+In [the first blind trial](docs/level3.md#blind-trial-l3a) Luna used 243 of 250 calls and supplied sufficient evidence for all 36 pools. Its answer established the resale exposure exactly but omitted the collateral shortfall, giving a lower bound of zero and the wrong verdict. A separate calculation from its cited records confirmed the positive lower bound. One selected trial cannot establish a failure rate.
 
 ## Company, procurement and site evidence
 

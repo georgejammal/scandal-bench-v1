@@ -1,5 +1,11 @@
 # ScandalBench development plan
 
+## Level 3 investigation
+
+The [initial implementation](docs/level3.md) tests discovery and joint reasoning over two books. Freeze the input digest, executable, code revision, one selected version and budget before each trial. Use a clean worker with no previous conversation or feedback. Record the verdict, amount, affected pools, citations, retrieval failures and strict grade separately.
+
+Before a held-out evaluation, split cases by company group and public contract. Keep all versions and seeds sharing anchors together. Balance the three verdicts in advance. Compare the same accounting problem with and without an explicit directory of relevant publications to separate search difficulty from reasoning difficulty. Check for shortcuts from document counts, titles, ordering and terminology, then freeze the design before evaluating new firms.
+
 ## Multi-source investigation
 
 The [resale track](docs/dossier.md) tests effective dates, gross versus commission, returns and seller financing jointly. Match recourse counts and funding totals within books. Retain one freeze for direct and indirect lookup comparisons. Check shortcuts, the executable path, and alternative monetary routings before launching a blind run. Distinguish added context from evidence that changes the answer. Keep versions of one portfolio in one split.

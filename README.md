@@ -6,6 +6,10 @@ Generate and verify **fictional financial reconciliation exercises** over a read
 
 [Luna case ledger](docs/luna-results.md) · [Implementation and worked examples](summary.md) · [Development plan](PLAN.md) · [Contributor guide](CONTRIBUTING.md) · [Source notes](DATA.md)
 
+## Level 3 open investigation
+
+[Start with a single company and a 250-request budget](docs/level3.md). The investigator has to find the reporting standard, the other publishers and the evidence. A disputed migration affects both resale revenue and pledged receivables. Each book can look defensible in isolation. Can one interpretation explain both? The executable and deterministic grader support three matched versions.
+
 ## Compound resale investigation
 
 Start with [two £100 sales and one disputed deposit](docs/dossier.md#two-loads-and-a-disputed-deposit). The [multi-source dossier](docs/dossier.md) connects the company graph to payments, procurement histories and the English waste register. Trace earnings rights and group financing across 120 hypothetical resale claims. The same books, gross funding and reserve support three different conclusions depending on which advances cover which claims. The [escrow extension](docs/dossier.md#escrow-and-independent-confirmations) also requires a strategy for verifying the buyer’s own collateral.
