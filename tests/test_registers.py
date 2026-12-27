@@ -548,3 +548,100 @@ class Sessions(unittest.TestCase):
         self.assertEqual(run("client", self.path), 0)
         with self.assertRaises(Infeasible):
             run("serve", folder, folder)
+
+
+class Crosschecks(unittest.TestCase):
+    def test_joint_lots_expired_grants_and_competitions(self):
+        rows = [
+            procurement("bid", [B, C], "1"),
+            procurement("bid", [C, D], "2"),
+            procurement("bid", [A], "3"),
+            dict(procurement("bid", [D], "4"), status="withdrawn"),
+            dict(procurement("bid", [D], "5"), lots=["09"]),
+            procurement("award", [B, C], "6"),
+            procurement("award", [D], "7"),
+            dict(procurement("award", [A], "8"), status="revoked"),
+            dict(procurement("award", [A], "9"), date="2027-01-01"),
+            dict(project(B, "10", "s"), lead="No"),
+            project(C, "11", "s"),
+            project(A, "12", "x"),
+            dict(project(B, "13", "s"), status="Draft"),
+            grant(B, "14"),
+            grant(B, "15", -201),
+            grant(A, "16"),
+            dict(grant(D, "17"), date=None),
+        ]
+        links = {A: [edge(A, n) for n in (B, C, D)]}
+        result = oracle(A, 1, links, rows)
+        self.assertEqual(result["pairs"]["partner"], [[B, C]])
+        self.assertEqual(result["pairs"]["seat"], [[B, C], [B, D], [C, D]])
+        self.assertEqual(result["pairs"]["bid"], [[A, B], [A, C], [A, D]])
+        self.assertEqual(result["pairs"]["grant"], [])
+        self.assertEqual(result["pairs"]["lead"], [[A, C]])
+        events = [
+            (n, r)
+            for r in rows
+            if (t := observed(r)) and "2021-04-01" <= t < "2026-12-23"
+            for n in r.get("companies", [r.get("company")])
+        ]
+        self.assertEqual(conflicts(events, 1), result)
+
+    def test_alternate_paths_and_expirations(self):
+        from scandalgen.registers.sensitivity import investigate, verify
+        from scandalgen.registers.solve import walk
+
+        bad = dict(edge(A, C), rights=["ownership-of-shares-25-to-50-percent"])
+        links = {
+            A: [
+                edge(A, B),
+                bad,
+                edge(A, D),
+                edge(A, C, None),
+                edge(A, C, "2020-01-01", "2020-12-12"),
+            ],
+            B: [edge(B, C)],
+            C: [edge(C, A)],
+            D: [edge(D, C, "2023-01-01")],
+        }
+
+        def read(cmd):
+            _, n = cmd.split()
+            return {"items": links[n], "next": None}
+
+        periods, _ = walk(read, A)
+        self.assertEqual(set(periods), {A, B, C, D})
+        rows = [grant(C, "x"), grant(A, "y")]
+        a = oracle(A, 0, links, rows)
+        self.assertEqual(a["minimum"], 1)
+        self.assertEqual(verify(A, links, rows, 0, a), {})
+        self.assertEqual(
+            investigate(
+                A,
+                [e for edges in links.values() for e in edges],
+                [(r["company"], r) for r in rows],
+                0,
+                a,
+            ),
+            {},
+        )
+
+    def test_credit_disappears_earlier_than_amount(self):
+        from scandalgen.registers.sensitivity import investigate, verify
+
+        links = {A: [edge(A, B), edge(A, C)]}
+        rows = [
+            grant(A, "1"),
+            dict(grant(B, "2"), date="2023-07-02"),
+            dict(grant(B, "3", -220), date="2023-07-01"),
+            grant(C, "4"),
+        ]
+        a = oracle(A, 0, links, rows)
+        self.assertEqual(a["minimum"], 1)
+        self.assertEqual(a["pairs"]["grant"], [[A, C]])
+        delayed = {A: [edge(A, B, "2023-07-02"), edge(A, C)]}
+        self.assertEqual(oracle(A, 0, delayed, rows)["minimum"], 2)
+        b = verify(A, links, rows, 0, a)
+        self.assertEqual(
+            b, investigate(A, links[A], [(r["company"], r) for r in rows], 0, a)
+        )
+        self.assertEqual(b, {f"{A}/{C}/2020-01-01": "2023-04-02"})
