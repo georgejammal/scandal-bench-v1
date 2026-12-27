@@ -72,6 +72,13 @@ def ask(reader, op, key, offset):
                 for k, w in keys.items()
             }
             row = dict(row, pages=counts)
+        if "width" in reader.view["start"] and p != "F":
+            from .bands import ranged
+
+            complete = reader.ask("document", code)
+            row = dict(
+                row, ranges=ranged(complete, reader.view["start"]["width"])["ranges"]
+            )
         out.append(row)
     return {**response, "items": out}
 
@@ -100,7 +107,8 @@ def investigate(send, start):
     number = start["number"]
 
     def candidate(r):
-        return project(dict(r, offered=1)) and title(r.get("title"))
+        upper = r.get("ranges", {}).get("offered", [1, 1])[1]
+        return project(dict(r, offered=upper)) and title(r.get("title"))
 
     def acquire(j, rows):
         # Each objective is one company-title cell, or one whole I title.
@@ -147,6 +155,10 @@ def investigate(send, start):
     }
     live = {title(r["title"]) for r in charges.values()}
     candidates = [r for r in offers.values() if title(r["title"]) in live]
+    if "width" in start:
+        from .bands import refine
+
+        return refine(start, candidates + list(charges.values()), read)
     confirmed = [read("document " + r["row"]) for r in candidates]
     valid = {(title(r["title"]), r["company"]) for r in confirmed if project(r)}
     scope = {t for t, n in valid if n == number}

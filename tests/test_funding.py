@@ -163,3 +163,86 @@ class Trials(unittest.TestCase):
                 "passed"
             ]
         )
+
+    def test_indistinguishable_headers_and_exact_proof(self):
+        from scandalgen.linkage.desk import Meter
+        from scandalgen.registers.build import certify
+        from scandalgen.registers.check import grade
+        from scandalgen.registers.reader import Reader
+
+        p = dict(self.plan, width=100, change=dict(self.plan["change"], delta=50))
+        a, b = certify(self.source, p)
+        self.assertEqual(a["truth"]["worst"], 0)
+        self.assertEqual(b["truth"]["worst"], 40)
+        r = Reader(self.source, b["view"])
+        base = Reader(self.source, a["view"])
+        self.assertEqual(r.ask("index", "G23:" + A), base.ask("index", "G23:" + A))
+        self.assertNotEqual(r.ask("document", "x"), base.ask("document", "x"))
+        log = self.case.path / "proof"
+        m = Meter(self.source.g, b["view"], log, reader=r)
+        for cmd in ("start", "index I:" + A, "index G23:" + A):
+            m.response(cmd)
+        report = grade(self.source, b["view"], b["truth"], log, b["truth"])
+        self.assertFalse(report["passed"])
+        self.assertLess(*report["interval"]["worst"])
+        for i in ("p", "q", "x", "y"):
+            m.response("document " + i)
+        self.assertTrue(
+            grade(self.source, b["view"], b["truth"], log, b["truth"])["passed"]
+        )
+
+    def test_planner_preserves_exact_year(self):
+        import sqlite3
+
+        from scandalgen.registers.bands import propose
+        from scandalgen.registers.build import certify
+
+        # Scale the money fixture to exercise the GBP 100 reserve boundary.
+        with sqlite3.connect(self.case.path / "acts") as db:
+            db.execute(
+                """update data set body=json_set(body,'$.pence',json_extract(body,'$.pence')*100000) where kind='grant'"""
+            )
+            db.execute(
+                """update data set body=json_set(body,'$.offered',10000000,'$.spent',case id when 'p' then 3100000 else 9500000 end) where kind='project'"""
+            )
+        p = next(propose(self.source, A, 10000000))
+        self.assertTrue(certify(self.source, p)[1]["report"]["passed"])
+
+
+class Intervals(unittest.TestCase):
+    def test_signed_bands(self):
+        from scandalgen.registers.bands import band, transfer
+
+        self.assertEqual(band(0, 10), [0, 0])
+        self.assertEqual(band(-10, 10), [-10, -1])
+        self.assertEqual(band(11, 10), [11, 20])
+        a, b = line(A, "a", 12), line(A, "b", 18, name="alt")
+        self.assertEqual(transfer(a, b, 2, 10), {"a": 14, "b": 16})
+        with self.assertRaises(Infeasible):
+            transfer(a, b, 8, 10)
+
+    def test_extreme_is_tight(self):
+        from itertools import product
+
+        from scandalgen.registers.bands import corner, ranged
+
+        start = question(A, 30)
+        rows = [
+            unit(A, "p", 3, 1, "Yes"),
+            unit(B, "q", 5, 4),
+            line(A, "x", 5),
+            line(A, "y", -1, 2022),
+            line(B, "z", 3),
+        ]
+        bands = [ranged(r, 2) for r in rows]
+        lo, hi = [analyze(start, [corner(r, z) for r in bands]) for z in (False, True)]
+        seen = []
+        for vals in product(
+            *[range(i, j + 1) for r in bands for i, j in r["ranges"].values()]
+        ):
+            it = iter(vals)
+            v = analyze(
+                start, [dict(r, **{k: next(it) for k in r["ranges"]}) for r in bands]
+            )
+            seen.append(v["worst"])
+        self.assertEqual((min(seen), max(seen)), (lo["worst"], hi["worst"]))

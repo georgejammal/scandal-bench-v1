@@ -149,9 +149,16 @@ def funding_options(source, number):
         yield p
 
 
-def propose(source, number, kind, seed=1, page_size=8, open_search=False):
+def propose(source, number, kind, seed=1, page_size=8, open_search=False, width=None):
     if kind == "funding":
-        for plan in funding_options(source, number):
+        from scandalgen.registers.bands import propose as bands
+
+        candidates = (
+            bands(source, number, width)
+            if width is not None
+            else funding_options(source, number)
+        )
+        for plan in candidates:
             try:
                 certify(source, plan)
             except Infeasible:
@@ -185,8 +192,12 @@ if __name__ == "__main__":
     p.add_argument("--page-size", type=int, default=8)
     p.add_argument("number")
     p.add_argument("kind", choices=[*CODES, "funding"])
+    p.add_argument("--width", type=int, help="funding header band in integer pence")
     p.add_argument("--open-search", action="store_true")
     p.add_argument("out", type=Path)
     a = p.parse_args()
     with closing(Source(Graph(a.db), a.records)) as s:
-        write(a.out, [propose(s, a.number, a.kind, a.seed, a.page_size, a.open_search)])
+        write(
+            a.out,
+            [propose(s, a.number, a.kind, a.seed, a.page_size, a.open_search, a.width)],
+        )

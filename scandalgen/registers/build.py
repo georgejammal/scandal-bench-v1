@@ -26,10 +26,19 @@ def world(s, plan, plant):
         from .funding import question, swap
 
         view["start"] = question(root, plan["limit"])
+        if "width" in plan:
+            from .bands import amend, transfer
+
+            view["start"] = amend(view["start"], plan["width"])
         if plant:
             r = Reader(s, view)
-            view["change"]["amounts"] = swap(
-                *(r.ask("document", i) for i in plan["change"]["amounts"])
+            codes = plan["change"]["amounts"]
+            guard(len(codes) == 2, "two charges required")
+            a, b = (r.ask("document", i) for i in codes)
+            view["change"]["amounts"] = (
+                transfer(a, b, plan["change"]["delta"], plan["width"])
+                if "width" in plan
+                else swap(a, b)
             )
         return view
     if "page_size" in plan:
@@ -141,7 +150,10 @@ def independent(reader):
         from .funding import analyze
         from .funding_search import raw
 
-        return analyze(reader.ask("start"), raw(reader), independent=True)
+        result = analyze(reader.ask("start"), raw(reader), independent=True)
+        if "width" in reader.view["start"]:
+            result.pop("exposures")
+        return result
     root = reader.ask("start")["number"]
     todo = [root]
     links = {}

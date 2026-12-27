@@ -161,8 +161,19 @@ def grade(source, view, truth, log, answer):
     reader = Reader(source, view)
     trace = audit(source.g, view, log, reader=reader, include_commands=True)
     commands = trace.pop("commands")
-    seen = replay(reader, commands)
     details = {}
+    if "width" in view["start"]:
+        from .bands import proof
+
+        low, high = proof(reader, commands)
+        seen = low if low == high else {}
+        details["interval"] = {
+            "base": [low["base"], high["base"]],
+            "worst": [low["worst"], high["worst"]],
+            "rows": len(low["records"]),
+        }
+    else:
+        seen = replay(reader, commands)
     if "archives" in view["start"] and "bounds" not in view["start"]:
         from .portals import completeness
 
@@ -172,7 +183,7 @@ def grade(source, view, truth, log, answer):
     actual = normalize(answer)
     checks = {k: encode(v) == encode(actual.get(k)) for k, v in truth.items()}
     checks.update(schema=set(actual) == set(truth), evidence=seen == truth)
-    if details:
+    if "coverage" in details:
         checks["coverage"] = not details["coverage"]["unresolved"]
     return {
         **details,

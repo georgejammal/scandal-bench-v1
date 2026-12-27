@@ -3,6 +3,7 @@
 import argparse
 from collections import deque
 from contextlib import closing
+from functools import cache
 from pathlib import Path
 from random import Random
 
@@ -24,12 +25,13 @@ def probe(source, case, repeats=100):
     def index(no):
         return ["index " + p + ":" + no for p in SOURCES]
 
-    from functools import cache
+    returns = {}
 
     @cache
     def expand(cmd):
         op, key = cmd.split()
         row = r.ask(op, key)
+        returns[cmd] = {h["row"] for h in row["items"]}
         out = []
         if row.get("next"):
             out.append(op + " " + row["next"])
@@ -60,6 +62,8 @@ def probe(source, case, repeats=100):
                     got.add(cmd.split()[1])
                     continue
                 more = [q for q in expand(cmd) if q not in seen]
+                if "width" in start:
+                    got.update(returns[cmd])
                 rng.shuffle(more)
                 todo.extend(more)
                 seen.update(more)
@@ -87,6 +91,37 @@ def probe(source, case, repeats=100):
         for cmd in requests
         if cmd.startswith("document ")
     ]
+    if "width" in start:
+        from scandalgen.registers.bands import bounds, brief, ranged
+
+        rows = [r.ask("document", i) for i in sorted(docs)]
+        remaining = (
+            start["budget"]
+            - len(requests)
+            + sum(q.startswith("document ") for q in requests)
+        )
+        # Grant the shortcut the correct set of headers at the reference acquisition cost.
+        summary = {v["row"]: ranged(v, start["width"]) for v in rows}
+
+        def impact(k):
+            return max(abs(x) for pair in summary[k]["ranges"].values() for x in pair)
+
+        def passes(keys):
+            exact = set(keys[:remaining])
+            lo, hi = bounds(
+                start, [v if v["row"] in exact else summary[v["row"]] for v in rows]
+            )
+            return brief(lo) == brief(hi) == answer
+
+        keys = sorted(summary, key=lambda k: (-impact(k), k))
+        report["priority"] = {
+            "largest": passes(keys),
+            "random_passes": sum(
+                passes(Random(i).sample(keys, len(keys))) for i in range(repeats)
+            ),
+            "runs": repeats,
+            "available": remaining,
+        }
     for kind in ("own_only", "ignore_credits", "no_routing", "no_stress"):
         unpacked = [dict(row) for row in rows]
         if kind == "own_only":
@@ -100,6 +135,8 @@ def probe(source, case, repeats=100):
             for v in unpacked:
                 v["spent"] = v.get("offered")
         a = analyze(start, unpacked)
+        if "width" in start:
+            a = brief(a)
         report[kind] = {"correct": a == answer, "verdict": a["verdict"]}
     return report
 
