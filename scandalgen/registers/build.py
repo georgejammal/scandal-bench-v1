@@ -8,7 +8,7 @@ from ..investigation.pack import write
 from ..investigation.resolve import birth, digest
 from ..linkage.desk import client
 from ..support import guard
-from .check import grade, oracle
+from .check import assess, grade
 from .reader import Reader
 from .rules import mandate
 from .solve import solve
@@ -22,6 +22,14 @@ def world(s, plan, plant):
         "start": mandate(root, plan["limit"]),
         "change": {},
     }
+    if "page_size" in plan:
+        from .portals import amend
+
+        guard(
+            type(plan["page_size"]) is int and plan["page_size"] > 0,
+            "bad directory size",
+        )
+        view["start"] = amend(view["start"], plan["page_size"])
     if not plant:
         return view
     c = plan["change"]
@@ -83,7 +91,7 @@ def independent(reader):
         todo.extend(e["child"] for e in links[no])
         for r in reader.ledger(no):
             rows[r["row"]] = r
-    return oracle(root, reader.ask("start")["limit"], links, rows.values())
+    return assess(reader.ask("start"), links, rows.values())
 
 
 def certify(s, plan):

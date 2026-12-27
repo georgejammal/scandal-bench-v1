@@ -254,3 +254,66 @@ class Sessions(unittest.TestCase):
         self.s.ledger.cache_clear()
         arms = certify(self.s, dict(self.plan, limit=0))
         self.assertEqual([a["truth"]["minimum"] for a in arms], [0, 1])
+
+    def test_six_archives(self):
+        from scandalgen.registers.portals import completeness
+
+        v = world(self.s, dict(self.plan, page_size=1), True)
+        r = Reader(self.s, v)
+        self.assertNotIn("public_rows", r.ask("company", A))
+        self.assertEqual(r.ask("company", A)["children"][B]["degree"], 0)
+        self.assertEqual(r.ask("search", "G23:WTEST")["next"], "G23:WTEST/1")
+        self.assertEqual(r.ask("search", "G23:WTEST/1")["items"], [C])
+        self.assertGreater(completeness(r, ["start"])["unresolved"], 0)
+        log = self.path / "check"
+        m = Meter(self.g, v, log, reader=r)
+        answer = solve(m.response)
+        result = grade(self.s, v, independent(r), log, answer)
+        self.assertTrue(result["passed"])
+        self.assertEqual(result["coverage"]["required"], 24)
+        self.assertEqual(result["coverage"]["unresolved"], 0)
+        for cmd in [
+            "search *",
+            "search X:WTEST",
+            "search G23:WTEST/9",
+            "index F:0000",
+            "index 00000001",
+        ]:
+            with self.assertRaises(Infeasible):
+                r.ask(*cmd.split())
+
+    def test_sensitivity(self):
+        from scandalgen.registers.sensitivity import investigate, verify
+
+        rows = [grant(B, "X"), grant(C, "Y")]
+        data = [(r["company"], r) for r in rows]
+        ans = conflicts(data, 0)
+        left, right = edge(A, B), edge(A, C)
+        answer = investigate(A, [left, right], data, 0, ans)
+        self.assertEqual(answer, verify(A, {A: [left, right]}, rows, 0, ans))
+        self.assertEqual(list(answer.values()), ["2023-04-02", "2023-04-02"])
+        # An alternative simultaneous control path makes the direct edge redundant.
+        paths = [left, right, edge(A, D), edge(D, B)]
+        self.assertEqual(
+            investigate(A, paths, data, 0, ans), {f"{A}/{C}/2020-01-01": "2023-04-02"}
+        )
+
+    def test_evidence_has_to_be_observed(self):
+        v = world(self.s, dict(self.plan, page_size=2), True)
+        r = Reader(self.s, v)
+        log = self.path / "zero"
+        m = Meter(self.g, v, log, reader=r)
+        for q in (
+            "start",
+            "company " + A,
+            "document X",
+            "document Y",
+            "document P",
+            "document Q",
+        ):
+            m.response(q)
+        answer = independent(r)
+        result = grade(self.s, v, answer, log, answer)
+        self.assertFalse(result["passed"])
+        self.assertFalse(result["checks"]["coverage"])
+        self.assertTrue(result["checks"]["verdict"])

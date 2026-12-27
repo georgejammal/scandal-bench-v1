@@ -142,6 +142,10 @@ class Reader:
         if not sep or not tail.isdigit():
             name, tail = key, "0"
         i = int(tail)
+        if "archives" in self.view["start"] and op in {"company", "search", "index"}:
+            from .portals import ask
+
+            return ask(self, op, name, i)
         if op == "search":
             rows = [
                 {"row": r[0], "kind": r[1]}
@@ -160,28 +164,23 @@ class Reader:
         if op == "links":
             return page(self.edges(name, True), name, i, 10)
         if op == "index":
-            fields = {
-                "row",
-                "kind",
-                "competition",
-                "project",
-                "lead",
-                "start",
-                "status",
-                "date",
-                "scheme",
-                "fy",
-                "ocid",
-                "lots",
-                "deadline",
-            }
-            return page(
-                [
-                    {k: v for k, v in r.items() if k in fields}
-                    for r in self.ledger(name)
-                ],
-                name,
-                i,
-                12,
-            )
+            return page(self.headers(name), name, i, 12)
         raise ValueError("unknown operation")
+
+    def headers(self, name):
+        fields = {
+            "row",
+            "kind",
+            "competition",
+            "project",
+            "lead",
+            "start",
+            "status",
+            "date",
+            "scheme",
+            "fy",
+            "ocid",
+            "lots",
+            "deadline",
+        }
+        return [{k: v for k, v in r.items() if k in fields} for r in self.ledger(name)]

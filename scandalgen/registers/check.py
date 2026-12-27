@@ -128,7 +128,7 @@ def replay(reader, commands):
             for r in [reply] if op == "document" else reply["items"]:
                 rows[r["row"]] = r
     start = reader.ask("start")
-    return oracle(start["number"], start["limit"], links, rows.values())
+    return assess(start, links, rows.values())
 
 
 def normalize(answer):
@@ -156,15 +156,33 @@ def normalize(answer):
 def grade(source, view, truth, log, answer):
     reader = Reader(source, view)
     trace = audit(source.g, view, log, reader=reader, include_commands=True)
-    seen = replay(reader, trace.pop("commands"))
+    commands = trace.pop("commands")
+    seen = replay(reader, commands)
+    details = {}
+    if "archives" in view["start"]:
+        from .portals import completeness
+
+        details["coverage"] = completeness(reader, commands)
     for field in ("filings", "lines", "complete"):
         trace.pop(field)
     actual = normalize(answer)
     checks = {k: encode(v) == encode(actual.get(k)) for k, v in truth.items()}
     checks.update(schema=set(actual) == set(truth), evidence=seen == truth)
+    if details:
+        checks["coverage"] = not details["coverage"]["unresolved"]
     return {
+        **details,
         "passed": all(checks.values()),
         "checks": checks,
         "trace": trace,
         "observed_conflicts": {k: len(v) for k, v in seen["pairs"].items()},
     }
+
+
+def assess(start, links, rows):
+    answer = oracle(start["number"], start["limit"], links, rows)
+    if "challenge" in start:
+        from .sensitivity import verify
+
+        answer["delays"] = verify(start["number"], links, rows, start["limit"], answer)
+    return answer
