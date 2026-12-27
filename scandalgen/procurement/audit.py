@@ -45,7 +45,7 @@ def _entries(log, fingerprint, budget):
 
 
 def audit(
-    graph, view, log: Path, *, include_replies=False, include_commands=False
+    graph, view, log: Path, *, include_replies=False, include_commands=False, reader=None
 ) -> dict:
     """Replay the native receipt rules without issuing or charging any calls."""
     start = view["start"]
@@ -55,8 +55,9 @@ def audit(
         "invalid transcript limits",
     )
     rows = _entries(log, digest([graph.id, view]), budget)
-    reader = Reader(graph, view)
-    required = {item["id"] for tray in view["tray"].values() for item in tray}
+    if reader is None:
+        reader = Reader(graph, view)
+    required = {item["id"] for tray in view.get("tray", {}).values() for item in tray}
     lines, filings = set(), set()
     replies = {}
     commands = []
@@ -111,5 +112,5 @@ def audit(
         "bytes": size,
         "lines": len(lines),
         "filings": len(filings),
-        "complete": lines == required and filings == view["filing"].keys(),
+        "complete": lines == required and filings == view.get("filing", {}).keys(),
     }

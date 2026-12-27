@@ -26,11 +26,18 @@ static int send_request(int fd, const char *s, FILE *input) {
 
 int main(int argc, char **argv) {
     const int batch = argc == 2 && !strcmp(argv[1], "stream");
+#ifdef OPEN_WORLD
+    if (!batch && !(argc == 2 && !strcmp(argv[1], "start")) &&
+        !(argc == 3 && (!strcmp(argv[1], "lookup") || !strcmp(argv[1], "company") || !strcmp(argv[1], "index") ||
+        !strcmp(argv[1], "document") || !strcmp(argv[1], "links") || !strcmp(argv[1], "search")))) {
+        fputs("usage: ./docket start | lookup NAME | company NUMBER | index NUMBER | document ID | links ID | search TOKEN | stream\n", stderr);
+#else
     if (!batch && !(argc == 2 && !strcmp(argv[1], "start")) &&
         !(argc == 3 && (!strcmp(argv[1], "book") || !strcmp(argv[1], "advice") ||
                         !strcmp(argv[1], "manifest") || !strcmp(argv[1], "confirm") ||
                         !strcmp(argv[1], "filing") || !strcmp(argv[1], "tray") || !strcmp(argv[1], "terms") || !strcmp(argv[1], "company")))) {
         fputs("usage: ./docket start | book DATE | advice DATE | tray DATE/NN | manifest DATE | confirm CODE | filing CODE | terms TOPIC | company NUMBER | stream\n", stderr);
+#endif
         return 2;
     }
     struct sockaddr_un endpoint = {0};

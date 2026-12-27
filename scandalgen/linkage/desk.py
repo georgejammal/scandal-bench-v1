@@ -15,13 +15,14 @@ from ..investigation.resolve import Registry, digest
 from ..support import encode, guard
 
 
-def compile_client(folder):
+def compile_client(folder, *, open_world=False):
     dest = Path(folder) / "docket"
     guard(not dest.exists(), "client already exists")
     subprocess.run(
         [
             "cc",
             "-std=c11",
+            *(["-DOPEN_WORLD"] if open_world else []),
             "-Wall",
             "-Wextra",
             "-Werror",
@@ -51,11 +52,11 @@ class Reader:
 
 
 class Meter:
-    def __init__(self, graph, view, path):
+    def __init__(self, graph, view, path, *, reader=None):
         self.path = path
         self.limit = view["start"]["budget"]
         self.confirm_limit = view["start"]["confirmation_budget"]
-        self.reader = Reader(graph, view)
+        self.reader = reader if reader is not None else Reader(graph, view)
         identity = digest([graph.id, view])
         with closing(sqlite3.connect(path)) as db, db:
             db.execute("BEGIN IMMEDIATE")
@@ -126,9 +127,9 @@ def server(meter, channel):
 
 
 @contextmanager
-def client(graph, view, folder, log):
-    program = compile_client(folder)
-    meter = Meter(graph, view, log)
+def client(graph, view, folder, log, *, reader=None):
+    program = compile_client(folder, open_world=reader is not None)
+    meter = Meter(graph, view, log, reader=reader)
     with server(meter, folder / "desk.sock") as host:
         thread = Thread(target=host.serve_forever, kwargs={"poll_interval": 0.02})
         thread.start()
