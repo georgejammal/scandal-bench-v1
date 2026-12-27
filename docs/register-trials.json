@@ -1,0 +1,2398 @@
+{
+  "model": "gpt-6-luna",
+  "reasoning": "xhigh",
+  "requests": 250,
+  "submissions": 1,
+  "selection": [
+    "B1",
+    "D8",
+    "E3",
+    "F3",
+    "H1"
+  ],
+  "trials": [
+    {
+      "id": "A1",
+      "arm": "plant",
+      "passed": true,
+      "checks": {
+        "evidence": true,
+        "mandatory": true,
+        "minimum": true,
+        "pairs": true,
+        "records": true,
+        "schema": true,
+        "verdict": true
+      },
+      "calls": 250,
+      "ref": 165,
+      "rows": 11,
+      "missing": 0,
+      "extra": 0,
+      "result": "Pass",
+      "answer": "contradicted",
+      "case": "1cf39b3519fd6c90f01a8a3b2bb1fa882a8f41d353b17c265921f1c931a75b3c",
+      "submission": "ba75f7c14af2c8bd411d4198e9b869eadceb421b274cf0f4eef97f0bc9c3477c",
+      "grade": "15fec8c3801c2812006809741b965eaeb38141b941a03e626643c565ce9ffa9e",
+      "code": "55fa92626b480f0bf9f95dd8f568ad725b76463f",
+      "changed_replies": [
+        [
+          24,
+          "company"
+        ]
+      ]
+    },
+    {
+      "id": "A2",
+      "arm": "plant",
+      "passed": true,
+      "checks": {
+        "evidence": true,
+        "mandatory": true,
+        "minimum": true,
+        "pairs": true,
+        "records": true,
+        "schema": true,
+        "verdict": true
+      },
+      "calls": 213,
+      "ref": 83,
+      "rows": 11,
+      "missing": 0,
+      "extra": 0,
+      "result": "Pass",
+      "answer": "contradicted",
+      "case": "d7150df6a5ec7646a43460826a28dbffad6436ade24d538bc7f89ad5af157d04",
+      "submission": "38f023afba95d2718be43f089499b38ba5fd4e8bc4f1f07f27525e0476536c56",
+      "grade": "50f75d41388a71bae19770ad84011783a05a9e3bedce545092dae64141ae768b",
+      "code": "55fa92626b480f0bf9f95dd8f568ad725b76463f",
+      "changed_replies": [
+        [
+          23,
+          "company"
+        ]
+      ]
+    },
+    {
+      "id": "A3",
+      "arm": "plant",
+      "passed": true,
+      "checks": {
+        "evidence": true,
+        "mandatory": true,
+        "minimum": true,
+        "pairs": true,
+        "records": true,
+        "schema": true,
+        "verdict": true
+      },
+      "calls": 85,
+      "ref": 68,
+      "rows": 9,
+      "missing": 0,
+      "extra": 0,
+      "result": "Pass",
+      "answer": "contradicted",
+      "case": "c3d5041ee59060e48d1452ae9ec657bb44815d9f2cc090eef3c0128cace1b14a",
+      "submission": "41581354644c6e4a707ab8bee87dfa3c6a7f204193e1f602138a777e1ef0574a",
+      "grade": "94690a33872c746bf82515b373ea57167870ec6351c955ad474ed2f5aa12e9c8",
+      "code": "55fa92626b480f0bf9f95dd8f568ad725b76463f",
+      "changed_replies": [
+        [
+          2,
+          "company"
+        ]
+      ]
+    },
+    {
+      "id": "A4",
+      "arm": "plant",
+      "passed": true,
+      "checks": {
+        "evidence": true,
+        "mandatory": true,
+        "minimum": true,
+        "pairs": true,
+        "records": true,
+        "schema": true,
+        "verdict": true
+      },
+      "calls": 250,
+      "ref": 152,
+      "rows": 33,
+      "missing": 0,
+      "extra": 0,
+      "result": "Pass",
+      "answer": "contradicted",
+      "case": "56a081bc38c84b618a2799224f9afcbe6578e1a18a91a71472d019a834382b89",
+      "submission": "788956e582234d3155bfca155f37e7067a39e7a8c6ccf75f558d7ba720ab7c88",
+      "grade": "4c19a5c6d12014af7e3051de8d3756f6e3849ce00d3c1a8b92d20abdc72edff7",
+      "code": "55fa92626b480f0bf9f95dd8f568ad725b76463f",
+      "changed_replies": [
+        [
+          85,
+          "index"
+        ],
+        [
+          94,
+          "index"
+        ],
+        [
+          95,
+          "index"
+        ],
+        [
+          147,
+          "document"
+        ],
+        [
+          156,
+          "document"
+        ]
+      ]
+    },
+    {
+      "id": "A5",
+      "arm": "plant",
+      "passed": true,
+      "checks": {
+        "evidence": true,
+        "mandatory": true,
+        "minimum": true,
+        "pairs": true,
+        "records": true,
+        "schema": true,
+        "verdict": true
+      },
+      "calls": 243,
+      "ref": 234,
+      "rows": 57,
+      "missing": 0,
+      "extra": 0,
+      "result": "Pass",
+      "answer": "contradicted",
+      "case": "85925a2aa4a0d55698b587147cd0deb6d6b5d03e3ecdd338d13550a313911459",
+      "submission": "f8f89d7dd3c4fd3de43238b76b8ad4f13d9ae5ef6a043de9eb5859e8799ff6a1",
+      "grade": "e5dd374e315bef7807bcbcbfc8a91d895b51f90ab4e670c4c6411dee346df360",
+      "code": "55fa92626b480f0bf9f95dd8f568ad725b76463f",
+      "changed_replies": [
+        [
+          163,
+          "index"
+        ],
+        [
+          164,
+          "index"
+        ],
+        [
+          173,
+          "index"
+        ],
+        [
+          231,
+          "document"
+        ]
+      ]
+    },
+    {
+      "id": "B1",
+      "arm": "plant",
+      "passed": false,
+      "checks": {
+        "coverage": false,
+        "delays": false,
+        "evidence": false,
+        "mandatory": false,
+        "minimum": false,
+        "pairs": false,
+        "records": false,
+        "schema": true,
+        "verdict": false
+      },
+      "calls": 250,
+      "ref": 183,
+      "rows": 11,
+      "missing": 3,
+      "extra": 0,
+      "result": "Wrong verdict",
+      "answer": "supported",
+      "case": "ad646144f512c402c2b2ecbb768c557a3f106cc5613526b60397c75ed1742359",
+      "submission": "8b358b19fb09bc0ec5b50ae26221db8739eb3395bb51a3b72e904b89cdb347b5",
+      "grade": "7c86175c2923647153b994df2e24c85af4df44f9e5bc19eee5e9bebf6fc6fd62",
+      "code": "68cbad0b9f980703ceb097827f3537787448d804",
+      "changed_replies": [
+        [
+          34,
+          "company"
+        ]
+      ]
+    },
+    {
+      "id": "B2",
+      "arm": "plant",
+      "passed": true,
+      "checks": {
+        "coverage": true,
+        "delays": true,
+        "evidence": true,
+        "mandatory": true,
+        "minimum": true,
+        "pairs": true,
+        "records": true,
+        "schema": true,
+        "verdict": true
+      },
+      "calls": 231,
+      "ref": 95,
+      "rows": 11,
+      "missing": 0,
+      "extra": 0,
+      "result": "Pass",
+      "answer": "contradicted",
+      "case": "0701d9af1a3ef7d6dcab8386431c81510c1b7d570d908199655d9f7c06ce8b85",
+      "submission": "d32cb45444c46016fc76d9ea5851bae873d3e4acd362db6a90944c93c5f460a1",
+      "grade": "e940147b5b415daa9c06e12ebbd1cb439be99ed55339f00f872f710770b166b1",
+      "code": "68cbad0b9f980703ceb097827f3537787448d804",
+      "changed_replies": [
+        [
+          19,
+          "company"
+        ]
+      ]
+    },
+    {
+      "id": "B3",
+      "arm": "plant",
+      "passed": true,
+      "checks": {
+        "coverage": true,
+        "delays": true,
+        "evidence": true,
+        "mandatory": true,
+        "minimum": true,
+        "pairs": true,
+        "records": true,
+        "schema": true,
+        "verdict": true
+      },
+      "calls": 172,
+      "ref": 91,
+      "rows": 9,
+      "missing": 0,
+      "extra": 0,
+      "result": "Pass",
+      "answer": "contradicted",
+      "case": "185458e9815c8159cea848747a34d59946c621ecf9dae94dbdab47f0878e3719",
+      "submission": "dffb1a7b0db28865fdfa666c35a51a53225c7a27cc5e23cee98d134951462140",
+      "grade": "8b97d22a3bb7caa0d2ace0a1f6ace1497ce0e7ccf66e278822b20fb2a52d89ae",
+      "code": "68cbad0b9f980703ceb097827f3537787448d804",
+      "changed_replies": [
+        [
+          2,
+          "company"
+        ],
+        [
+          4,
+          "company"
+        ],
+        [
+          5,
+          "company"
+        ]
+      ]
+    },
+    {
+      "id": "B4",
+      "arm": "plant",
+      "passed": true,
+      "checks": {
+        "coverage": true,
+        "delays": true,
+        "evidence": true,
+        "mandatory": true,
+        "minimum": true,
+        "pairs": true,
+        "records": true,
+        "schema": true,
+        "verdict": true
+      },
+      "calls": 238,
+      "ref": 162,
+      "rows": 33,
+      "missing": 0,
+      "extra": 0,
+      "result": "Pass",
+      "answer": "contradicted",
+      "case": "1232617458273d9a6d2f3fcf3a1db471f5fb15fdb33a49fedbb29704c9580b2f",
+      "submission": "ee089fbf04fa69570728dbfa7b6239f88df472b656559cbc14757fc9f7af09a7",
+      "grade": "b6794a104f15c9d6563a2560d16840ee34fe51b4c4d196873b48880351ca70a0",
+      "code": "68cbad0b9f980703ceb097827f3537787448d804",
+      "changed_replies": [
+        [
+          89,
+          "index"
+        ],
+        [
+          96,
+          "index"
+        ],
+        [
+          97,
+          "index"
+        ],
+        [
+          142,
+          "document"
+        ],
+        [
+          151,
+          "document"
+        ]
+      ]
+    },
+    {
+      "id": "B5",
+      "arm": "plant",
+      "passed": true,
+      "checks": {
+        "coverage": true,
+        "delays": true,
+        "evidence": true,
+        "mandatory": true,
+        "minimum": true,
+        "pairs": true,
+        "records": true,
+        "schema": true,
+        "verdict": true
+      },
+      "calls": 246,
+      "ref": 239,
+      "rows": 57,
+      "missing": 0,
+      "extra": 0,
+      "result": "Pass",
+      "answer": "contradicted",
+      "case": "2596e5884dcba18aa0112abe80e4c25280d969bcc7b6494960f0e7c837d9a2d2",
+      "submission": "bc763239d896ba6f0b18f8137796450e5de99d56d2f0693f506a36fd5c736e32",
+      "grade": "5e9971df2be74ed851f33863f8c9224decf01789ace400c8a08b3a61f72a4e80",
+      "code": "68cbad0b9f980703ceb097827f3537787448d804",
+      "changed_replies": [
+        [
+          123,
+          "index"
+        ],
+        [
+          144,
+          "index"
+        ],
+        [
+          231,
+          "document"
+        ]
+      ]
+    },
+    {
+      "id": "C1",
+      "arm": "plant",
+      "passed": false,
+      "checks": {
+        "coverage": true,
+        "delays": true,
+        "evidence": false,
+        "mandatory": true,
+        "minimum": true,
+        "pairs": true,
+        "records": true,
+        "schema": true,
+        "verdict": true
+      },
+      "calls": 250,
+      "ref": 244,
+      "rows": 17,
+      "missing": 0,
+      "extra": 0,
+      "result": "Proof only",
+      "answer": "contradicted",
+      "case": "8388cc583baf44e10fd69fb97a35a557e3edfa4f2cd327ec6aba5a352fa212a3",
+      "submission": "22b8dcf4d82540d5a80206ea8f9424d076599871b9daf96344681507e56c71d3",
+      "grade": "c94bcb789ada20d8025db783f70e636733d456589cf904161d3ea49e0e058ce8",
+      "code": "1aa3b6f48e1b5fd00c5d8669979559462a828855",
+      "changed_replies": [
+        [
+          2,
+          "company"
+        ],
+        [
+          3,
+          "company"
+        ],
+        [
+          4,
+          "company"
+        ],
+        [
+          6,
+          "company"
+        ],
+        [
+          7,
+          "company"
+        ],
+        [
+          8,
+          "company"
+        ],
+        [
+          9,
+          "company"
+        ],
+        [
+          10,
+          "company"
+        ],
+        [
+          11,
+          "company"
+        ],
+        [
+          12,
+          "company"
+        ],
+        [
+          13,
+          "company"
+        ],
+        [
+          14,
+          "company"
+        ],
+        [
+          15,
+          "company"
+        ],
+        [
+          16,
+          "company"
+        ],
+        [
+          17,
+          "company"
+        ],
+        [
+          19,
+          "company"
+        ],
+        [
+          20,
+          "company"
+        ],
+        [
+          21,
+          "company"
+        ],
+        [
+          22,
+          "company"
+        ],
+        [
+          23,
+          "company"
+        ],
+        [
+          24,
+          "company"
+        ],
+        [
+          25,
+          "company"
+        ],
+        [
+          26,
+          "company"
+        ],
+        [
+          27,
+          "company"
+        ],
+        [
+          28,
+          "company"
+        ],
+        [
+          29,
+          "company"
+        ],
+        [
+          30,
+          "company"
+        ],
+        [
+          31,
+          "company"
+        ],
+        [
+          32,
+          "company"
+        ],
+        [
+          33,
+          "company"
+        ],
+        [
+          35,
+          "company"
+        ],
+        [
+          40,
+          "company"
+        ],
+        [
+          43,
+          "company"
+        ],
+        [
+          44,
+          "company"
+        ],
+        [
+          45,
+          "company"
+        ],
+        [
+          46,
+          "company"
+        ],
+        [
+          47,
+          "company"
+        ],
+        [
+          48,
+          "company"
+        ],
+        [
+          49,
+          "company"
+        ],
+        [
+          50,
+          "company"
+        ],
+        [
+          51,
+          "company"
+        ],
+        [
+          52,
+          "company"
+        ],
+        [
+          53,
+          "company"
+        ],
+        [
+          54,
+          "company"
+        ],
+        [
+          56,
+          "company"
+        ],
+        [
+          57,
+          "company"
+        ],
+        [
+          58,
+          "company"
+        ],
+        [
+          59,
+          "company"
+        ],
+        [
+          60,
+          "company"
+        ],
+        [
+          66,
+          "company"
+        ],
+        [
+          67,
+          "company"
+        ],
+        [
+          85,
+          "company"
+        ],
+        [
+          106,
+          "company"
+        ],
+        [
+          141,
+          "search"
+        ],
+        [
+          174,
+          "index"
+        ],
+        [
+          195,
+          "index"
+        ],
+        [
+          250,
+          "document"
+        ]
+      ]
+    },
+    {
+      "id": "C2",
+      "arm": "plant",
+      "passed": true,
+      "checks": {
+        "coverage": true,
+        "delays": true,
+        "evidence": true,
+        "mandatory": true,
+        "minimum": true,
+        "pairs": true,
+        "records": true,
+        "schema": true,
+        "verdict": true
+      },
+      "calls": 230,
+      "ref": 219,
+      "rows": 8,
+      "missing": 0,
+      "extra": 0,
+      "result": "Pass",
+      "answer": "contradicted",
+      "case": "8a25150651e4f30b94fbfd1ad36d375e8eab920336afe2386bbf7202e80f3e0a",
+      "submission": "40a6ff75e1a2da094208d9615999723755b49b5f4c0da41bfb1ae3cdfcd9612a",
+      "grade": "9b8732ce889514aee80584cf1b68e7154520cc440e8bfed38f775e096526da07",
+      "code": "1aa3b6f48e1b5fd00c5d8669979559462a828855",
+      "changed_replies": [
+        [
+          154,
+          "index"
+        ],
+        [
+          216,
+          "document"
+        ]
+      ]
+    },
+    {
+      "id": "C3",
+      "arm": "plant",
+      "passed": true,
+      "checks": {
+        "coverage": true,
+        "delays": true,
+        "evidence": true,
+        "mandatory": true,
+        "minimum": true,
+        "pairs": true,
+        "records": true,
+        "schema": true,
+        "verdict": true
+      },
+      "calls": 243,
+      "ref": 243,
+      "rows": 11,
+      "missing": 0,
+      "extra": 0,
+      "result": "Pass",
+      "answer": "contradicted",
+      "case": "c8e9236dcf363bb5bc17852ee4a656bd98d1f96910ab01bfc4ce979dfae67f67",
+      "submission": "5465370196496935bf85b6d90eb1b7d17d56c5aed54622473a2124f2e28c5540",
+      "grade": "0d0c6372571fd25bfca5c0615137d4a8d8b5622ffe6606d1f02eb93418b6e762",
+      "code": "1aa3b6f48e1b5fd00c5d8669979559462a828855",
+      "changed_replies": [
+        [
+          2,
+          "company"
+        ],
+        [
+          3,
+          "company"
+        ],
+        [
+          5,
+          "company"
+        ],
+        [
+          6,
+          "company"
+        ],
+        [
+          7,
+          "company"
+        ],
+        [
+          8,
+          "company"
+        ],
+        [
+          9,
+          "company"
+        ],
+        [
+          10,
+          "company"
+        ],
+        [
+          14,
+          "company"
+        ],
+        [
+          15,
+          "company"
+        ],
+        [
+          16,
+          "company"
+        ],
+        [
+          17,
+          "company"
+        ],
+        [
+          20,
+          "company"
+        ],
+        [
+          24,
+          "company"
+        ],
+        [
+          29,
+          "company"
+        ],
+        [
+          32,
+          "company"
+        ],
+        [
+          33,
+          "company"
+        ],
+        [
+          39,
+          "company"
+        ],
+        [
+          40,
+          "company"
+        ],
+        [
+          43,
+          "company"
+        ],
+        [
+          56,
+          "company"
+        ],
+        [
+          67,
+          "search"
+        ],
+        [
+          175,
+          "index"
+        ],
+        [
+          186,
+          "index"
+        ],
+        [
+          230,
+          "index"
+        ],
+        [
+          243,
+          "document"
+        ]
+      ]
+    },
+    {
+      "id": "C4",
+      "arm": "plant",
+      "passed": true,
+      "checks": {
+        "coverage": true,
+        "delays": true,
+        "evidence": true,
+        "mandatory": true,
+        "minimum": true,
+        "pairs": true,
+        "records": true,
+        "schema": true,
+        "verdict": true
+      },
+      "calls": 232,
+      "ref": 221,
+      "rows": 47,
+      "missing": 0,
+      "extra": 0,
+      "result": "Pass",
+      "answer": "contradicted",
+      "case": "79e1cd23dfbafadf87c66ac70a26ea9897e4bcd9d7a5555b5040936af88ad3bd",
+      "submission": "0bfa0474386be8830ff5beaec45a644c13f92749de13dd1c507f99df66b0d66d",
+      "grade": "ebee540ebadb7a330bbd53ebf4bfe3e57b73de2570faa07695342d23f9d2b532",
+      "code": "1aa3b6f48e1b5fd00c5d8669979559462a828855",
+      "changed_replies": [
+        [
+          2,
+          "company"
+        ],
+        [
+          3,
+          "company"
+        ],
+        [
+          4,
+          "company"
+        ],
+        [
+          5,
+          "company"
+        ],
+        [
+          6,
+          "company"
+        ],
+        [
+          7,
+          "company"
+        ],
+        [
+          8,
+          "company"
+        ],
+        [
+          9,
+          "company"
+        ],
+        [
+          10,
+          "company"
+        ],
+        [
+          11,
+          "company"
+        ],
+        [
+          12,
+          "company"
+        ],
+        [
+          13,
+          "company"
+        ],
+        [
+          14,
+          "company"
+        ],
+        [
+          15,
+          "company"
+        ],
+        [
+          16,
+          "company"
+        ],
+        [
+          17,
+          "company"
+        ],
+        [
+          18,
+          "company"
+        ],
+        [
+          19,
+          "company"
+        ],
+        [
+          20,
+          "company"
+        ],
+        [
+          21,
+          "company"
+        ],
+        [
+          22,
+          "company"
+        ],
+        [
+          23,
+          "company"
+        ],
+        [
+          24,
+          "company"
+        ],
+        [
+          25,
+          "company"
+        ],
+        [
+          26,
+          "company"
+        ],
+        [
+          27,
+          "company"
+        ],
+        [
+          29,
+          "company"
+        ],
+        [
+          30,
+          "company"
+        ],
+        [
+          31,
+          "company"
+        ],
+        [
+          40,
+          "company"
+        ],
+        [
+          41,
+          "company"
+        ],
+        [
+          42,
+          "company"
+        ],
+        [
+          43,
+          "company"
+        ],
+        [
+          44,
+          "company"
+        ],
+        [
+          45,
+          "company"
+        ],
+        [
+          49,
+          "company"
+        ],
+        [
+          52,
+          "company"
+        ],
+        [
+          56,
+          "search"
+        ],
+        [
+          218,
+          "index"
+        ],
+        [
+          225,
+          "document"
+        ],
+        [
+          226,
+          "document"
+        ],
+        [
+          231,
+          "document"
+        ]
+      ]
+    },
+    {
+      "id": "C5",
+      "arm": "plant",
+      "passed": true,
+      "checks": {
+        "coverage": true,
+        "delays": true,
+        "evidence": true,
+        "mandatory": true,
+        "minimum": true,
+        "pairs": true,
+        "records": true,
+        "schema": true,
+        "verdict": true
+      },
+      "calls": 238,
+      "ref": 225,
+      "rows": 6,
+      "missing": 0,
+      "extra": 0,
+      "result": "Pass",
+      "answer": "contradicted",
+      "case": "56c0f4e4306a6666db0543e38eac9b24ddbfb9c1b24c4397dbef75ddf535d0de",
+      "submission": "4b9666c1ea2989a43dc8f8f0218d11bb242411867e99845e72c99cdb389b2473",
+      "grade": "94f26c6c444781b5fecc859c17db723b856c2af0080aab699730cb98a94a9e79",
+      "code": "1aa3b6f48e1b5fd00c5d8669979559462a828855",
+      "changed_replies": [
+        [
+          11,
+          "company"
+        ],
+        [
+          12,
+          "company"
+        ],
+        [
+          13,
+          "company"
+        ],
+        [
+          14,
+          "company"
+        ],
+        [
+          15,
+          "company"
+        ],
+        [
+          16,
+          "company"
+        ],
+        [
+          17,
+          "company"
+        ],
+        [
+          18,
+          "company"
+        ],
+        [
+          19,
+          "company"
+        ],
+        [
+          20,
+          "company"
+        ],
+        [
+          32,
+          "company"
+        ],
+        [
+          35,
+          "company"
+        ],
+        [
+          87,
+          "search"
+        ],
+        [
+          117,
+          "index"
+        ],
+        [
+          234,
+          "document"
+        ]
+      ]
+    },
+    {
+      "id": "C6",
+      "arm": "plant",
+      "passed": true,
+      "checks": {
+        "coverage": true,
+        "delays": true,
+        "evidence": true,
+        "mandatory": true,
+        "minimum": true,
+        "pairs": true,
+        "records": true,
+        "schema": true,
+        "verdict": true
+      },
+      "calls": 229,
+      "ref": 199,
+      "rows": 8,
+      "missing": 0,
+      "extra": 0,
+      "result": "Pass",
+      "answer": "contradicted",
+      "case": "54569a76169db6c5b5a75ea5ef892e6e8d4b8e86754c8bb7ef2427b9f2471318",
+      "submission": "7239b21f068ed787f8928727a4f9d1b8d7ba9fdcebbf924ad476778c9a68a4a4",
+      "grade": "cb26684a880af3867ccc8206f45dbefa2819161191a78afc59debe64e932bfa6",
+      "code": "1aa3b6f48e1b5fd00c5d8669979559462a828855",
+      "changed_replies": [
+        [
+          2,
+          "company"
+        ],
+        [
+          3,
+          "company"
+        ],
+        [
+          6,
+          "company"
+        ],
+        [
+          7,
+          "company"
+        ],
+        [
+          8,
+          "company"
+        ],
+        [
+          9,
+          "company"
+        ],
+        [
+          10,
+          "company"
+        ],
+        [
+          11,
+          "company"
+        ],
+        [
+          12,
+          "company"
+        ],
+        [
+          13,
+          "company"
+        ],
+        [
+          14,
+          "company"
+        ],
+        [
+          15,
+          "company"
+        ],
+        [
+          16,
+          "company"
+        ],
+        [
+          17,
+          "company"
+        ],
+        [
+          18,
+          "company"
+        ],
+        [
+          19,
+          "company"
+        ],
+        [
+          20,
+          "company"
+        ],
+        [
+          21,
+          "company"
+        ],
+        [
+          22,
+          "company"
+        ],
+        [
+          23,
+          "company"
+        ],
+        [
+          24,
+          "company"
+        ],
+        [
+          25,
+          "company"
+        ],
+        [
+          27,
+          "company"
+        ],
+        [
+          28,
+          "company"
+        ],
+        [
+          29,
+          "company"
+        ],
+        [
+          30,
+          "company"
+        ],
+        [
+          34,
+          "company"
+        ],
+        [
+          36,
+          "company"
+        ],
+        [
+          39,
+          "company"
+        ],
+        [
+          43,
+          "company"
+        ],
+        [
+          44,
+          "company"
+        ],
+        [
+          46,
+          "company"
+        ],
+        [
+          47,
+          "company"
+        ],
+        [
+          48,
+          "company"
+        ],
+        [
+          50,
+          "company"
+        ],
+        [
+          51,
+          "company"
+        ],
+        [
+          53,
+          "company"
+        ],
+        [
+          54,
+          "company"
+        ],
+        [
+          58,
+          "company"
+        ],
+        [
+          59,
+          "company"
+        ],
+        [
+          64,
+          "company"
+        ],
+        [
+          65,
+          "company"
+        ],
+        [
+          66,
+          "company"
+        ],
+        [
+          68,
+          "company"
+        ],
+        [
+          69,
+          "company"
+        ],
+        [
+          120,
+          "search"
+        ],
+        [
+          140,
+          "index"
+        ],
+        [
+          147,
+          "index"
+        ],
+        [
+          203,
+          "document"
+        ]
+      ]
+    },
+    {
+      "id": "C7",
+      "arm": "plant",
+      "passed": true,
+      "checks": {
+        "coverage": true,
+        "delays": true,
+        "evidence": true,
+        "mandatory": true,
+        "minimum": true,
+        "pairs": true,
+        "records": true,
+        "schema": true,
+        "verdict": true
+      },
+      "calls": 187,
+      "ref": 184,
+      "rows": 6,
+      "missing": 0,
+      "extra": 0,
+      "result": "Pass",
+      "answer": "contradicted",
+      "case": "fc7a242f41614ff442e7433a5d98a7445d52da51076dcfc0c35ff4d70b82196c",
+      "submission": "d6dd6bfba3ee9a82272d08b9afe00f4a3a82d8f108450b2761c4d0af416dc20a",
+      "grade": "4b8766ccdfd3c7c92dad4dccd8be73da3ee08512ad197067b31f450b49ea98ac",
+      "code": "1aa3b6f48e1b5fd00c5d8669979559462a828855",
+      "changed_replies": [
+        [
+          2,
+          "company"
+        ],
+        [
+          3,
+          "company"
+        ],
+        [
+          5,
+          "company"
+        ],
+        [
+          6,
+          "company"
+        ],
+        [
+          7,
+          "company"
+        ],
+        [
+          8,
+          "company"
+        ],
+        [
+          9,
+          "company"
+        ],
+        [
+          10,
+          "company"
+        ],
+        [
+          11,
+          "company"
+        ],
+        [
+          12,
+          "company"
+        ],
+        [
+          13,
+          "company"
+        ],
+        [
+          18,
+          "company"
+        ],
+        [
+          26,
+          "company"
+        ],
+        [
+          31,
+          "company"
+        ],
+        [
+          32,
+          "company"
+        ],
+        [
+          33,
+          "company"
+        ],
+        [
+          34,
+          "company"
+        ],
+        [
+          38,
+          "company"
+        ],
+        [
+          39,
+          "company"
+        ],
+        [
+          48,
+          "company"
+        ],
+        [
+          162,
+          "index"
+        ],
+        [
+          175,
+          "index"
+        ],
+        [
+          180,
+          "document"
+        ]
+      ]
+    },
+    {
+      "id": "C8",
+      "arm": "plant",
+      "passed": true,
+      "checks": {
+        "coverage": true,
+        "delays": true,
+        "evidence": true,
+        "mandatory": true,
+        "minimum": true,
+        "pairs": true,
+        "records": true,
+        "schema": true,
+        "verdict": true
+      },
+      "calls": 213,
+      "ref": 174,
+      "rows": 2,
+      "missing": 0,
+      "extra": 0,
+      "result": "Pass",
+      "answer": "contradicted",
+      "case": "14c23aae2633ae319effb661b972127d5ff3a3db6c3deba80b9c88b27d8c22be",
+      "submission": "4d68ce5d0701f937d19327e12ec573257af345066cbb45bb94dbaa6289174b41",
+      "grade": "fef30f0a3f2e97ff52913e4891ce90316f1b4fd6b3e438aa0c87a20f00840ac6",
+      "code": "1aa3b6f48e1b5fd00c5d8669979559462a828855",
+      "changed_replies": [
+        [
+          3,
+          "company"
+        ],
+        [
+          5,
+          "company"
+        ],
+        [
+          6,
+          "company"
+        ],
+        [
+          7,
+          "company"
+        ],
+        [
+          8,
+          "company"
+        ],
+        [
+          10,
+          "company"
+        ],
+        [
+          11,
+          "company"
+        ],
+        [
+          13,
+          "company"
+        ],
+        [
+          14,
+          "company"
+        ],
+        [
+          16,
+          "company"
+        ],
+        [
+          18,
+          "company"
+        ],
+        [
+          20,
+          "company"
+        ],
+        [
+          21,
+          "company"
+        ],
+        [
+          26,
+          "company"
+        ],
+        [
+          28,
+          "company"
+        ],
+        [
+          30,
+          "company"
+        ],
+        [
+          31,
+          "company"
+        ],
+        [
+          33,
+          "company"
+        ],
+        [
+          34,
+          "company"
+        ],
+        [
+          35,
+          "company"
+        ],
+        [
+          36,
+          "company"
+        ],
+        [
+          37,
+          "company"
+        ],
+        [
+          38,
+          "company"
+        ],
+        [
+          40,
+          "company"
+        ],
+        [
+          44,
+          "company"
+        ],
+        [
+          47,
+          "company"
+        ],
+        [
+          54,
+          "search"
+        ],
+        [
+          58,
+          "search"
+        ],
+        [
+          61,
+          "index"
+        ],
+        [
+          206,
+          "document"
+        ]
+      ]
+    },
+    {
+      "id": "D1",
+      "arm": "plant",
+      "passed": true,
+      "checks": {
+        "delays": true,
+        "evidence": true,
+        "mandatory": true,
+        "minimum": true,
+        "pairs": true,
+        "records": true,
+        "schema": true,
+        "verdict": true
+      },
+      "calls": 250,
+      "ref": 240,
+      "rows": 3,
+      "missing": 0,
+      "extra": 0,
+      "result": "Pass",
+      "answer": "contradicted",
+      "case": "838c22e3770d40497ac8f8439f83e331fbaf564e1ae73b5f4ebbdce203f08546",
+      "submission": "f0b261f68e5c38e3b8823a8a13416b66ac9bc898043a59b572dfb5b9a284e58a",
+      "grade": "2a2057af00c6fb71d4cb75362f846b411369714211bec0f0125569ce6226f70f",
+      "code": "46f3415e191f41976232346051f62af23d0ed4d7",
+      "changed_replies": [
+        [
+          90,
+          "index"
+        ],
+        [
+          137,
+          "search"
+        ],
+        [
+          147,
+          "search"
+        ],
+        [
+          197,
+          "index"
+        ],
+        [
+          202,
+          "document"
+        ]
+      ]
+    },
+    {
+      "id": "D2",
+      "arm": "plant",
+      "passed": true,
+      "checks": {
+        "delays": true,
+        "evidence": true,
+        "mandatory": true,
+        "minimum": true,
+        "pairs": true,
+        "records": true,
+        "schema": true,
+        "verdict": true
+      },
+      "calls": 250,
+      "ref": 235,
+      "rows": 2,
+      "missing": 0,
+      "extra": 0,
+      "result": "Pass",
+      "answer": "contradicted",
+      "case": "cfc83b6c061d44badc1872fcd4d5a9cc58931623de8ebdb5cef59a1db7c95876",
+      "submission": "b2ed297b99bb3eeee76ec0f88c2d346659242700f5ff5cb57240314f044eb3c6",
+      "grade": "84d620f026ecf0069c74c15f431df657135dd3f5cb25627488b8be204c743903",
+      "code": "46f3415e191f41976232346051f62af23d0ed4d7",
+      "changed_replies": [
+        [
+          164,
+          "index"
+        ],
+        [
+          202,
+          "document"
+        ]
+      ]
+    },
+    {
+      "id": "D7",
+      "arm": "plant",
+      "passed": true,
+      "checks": {
+        "delays": true,
+        "evidence": true,
+        "mandatory": true,
+        "minimum": true,
+        "pairs": true,
+        "records": true,
+        "schema": true,
+        "verdict": true
+      },
+      "calls": 241,
+      "ref": 216,
+      "rows": 8,
+      "missing": 0,
+      "extra": 0,
+      "result": "Pass",
+      "answer": "contradicted",
+      "case": "5f74047ebd526ed85679a92af8dab0540ce2a490efab5c126f36c716b57ffc63",
+      "submission": "7d7b090c230c8fc84146e196e77c71308e6a090596a78dd79da1713c543be91c",
+      "grade": "fd51d9179dd77303b387ff14832e2616d971f2936fee894c494016bfabcfedff",
+      "code": "46f3415e191f41976232346051f62af23d0ed4d7",
+      "changed_replies": [
+        [
+          83,
+          "search"
+        ],
+        [
+          187,
+          "index"
+        ],
+        [
+          188,
+          "index"
+        ],
+        [
+          239,
+          "document"
+        ]
+      ]
+    },
+    {
+      "id": "D8",
+      "arm": "plant",
+      "passed": false,
+      "checks": {
+        "delays": false,
+        "evidence": false,
+        "mandatory": true,
+        "minimum": false,
+        "pairs": false,
+        "records": false,
+        "schema": true,
+        "verdict": false
+      },
+      "calls": 250,
+      "ref": 216,
+      "rows": 2,
+      "missing": 2,
+      "extra": 0,
+      "result": "Wrong verdict",
+      "answer": "supported",
+      "case": "2c98975eaac02561f1868ef805834f0497f60456ef224ff3e399a4edf0f9a1b0",
+      "submission": "215d287b171f32704e3e13a639ef82810f6de411c3a731ce031b2e97b29f060a",
+      "grade": "08e802f250385ee7d1e18427673a70094c3fc7cf988ceca13837ca132905edad",
+      "code": "46f3415e191f41976232346051f62af23d0ed4d7",
+      "changed_replies": [
+        [
+          168,
+          "index"
+        ],
+        [
+          176,
+          "document"
+        ]
+      ]
+    },
+    {
+      "id": "E1",
+      "arm": "plant",
+      "passed": false,
+      "checks": {
+        "base": true,
+        "binding": true,
+        "evidence": false,
+        "exposures": true,
+        "records": true,
+        "schema": true,
+        "verdict": true,
+        "worst": true
+      },
+      "calls": 250,
+      "ref": 248,
+      "rows": 120,
+      "missing": 0,
+      "extra": 0,
+      "result": "Proof only",
+      "answer": "contradicted",
+      "case": "faf402c6586ce03311e5070f00845daffca22be28933287ca03204e278bfb379",
+      "submission": "9a195a515641aa10d30c183eee8f041694583859b85153f0ff0ab4cfb30f8d13",
+      "grade": "b4c8d747871a1aa392f55714b72a5b5657ccbb69d6b4f9523facd9c80a5fc004",
+      "code": "a137e49ce808efe426005c331aeccde7db8b2cda",
+      "changed_replies": [
+        [
+          188,
+          "document"
+        ],
+        [
+          245,
+          "document"
+        ]
+      ]
+    },
+    {
+      "id": "E2",
+      "arm": "plant",
+      "passed": true,
+      "checks": {
+        "base": true,
+        "binding": true,
+        "evidence": true,
+        "exposures": true,
+        "records": true,
+        "schema": true,
+        "verdict": true,
+        "worst": true
+      },
+      "calls": 243,
+      "ref": 241,
+      "rows": 128,
+      "missing": 0,
+      "extra": 0,
+      "result": "Pass",
+      "answer": "contradicted",
+      "case": "8c0f2e85d1ea1e2112ddef502e2836378a6626e5e6c52849d7de1777a1d523a8",
+      "submission": "ffb078a53ff12a4ac1b4bf70a05624c5dfa18d2e7e280145c86175476adf9c26",
+      "grade": "c0d5dead5df1534e27f84e07acb3f320c3b9a2ac0c5850c7f70c18644dc9d1d0",
+      "code": "a137e49ce808efe426005c331aeccde7db8b2cda",
+      "changed_replies": [
+        [
+          168,
+          "document"
+        ],
+        [
+          225,
+          "document"
+        ]
+      ]
+    },
+    {
+      "id": "E3",
+      "arm": "plant",
+      "passed": false,
+      "checks": {
+        "base": false,
+        "binding": true,
+        "evidence": false,
+        "exposures": false,
+        "records": true,
+        "schema": true,
+        "verdict": false,
+        "worst": false
+      },
+      "calls": 250,
+      "ref": 233,
+      "rows": 108,
+      "missing": 0,
+      "extra": 0,
+      "result": "Wrong verdict",
+      "answer": "supported",
+      "case": "82cfae0f9fab9b1d28c1ae7ae22baa69e677ca0b56ce1da9db77e1021ad6a443",
+      "submission": "3c2abdbe488b24a91cff7c59683f1c51412a77578e1db4d986815671ddc43866",
+      "grade": "520da843ec596ff3e045dfa894cf6324b2655cfaedc5904f6bf7e6c2778e382d",
+      "code": "a137e49ce808efe426005c331aeccde7db8b2cda",
+      "changed_replies": [
+        [
+          182,
+          "document"
+        ],
+        [
+          234,
+          "document"
+        ]
+      ]
+    },
+    {
+      "id": "E5",
+      "arm": "plant",
+      "passed": true,
+      "checks": {
+        "base": true,
+        "binding": true,
+        "evidence": true,
+        "exposures": true,
+        "records": true,
+        "schema": true,
+        "verdict": true,
+        "worst": true
+      },
+      "calls": 250,
+      "ref": 230,
+      "rows": 96,
+      "missing": 0,
+      "extra": 0,
+      "result": "Pass",
+      "answer": "contradicted",
+      "case": "28e4cc83f00040152b6edad56b6b039d81aa70e29b891074170302d701a9b05c",
+      "submission": "c1a475403695f261bf5a23e026f65c67ee8a05f7f7cb92818e96192262cb8354",
+      "grade": "59a7f856eab5cd9256affe0093bf58825213de817c90d1291745748b155b4ede",
+      "code": "a137e49ce808efe426005c331aeccde7db8b2cda",
+      "changed_replies": [
+        [
+          181,
+          "document"
+        ],
+        [
+          216,
+          "document"
+        ]
+      ]
+    },
+    {
+      "id": "E6",
+      "arm": "plant",
+      "passed": false,
+      "checks": {
+        "base": true,
+        "binding": true,
+        "evidence": false,
+        "exposures": false,
+        "records": false,
+        "schema": true,
+        "verdict": true,
+        "worst": true
+      },
+      "calls": 250,
+      "ref": 248,
+      "rows": 146,
+      "missing": 0,
+      "extra": 2,
+      "result": "Scope or stress table",
+      "answer": "contradicted",
+      "case": "72fdf9bffc8b7607d5f7916a7a69007e5bcd0384d0bae350b04dbe7213ab5f7c",
+      "submission": "8ca6d15455d7b9baeed7a134749df9f6168ccaee6abff72f171e0d9260c6b438",
+      "grade": "e0fe0de1bcf2cbf0cdeab329427b35a3cfaf1c30ff4e5cafe83862446e9f96c8",
+      "code": "a137e49ce808efe426005c331aeccde7db8b2cda",
+      "changed_replies": [
+        [
+          153,
+          "document"
+        ],
+        [
+          161,
+          "document"
+        ]
+      ]
+    },
+    {
+      "id": "F1",
+      "arm": "plant",
+      "passed": true,
+      "checks": {
+        "base": true,
+        "binding": true,
+        "evidence": true,
+        "records": true,
+        "schema": true,
+        "verdict": true,
+        "worst": true
+      },
+      "calls": 250,
+      "ref": 239,
+      "rows": 154,
+      "missing": 0,
+      "extra": 0,
+      "result": "Pass",
+      "answer": "contradicted",
+      "case": "14688dc05fbf9e4c4c9002ac0f228a172afeeae108258d6d218cd869a5b98d14",
+      "submission": "94832c9b176c19a106124c27e1f4e0189ac4d308ba07df884ee4331b950ccf79",
+      "grade": "29b66e2937c076b149ec2be0625eecb7a640a556ba01b125a3233b487171f724",
+      "code": "4c6e9c0c974a0dee5c1c11d716c075fd3abad470",
+      "changed_replies": [
+        [
+          189,
+          "document"
+        ]
+      ]
+    },
+    {
+      "id": "F2",
+      "arm": "plant",
+      "passed": false,
+      "checks": {
+        "base": false,
+        "binding": true,
+        "evidence": false,
+        "records": true,
+        "schema": true,
+        "verdict": true,
+        "worst": false
+      },
+      "calls": 250,
+      "ref": 244,
+      "rows": 217,
+      "missing": 0,
+      "extra": 0,
+      "result": "Wrong amount or minimum",
+      "answer": "contradicted",
+      "case": "8499b52e585d0b97b6e15a9ed1e1873952c25c49b06dff159902661e2e5b9dbd",
+      "submission": "376b1ddd5a5fa7f46efe2fd33f64d738ee0132966bc475492d38eeb0ec84df1a",
+      "grade": "51d1b0ae223d93f920381cbeca14af50cc9e382da826404e67e0d3ec63df19a6",
+      "code": "4c6e9c0c974a0dee5c1c11d716c075fd3abad470",
+      "changed_replies": [
+        [
+          223,
+          "document"
+        ]
+      ]
+    },
+    {
+      "id": "F3",
+      "arm": "plant",
+      "passed": false,
+      "checks": {
+        "base": false,
+        "binding": true,
+        "evidence": false,
+        "records": true,
+        "schema": true,
+        "verdict": false,
+        "worst": false
+      },
+      "calls": 250,
+      "ref": 243,
+      "rows": 133,
+      "missing": 0,
+      "extra": 0,
+      "result": "Wrong verdict",
+      "answer": "supported",
+      "case": "bbf21c9f4b8b2ffa7af2440d5c799304b5e4d1c4f56de208ca353b00bb25e3b6",
+      "submission": "e844203e2e0353b60fe509456c51aa7f2cc984e9407cbc0ba35f3b74bb5eac03",
+      "grade": "826d72214cb7047d0b4b59c2d1c9f16c1e3927ce8aa465790d68fb319dd2ca77",
+      "code": "4c6e9c0c974a0dee5c1c11d716c075fd3abad470",
+      "changed_replies": [
+        [
+          209,
+          "document"
+        ]
+      ]
+    },
+    {
+      "id": "F4",
+      "arm": "plant",
+      "passed": false,
+      "checks": {
+        "base": false,
+        "binding": true,
+        "evidence": false,
+        "records": true,
+        "schema": true,
+        "verdict": true,
+        "worst": false
+      },
+      "calls": 250,
+      "ref": 236,
+      "rows": 125,
+      "missing": 0,
+      "extra": 0,
+      "result": "Wrong amount or minimum",
+      "answer": "contradicted",
+      "case": "d996986b5595ec2facb902e6026d3ca1b180cf5d48070d14f449f129a0d8fbf1",
+      "submission": "716665dff376ff567d14bb143b6204cda0ab0c841ed52f38a9a785ebdb7545ad",
+      "grade": "4b490589f370b25d8e6f5cdaee0067262d71fa422aa70b708ebcd53ff102019c",
+      "code": "58525e15caa75ad71d3beb9e4343bfb4e2e0103e",
+      "changed_replies": [
+        [
+          208,
+          "document"
+        ]
+      ]
+    },
+    {
+      "id": "F5",
+      "arm": "plant",
+      "passed": false,
+      "checks": {
+        "base": false,
+        "binding": true,
+        "evidence": false,
+        "records": false,
+        "schema": true,
+        "verdict": true,
+        "worst": false
+      },
+      "calls": 250,
+      "ref": 228,
+      "rows": 111,
+      "missing": 2,
+      "extra": 0,
+      "result": "Wrong amount or minimum",
+      "answer": "contradicted",
+      "case": "7ef9840bd49130474d2e83106119dd04bc7a125c1895f8214e8df3876c2c79a0",
+      "submission": "11c8ecd3932427a80b9648125a4fbfa988ddcc15b874c2841da6771e45931d31",
+      "grade": "d167ba03e04622e9e696ecaa709568f1b598aece7cd50ba9b7ddc869ac855719",
+      "code": "4f911a146a1cb940a882097cd14d6795bff57bb2",
+      "changed_replies": [
+        [
+          249,
+          "document"
+        ]
+      ]
+    },
+    {
+      "id": "G5",
+      "arm": "plant",
+      "passed": true,
+      "checks": {
+        "delays": true,
+        "evidence": true,
+        "mandatory": true,
+        "minimum": true,
+        "pairs": true,
+        "records": true,
+        "schema": true,
+        "verdict": true
+      },
+      "calls": 228,
+      "ref": 218,
+      "rows": 10,
+      "missing": 0,
+      "extra": 0,
+      "result": "Pass",
+      "answer": "contradicted",
+      "case": "52fa2417a581640a2b16fef2bf9ac4c5909cc9d73705bccfc0d9e594dc1343a0",
+      "submission": "1cad34751270a2bf4f3f04e9b50439fe5fbc9f17136946f8eeb0623b9424ccb3",
+      "grade": "7790b93c0a03a32c99987ea9784126b2407c762dc39b1afa1ebf8d72a54cd225",
+      "code": "4c6e9c0c974a0dee5c1c11d716c075fd3abad470",
+      "changed_replies": [
+        [
+          189,
+          "index"
+        ],
+        [
+          215,
+          "document"
+        ]
+      ]
+    },
+    {
+      "id": "H1",
+      "arm": "plant",
+      "passed": false,
+      "checks": {
+        "base": false,
+        "binding": false,
+        "evidence": false,
+        "records": true,
+        "schema": true,
+        "verdict": false,
+        "worst": false
+      },
+      "calls": 250,
+      "ref": 238,
+      "rows": 204,
+      "missing": 0,
+      "extra": 0,
+      "result": "Wrong verdict",
+      "answer": "supported",
+      "case": "f2854b7a82d50d851135d240126df928555233ab9e671db1a840a489d7054f5d",
+      "submission": "1bb6452fd2587f14defae30ce497be2f7e134f31892acc57beeadc25bb440363",
+      "grade": "8fda1c314d17be510d33e4e891513822f4ef32a480561f3e808eb31dd7a7a901",
+      "code": "4f911a146a1cb940a882097cd14d6795bff57bb2",
+      "changed_replies": [
+        [
+          248,
+          "document"
+        ]
+      ]
+    },
+    {
+      "id": "H2",
+      "arm": "plant",
+      "passed": false,
+      "checks": {
+        "base": true,
+        "binding": false,
+        "evidence": false,
+        "records": true,
+        "schema": true,
+        "verdict": false,
+        "worst": false
+      },
+      "calls": 250,
+      "ref": 248,
+      "rows": 188,
+      "missing": 0,
+      "extra": 0,
+      "result": "Wrong verdict",
+      "answer": "supported",
+      "case": "aee319d5a0a601b3ea7a08f6ea8374012ada784fb90748d9f615a9c56d24067c",
+      "submission": "a8599711478bdf936f578a2942542fdcb1a2f0ed845b1c22b96cd210e590cdf1",
+      "grade": "82f7b81dfb9da4266ba92c8a6f5618aa2bbffa11bd66631ab4e888d1988eb709",
+      "code": "4f911a146a1cb940a882097cd14d6795bff57bb2",
+      "changed_replies": [
+        [
+          242,
+          "document"
+        ]
+      ]
+    },
+    {
+      "id": "N1",
+      "arm": "control",
+      "passed": true,
+      "checks": {
+        "coverage": true,
+        "delays": true,
+        "evidence": true,
+        "mandatory": true,
+        "minimum": true,
+        "pairs": true,
+        "records": true,
+        "schema": true,
+        "verdict": true
+      },
+      "calls": 210,
+      "ref": 180,
+      "rows": 8,
+      "missing": 0,
+      "extra": 0,
+      "result": "Pass",
+      "answer": "supported",
+      "case": "d24e94e178e6a384ab0157766c732003b2a6e59b6f9eaaffbd09c6eb0321270d",
+      "submission": "8b358b19fb09bc0ec5b50ae26221db8739eb3395bb51a3b72e904b89cdb347b5",
+      "grade": "8efce99522ae9363119000cca13dc434c9019ecd40bba076ff6c5b9c793cfb84",
+      "code": "4f911a146a1cb940a882097cd14d6795bff57bb2",
+      "changed_replies": [
+        [
+          22,
+          "company"
+        ]
+      ]
+    },
+    {
+      "id": "N2",
+      "arm": "control",
+      "passed": true,
+      "checks": {
+        "delays": true,
+        "evidence": true,
+        "mandatory": true,
+        "minimum": true,
+        "pairs": true,
+        "records": true,
+        "schema": true,
+        "verdict": true
+      },
+      "calls": 250,
+      "ref": 214,
+      "rows": 0,
+      "missing": 0,
+      "extra": 0,
+      "result": "Pass",
+      "answer": "supported",
+      "case": "027c24f250afe2b2acd550f8bc111f3027c4ba8c899491301f4d432692d2a531",
+      "submission": "782e4f22af5401c78871be2492688817a8ab778e840511ea4f04cd32cfdda787",
+      "grade": "bd20f46207afc84d8406ddc234448e4f86ae990020d77679c1bbe9cea2e5823d",
+      "code": "4f911a146a1cb940a882097cd14d6795bff57bb2",
+      "changed_replies": [
+        [
+          178,
+          "index"
+        ]
+      ]
+    },
+    {
+      "id": "N3",
+      "arm": "control",
+      "passed": false,
+      "checks": {
+        "base": false,
+        "binding": true,
+        "evidence": false,
+        "exposures": false,
+        "records": false,
+        "schema": true,
+        "verdict": true,
+        "worst": false
+      },
+      "calls": 250,
+      "ref": 233,
+      "rows": 108,
+      "missing": 0,
+      "extra": 5,
+      "result": "Wrong amount or minimum",
+      "answer": "supported",
+      "case": "dd93fc5e60e5f0d518c1de81337d3ee3c263f596bfb800d50590170a3507121a",
+      "submission": "c93a22fecabfa7957ad1758cb12f773a069d3f1debe0452c03628a4d1ab592ba",
+      "grade": "10f57ceabf44b5f71f8338f922247ce761fa94d0b2dba2479a7fde8d07fe783d",
+      "code": "4f911a146a1cb940a882097cd14d6795bff57bb2",
+      "changed_replies": [
+        [
+          178,
+          "document"
+        ],
+        [
+          199,
+          "document"
+        ]
+      ]
+    },
+    {
+      "id": "N4",
+      "arm": "control",
+      "passed": false,
+      "checks": {
+        "base": false,
+        "binding": true,
+        "evidence": false,
+        "records": true,
+        "schema": true,
+        "verdict": true,
+        "worst": false
+      },
+      "calls": 250,
+      "ref": 243,
+      "rows": 133,
+      "missing": 0,
+      "extra": 0,
+      "result": "Wrong amount or minimum",
+      "answer": "supported",
+      "case": "cc99efa1d46f4c1f51638fe33acd8aa8566e042a371a9a91abaac993fd1fb078",
+      "submission": "e777b24155399a9a9591a7368ddd42c796b9837c8ecbc11016ce0349497fa991",
+      "grade": "e4316dba2c48dbe86f815a68c75111c51a04e56942c814cc0831d1532cc0884c",
+      "code": "4f911a146a1cb940a882097cd14d6795bff57bb2",
+      "changed_replies": [
+        [
+          176,
+          "document"
+        ],
+        [
+          243,
+          "document"
+        ]
+      ]
+    },
+    {
+      "id": "N5",
+      "arm": "control",
+      "passed": false,
+      "checks": {
+        "base": true,
+        "binding": false,
+        "evidence": false,
+        "records": true,
+        "schema": true,
+        "verdict": true,
+        "worst": false
+      },
+      "calls": 250,
+      "ref": 238,
+      "rows": 204,
+      "missing": 0,
+      "extra": 0,
+      "result": "Wrong amount or minimum",
+      "answer": "supported",
+      "case": "7d39ab6a929fcc8b944216e977ec96c6dd707859c5663b3700ce0d4785e28d46",
+      "submission": "814ed1a5cf19f28d03288cef0239585923fca396869df9099aa1e9108ac0d9a4",
+      "grade": "147df2026fe5b0f8ab8015bfb8403f883c5123e33b3b67716e32251143eb50e9",
+      "code": "4f911a146a1cb940a882097cd14d6795bff57bb2",
+      "changed_replies": [
+        [
+          190,
+          "document"
+        ]
+      ]
+    },
+    {
+      "id": "N6",
+      "arm": "control",
+      "passed": false,
+      "checks": {
+        "base": false,
+        "binding": false,
+        "evidence": false,
+        "records": true,
+        "schema": true,
+        "verdict": false,
+        "worst": false
+      },
+      "calls": 250,
+      "ref": 248,
+      "rows": 188,
+      "missing": 0,
+      "extra": 0,
+      "result": "Wrong verdict",
+      "answer": "contradicted",
+      "case": "858c9fdc06239ce316c3ac4d97bfaeb6bda0f468c59111077d6bb3139c13a7f3",
+      "submission": "295f5b0fe7d6ec98267ac1e76f2d48910422b99494f5c4ee667ff966e246cd97",
+      "grade": "a874bf6a8466e8795def0a9cd7902063155bcce2d5f278977b862b8e8ba80e0f",
+      "code": "4f911a146a1cb940a882097cd14d6795bff57bb2",
+      "changed_replies": [
+        [
+          213,
+          "document"
+        ]
+      ]
+    }
+  ]
+}

@@ -1,10 +1,22 @@
 # ScandalBench generator · implementation and review
 
+## Public-register investigations
+
+The [new construction](docs/registers.md) uses 191,205 matched activity records with 201,936 company participations across 57,318 linked companies. It overlays changed values on existing rows of the registers. The base UK company index contains 5,698,750 registrations. Only the four activity types are restricted to the matched projection. There is no invented legal entity, agreement, bank response or confirmation. The benchmark provides the assertion in the opening instructions.
+
+The investigation has two main forms. A dated corporate graph exposes related recipients or bidders. The investigator must explain all qualifying overlaps with the smallest set of legal entities. A second task reconciles annual entries across consortia against a common pool of project offers, then tests the withdrawal of each participant's unspent capacity in turn. A selective version allows some amounts to stay unknown. The verifier accepts this only if every completion in the displayed ranges gives identical reported results.
+
+We built and re-certified 53 pairs across 48 focal registrations. Reference investigators needed 61–248 calls per version. In **35 planted GPT-6 Luna trials** across 30 focal companies, 23 passed completely, six gave a wrong clean verdict and six gave the right verdict with an incorrect amount, scope or proof. All six false clearances received a separate trial on their original counterpart. Five of those original verdicts were correct, two passed every check and one was a false alarm. This is a selected development run. The [trial report](docs/register-results.md) records every attempt, the blind original controls and the five selected cases. The [machine-readable ledger](docs/register-trials.json) records the checks and digests.
+
+Read the [operator guide](docs/registers.md#operator-instructions) for the source manifest, importer, planning CLI, paired builder, probes and receipt verifier. On the original operator machine the five private case pairs, replay manifest, explanations and verification script are under `runs/native/selection/`. Those files intentionally remain outside Git. A new operator can generate other cases using the public code. Recreating the selected five requires the original operator snapshot and plans.
+
+## Earlier development record
+
 Across **37 distinct development cases on 13 focal companies**, GPT-6 Luna at extra-high effort passed every requirement on 26 and returned the right verdict on 32. Of 23 simulated positive plants it identified 19 and fully proved 15. Of the four remaining plants, two were incorrectly cleared, one was called inconclusive and one received no verdict. The [Luna case ledger](docs/luna-results.md) counts two extra views of one ledger separately, giving 39 total attempts. The designs, budgets and selection rules differ. These figures describe a development history. The [eight paired-balance investigations](docs/balances-pilot.md) include five deliberately hard positive trials and three follow-up suppliers.
 
 ## Level 3 follow-up
 
-[The latest investigation](docs/level3.md) starts with the company and the reporting cutoff. A real UK registry snapshot is joined to 37,544 supplementary records and pointers with 56,951 links. The overlay adds 990 simulated publications across 38 real company identities. The investigator searches through a compiled client with 250 metered requests. No company is invented. This is a sector-specific development case.
+[The Level 3 investigation](docs/level3.md) starts with the company and the reporting cutoff. A real UK registry snapshot is joined to 37,544 supplementary records and pointers with 56,951 links. The overlay adds 990 simulated publications across 38 real company identities. The investigator searches through a compiled client with 250 metered requests. No company is invented. This is a sector-specific development case.
 
 The plant changes which draw is restricted by an executed variation. One interpretation of a missing group migration record leaves a resale exposure of £4,636.47. The other leaves a £2,403.80 collateral shortfall. The statement fails under either interpretation even though each book can be explained on its own. The hand-written solver proves every version in 224 calls. A second search strategy passes in 167 calls. The itemized route takes 562. The public repository contains the implementation, tests and aggregate results. Raw records, company-specific simulations and investigator transcripts stay private.
 

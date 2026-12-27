@@ -22,6 +22,19 @@ The four activity tables contain **191,205 rows linked to 57,318 companies** by 
 
 The application reads structured public data, not full PDFs or a live web crawl. The Companies House snapshot is dated 22 December 2026. OCP supplies compiled processes rather than complete revision histories. The project workbook is the December 2026 edition. The time window is a filter on observation dates, not a reconstruction of the public internet as it appeared on any historical day.
 
+### How common are these records away from the target?
+
+| Projection | Distinct linked companies |
+|---|---:|
+| Government grant entries, any year | 27,316 |
+| Innovate UK participation | 13,817 |
+| Find a Tender bid | 10,353 |
+| Find a Tender award | 21,943 |
+| At least two activity types | 14,729 |
+| All four activity types | 180 |
+
+There are 5,817 recipient, scheme and fiscal-year combinations with more than one positive entry. This is a pool of possible starting points. The planner still needs different titles and a verified causal effect. Requiring all four types for every challenge would restrict selection to a small, unusually well-documented set of companies.
+
 ## The first five counterfactuals
 
 The initial five roots and their modified records remain in private operator files. There are no new companies, transaction schedules, bespoke bank documents or invented counterparties. Every corporate identity and control endpoint exists in the base graph. The case generator leaves the source archives and the national database unchanged. It gives both arms the same mandate, identifier scheme, public record vocabulary and total number of records. One version supports the claim. The other contradicts it.

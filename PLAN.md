@@ -1,5 +1,15 @@
 # ScandalBench development plan
 
+## Existing public records
+
+The [development run](docs/register-results.md) has closed the first loop for [paired register cases](docs/registers.md). Every released variant has a reference trace within 250 calls. The development search deliberately selected hard cases. Keep these as regression tests.
+
+1. Freeze source hashes, normalization, request costs, intervention families, the statistical unit and the scoring rules before sampling. Put related groups, connected project titles and overlapping procurements in one partition.
+2. Sample additional groups from an untouched partition. Include matched originals, legitimate overlaps and interventions that keep the claim true. Randomize the served arm before the investigator begins. Keep unsuccessful plans and exclusion reasons.
+3. Compare the same accounting task with complete facts, complete headers and metered search. Separate missing evidence from incorrect inference. Repeat with new sessions at more than one budget and include an abstention option with a prespecified cost.
+4. Report strict grades, verdicts, signed monetary error, scope precision and recall, uncertainty width, calls and refusal or abstention counts. Report dependence within a group. Do not count another view of the same ledger as a fresh company.
+5. Keep identifying overlays, live answer keys and raw trials off the public branch. Review licence conditions and evaluate in isolated workers. The public implementation and known-development solutions must remain unavailable to blind investigators.
+
 ## Level 3 investigation
 
 The [initial implementation](docs/level3.md) tests discovery and joint reasoning over two books. Freeze the input digest, executable, code revision, one selected version and budget before each trial. Use a clean worker with no previous conversation or feedback. Record the verdict, amount, affected pools, citations, retrieval failures and strict grade separately.

@@ -1,4 +1,6 @@
-# Luna investigation record
+# Earlier Luna investigation record
+
+The [existing-public-record investigations](register-results.md) use a separate trial ledger. The totals below are historical and exclude that development run.
 
 This is a development history of graded GPT-6 Luna investigations at extra-high effort. Every adverse case is a simulation. No inference of misconduct follows from the underlying public data.
 

@@ -1,10 +1,18 @@
 # ScandalBench
 
-Generate and verify **fictional financial reconciliation exercises** over a read-only Companies House graph. Each exercise has three versions. In one the claim reconciles, in one it conflicts with the evidence, and in one a missing observation makes both outcomes possible.
+Generate and verify **fictional financial reconciliation exercises** over a read-only Companies House graph. The original exercises have three versions, covering supported, contradicted and unresolved claims. The public-register track uses matched original and modified versions.
 
 > **Research simulation.** Company identities and selected public balances provide context. The extra schedules, policies, account allocations and discrepancies are invented. They imply no misconduct by any company or person. The examples include solutions and are intended for development.
 
 [Luna case ledger](docs/luna-results.md) · [Implementation and worked examples](summary.md) · [Development plan](PLAN.md) · [Contributor guide](CONTRIBUTING.md) · [Source notes](DATA.md)
+
+## Investigations using existing public records
+
+[How to build a case](docs/registers.md) · [All trials, including successes](docs/register-results.md) · [Source files and digests](examples/register_sources.json)
+
+The new generator changes fields in existing public record types. It adds no companies or document types. The investigator uses a compiled client to test a simulated assurance against company control records, grants, innovation projects or tender data. It has 250 exact requests and one submission. The private case files and real-company edits stay off GitHub.
+
+The first five selected counterexamples were incorrect clearances by a fresh GPT-6 Luna session per case at extra-high effort. Across the entire adaptive search, **23 of 35 planted runs passed every check** and six gave the wrong verdict. Read the trial table before interpreting the selected cases. No broad model failure rate follows from this search.
 
 ## Level 3 open investigation
 
