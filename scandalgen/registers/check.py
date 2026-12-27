@@ -159,7 +159,7 @@ def grade(source, view, truth, log, answer):
     commands = trace.pop("commands")
     seen = replay(reader, commands)
     details = {}
-    if "archives" in view["start"]:
+    if "archives" in view["start"] and "bounds" not in view["start"]:
         from .portals import completeness
 
         details["coverage"] = completeness(reader, commands)

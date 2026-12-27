@@ -30,6 +30,11 @@ def world(s, plan, plant):
             "bad directory size",
         )
         view["start"] = amend(view["start"], plan["page_size"])
+    if plan.get("open_search"):
+        from .portals import open_search
+
+        guard("page_size" in plan, "open search needs paged archives")
+        view["start"] = open_search(s, view["start"])
     if not plant:
         return view
     c = plan["change"]

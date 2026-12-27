@@ -78,14 +78,21 @@ def effective_directory(reader):
 def ask(reader, op, code, offset):
     d = effective_directory(reader)
 
+    start = reader.view["start"]
+
+    def counts(key):
+        hits = [len(d.get((p, key), ())) for p in PORTS]
+        if "bounds" not in start:
+            return hits
+        size = start["page_size"]
+        return [max(1, (n + size - 1) // size) for n in hits]
+
     def profile(no):
         co = reader.source.firm(no)
         return {
             **co,
             "degree": len(reader.edges(no)),
-            "facets": {
-                key: [len(d.get((p, key), ())) for p in PORTS] for key in keys(co)
-            },
+            "facets": {key: counts(key) for key in keys(co)},
         }
 
     if op == "company":
@@ -129,7 +136,7 @@ def plan(firms, j, size):
         yield None, {no}
 
 
-def search(read, start, firms):
+def search(read, start, firms, periods):
     def scan(op, key):
         while key:
             part = read(op + " " + key)
@@ -137,7 +144,18 @@ def search(read, start, firms):
             key = part["next"]
 
     for j, p in enumerate(PORTS):
-        for term, group in plan(firms, j, start["page_size"]):
+        pool, divisor = firms, start["page_size"]
+        if "bounds" in start:
+            if p not in start["bounds"]:
+                continue
+            first, last = start["bounds"][p]
+            pool = {
+                n: f
+                for n, f in firms.items()
+                if any(a <= last and first < b for a, b in periods[n])
+            }
+            divisor = 1  # Input facets already count pages.
+        for term, group in plan(pool, j, divisor):
             hits = group
             if term:
                 hits = group.intersection(scan("search", p + ":" + term))
@@ -193,4 +211,28 @@ def completeness(reader, commands):
         "required": len(periods) * len(PORTS),
         "unresolved": sum(missed.values()),
         "missing": dict(missed),
+    }
+
+
+def open_search(source, start):
+    """Publish date ranges and page counts, never a registry-wide absence oracle."""
+    import json
+
+    from .rules import observed
+
+    if not hasattr(source, "bounds"):
+        bounds = {}
+        for k, v in source.db.execute("SELECT kind,body FROM data"):
+            r = dict(kind=k, **json.loads(v))
+            day = observed(r)
+            if day:
+                p = portal(r)
+                low, high = bounds.get(p, [day, day])
+                bounds[p] = [min(day, low), max(day, high)]
+        source.bounds = bounds
+    return {
+        **start,
+        "bounds": source.bounds,
+        "directories": f"F is Find a Tender (bids and awards), I is Innovate UK, G21 to G24 are annual government grant registers by fy start year. In a profile, facets maps exact search keys to the number of directory PAGES in each archive in archives order. W = registered name word, S = primary industry. A search page contains up to {start['page_size']} registered numbers, sorted ascending. Empty searches count as one page just like small positive results. Matches are nationwide regardless of status or dates. bounds gives the inclusive earliest and latest possible qualifying observation dates in each archive in this capture. Absent archive means no qualifying observations.",
+        "proof": "Identify all qualifying conflicts. You may use any search strategy. No requirement to check empty archives or show negative searches. Obtain the contributing rows via document and their control paths for proof. Search and index results alone do not prove a finding.",
     }

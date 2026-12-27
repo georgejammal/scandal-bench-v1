@@ -51,7 +51,9 @@ def trace(read, root):
 
     start = read("start")
     events = {}
-    for number, r in search(read, start, firms) if "archives" in start else ordinary():
+    for number, r in (
+        search(read, start, firms, periods) if "archives" in start else ordinary()
+    ):
         when = observed({**r, "offered": 1, "participation": "Active"})
         if when and any(lo <= when < hi for lo, hi in periods[number]):
             events[number, r["row"]] = r

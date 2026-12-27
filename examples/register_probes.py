@@ -68,6 +68,7 @@ def probe(s, case, repeats=100):
             best = max(best, len(goal & docs))
             if goal <= docs and (
                 "archives" not in start
+                or "bounds" in start
                 or not completeness(reader, commands)["unresolved"]
             ):
                 certificates += int(replay(reader, commands) == case["truth"])

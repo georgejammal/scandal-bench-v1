@@ -255,6 +255,58 @@ class Sessions(unittest.TestCase):
         arms = certify(self.s, dict(self.plan, limit=0))
         self.assertEqual([a["truth"]["minimum"] for a in arms], [0, 1])
 
+    def test_paged_open_search_hides_absence(self):
+        p = dict(self.plan, page_size=4, open_search=True)
+        r = Reader(self.s, world(self.s, p, True))
+        self.assertEqual(r.ask("start")["bounds"]["G23"], ["2023-04-01"] * 2)
+        self.assertNotIn("G22", r.ask("start")["bounds"])
+        self.assertEqual(r.ask("company", A)["facets"]["WTEST"], [1] * 6)
+        self.assertEqual(r.ask("search", "G23:WTEST")["items"], [B, C])
+        self.assertEqual(r.ask("search", "G22:WTEST")["items"], [])
+        r = Reader(self.s, world(self.s, dict(p, page_size=1), False))
+        self.assertEqual(r.ask("company", A)["facets"]["WTEST"], [1, 2, 1, 1, 2, 1])
+        self.assertRaises(
+            Infeasible, world, self.s, dict(self.plan, open_search=True), False
+        )
+
+    def test_open_proof_skips_empty_searches(self):
+        with sqlite3.connect(self.path / "acts") as d:
+            d.execute("DELETE FROM data WHERE kind='project'")
+        p = dict(self.plan, limit=0, page_size=4, open_search=True)
+        for i, arm in enumerate(certify(self.s, p)):
+            v = arm["view"]
+            reader = Reader(self.s, v)
+            log = self.path / str(i)
+            meter = Meter(self.g, v, log, reader=reader)
+            meter.response("start")
+            meter.response("company " + A)
+            for row in arm["truth"]["records"]:
+                meter.response("document " + row)
+            report = grade(self.s, v, arm["truth"], log, arm["truth"])
+            self.assertTrue(report["passed"])
+            self.assertNotIn("coverage", report)
+            log = self.path / ("bad" + str(i))
+            meter = Meter(self.g, v, log, reader=reader)
+            meter.response("start")
+            self.assertEqual(
+                grade(self.s, v, arm["truth"], log, arm["truth"])["checks"]["evidence"],
+                i == 0,
+            )
+
+    def test_open_reference_prunes_late_joiners(self):
+        p = dict(self.plan, page_size=1, open_search=True)
+        for plant in (False, True):
+            r = Reader(self.s, world(self.s, p, plant))
+            calls = []
+
+            def send(cmd, calls=calls, r=r):
+                calls.append(cmd)
+                return {"result": r.ask(*cmd.split(" ", 1))}
+
+            self.assertEqual(solve(send), independent(r))
+            self.assertEqual(("index G23:" + C) in calls, plant)
+            self.assertFalse(any("G22:" in cmd for cmd in calls))
+
     def test_six_archives(self):
         from scandalgen.registers.portals import completeness
 
@@ -366,3 +418,133 @@ class Sessions(unittest.TestCase):
         )
         with self.assertRaises(Infeasible):
             world(self.s, dict(self.plan, change=dict(change, to=C)), True)
+
+    def test_complete_archive_import(self):
+        import gzip
+        from zipfile import ZipFile
+
+        from scandalgen.registers.load import make
+
+        with ZipFile(self.path / "projects.xlsx", "w") as z:
+            z.writestr(
+                "xl/sharedStrings.xml",
+                "<sst><si><t>CRN</t></si><si><t>Award Offered</t></si><si><t>Actual Spend</t></si></sst>",
+            )
+            x = '<row><c r="M1" t="s"><v>0</v></c><c r="P1" t="s"><v>1</v></c><c r="R1" t="s"><v>2</v></c></row>'
+            for i, name in enumerate(["Test " + A, "unmatched"], 2):
+                raw = {
+                    "A": "comp",
+                    "F": "101",
+                    "M": A,
+                    "K": name,
+                    "P": "17.02",
+                    "N": "43952",
+                }
+                x += (
+                    "<row>"
+                    + "".join(f'<c r="{k}{i}"><v>{t}</v></c>' for k, t in raw.items())
+                    + "</row>"
+                )
+            z.writestr("xl/worksheets/sheet1.xml", "<sheet>" + x + "</sheet>")
+        for f in ["grants", "2021-to-2022", "2022-to-2023", "2023-to-2024"]:
+            with ZipFile(self.path / (f + ".ods"), "w") as z:
+                cells = [
+                    "360G-ID",
+                    "title",
+                    "",
+                    "GBP",
+                    "-25.13",
+                    "prg",
+                    "title",
+                    "2021-04-01",
+                    "GB-COH-" + B,
+                    "Test " + B,
+                ] + ["x"] * 10
+                body = "".join("<cell>" + x + "</cell>" for x in cells)
+                z.writestr(
+                    "content.xml",
+                    '<sheet xmlns:t="urn:oasis:names:tc:opendocument:xmlns:table:1.0" t:name="#Awards"><table-row>'
+                    + body
+                    + "</table-row></sheet>",
+                )
+        party = {
+            "id": "p",
+            "name": "Test " + D,
+            "identifier": {"scheme": "GB-COH", "id": D},
+        }
+        item = {
+            "id": "1",
+            "suppliers": [{"id": "p"}],
+            "value": {"currency": "GBP", "amount": 12.54},
+        }
+        proc = {
+            "ocid": "oc",
+            "parties": [party],
+            "awards": [item, dict(item, suppliers=[{"id": "p"}, {"id": "unlinked"}])],
+            "bids": {"details": [{"tenderers": [{"id": "p"}]}]},
+        }
+        with gzip.open(self.path / "fts.jsonl.gz", "wt") as f:
+            f.write(json.dumps(proc) + "\n")
+        path = self.path / "new"
+        meta = make(self.g, self.path, path)
+        self.assertEqual(meta["counts"]["grant"], 4)
+        self.assertEqual(meta["counts"]["award"], 1)
+        self.assertEqual(meta["counts"]["project"], 1)
+        self.assertEqual(meta["counts"]["bid"], 1)
+        other = Source(self.g, path)
+        self.addCleanup(other.close)
+        self.assertEqual(len(other.ledger(D)), 2)
+        self.assertEqual({r["fy"] for r in other.ledger(B)}, {2021, 2022, 2023, 2024})
+        self.assertEqual(other.ledger(A)[0]["offered"], 1702)
+        self.assertEqual(other.ledger(B)[0]["pence"], -2513)
+        with self.assertRaises(Infeasible):
+            make(self.g, self.path, path)
+
+    def test_restarting_and_replaying(self):
+        import sys
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from unittest.mock import patch
+
+        from scandalgen.investigation.pack import write
+        from scandalgen.registers.__main__ import main
+
+        with sqlite3.connect(self.path / "acts") as db:
+            db.execute("DELETE FROM data WHERE kind='project'")
+        self.s.ledger.cache_clear()
+        p = self.path / "plans.json"
+        write(p, [dict(self.plan, limit=0, page_size=8)])
+        cli = [
+            "registers",
+            "--db",
+            str(self.g.path),
+            "--records",
+            str(self.path / "acts"),
+        ]
+
+        def run(*args):
+            with (
+                patch.object(sys, "argv", cli + list(map(str, args))),
+                redirect_stdout(StringIO()),
+            ):
+                return main()
+
+        self.assertEqual(run("build", p, self.path / "series"), 0)
+        folder = self.path / "series" / "1" / "plant"
+        case = json.loads((folder / "private.json").read_text())
+        v = case["view"]
+        m = Meter(self.g, v, folder / "receipts.sqlite", reader=Reader(self.s, v))
+        self.assertIn("error", m.response("index *"))
+        m = Meter(self.g, v, folder / "receipts.sqlite", reader=Reader(self.s, v))
+        answer = solve(m.response)
+        self.assertEqual(
+            answer["delays"],
+            {f"{A}/{B}/2020-01-01": "2023-04-02", f"{A}/{C}/2023-03-01": "2023-04-02"},
+        )
+        write(self.path / "answer.json", answer)
+        report = self.path / "result.json"
+        self.assertEqual(run("grade", folder, self.path / "answer.json", report), 0)
+        self.assertEqual(json.loads(report.read_text())["trace"]["errors"], 1)
+        self.assertEqual(run("client", self.path), 0)
+        with self.assertRaises(Infeasible):
+            run("serve", folder, folder)

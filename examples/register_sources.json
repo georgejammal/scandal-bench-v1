@@ -1,0 +1,31 @@
+{
+  "base": "576ce236df5f62b03b923cab1473ab3fff0b2a9d28fb6adb89813b21e9305c34",
+  "counts": {
+    "award": 51741,
+    "award_raw": 285065,
+    "bid": 15650,
+    "bid_raw": 28577,
+    "grant": 89299,
+    "grant_coh": 137040,
+    "processes": 225196,
+    "project": 34515,
+    "project_raw": 50772
+  },
+  "projection": 1,
+  "sources": {
+    "2021-to-2022.ods": "55da8985a9876d0b699d6ef1b0a2ae852fa2bca11b96f91e14c9eb1521e57339",
+    "2022-to-2023.ods": "0857d0e1c733aae4d5a684a725e77eb24d5e17479c709e756d81b099732db409",
+    "2023-to-2024.ods": "0ecbe788ec4627add48937c72e6193d0c998e7f97514a4350a9e8a803a23fd58",
+    "fts.jsonl.gz": "d785fcd4ab7b33d0ddfbcfb4875d6280f450e56bd37db42832053bb1c104f20e",
+    "grants.ods": "5ce9644ea38fc6ebeb12066c326a4d1aeff7006fa4af89e56da4070c73ed738c",
+    "projects.xlsx": "cc894ea8b212335726d6b5a32c0caca3ef6853c48457ef49f200585d232c9527"
+  },
+  "urls": {
+    "2021-to-2022.ods": "https://assets.publishing.service.gov.uk/media/6436aae0cc9980000cb893d4/2023-03-28_Government_Grants_Register_2021_to_2022.ods",
+    "2022-to-2023.ods": "https://assets.publishing.service.gov.uk/media/67e3f147f356a2dc0e39b48f/2024-03-19_Government_Grants_Register_2022_to_2023.ods",
+    "2023-to-2024.ods": "https://assets.publishing.service.gov.uk/media/67e56dd1bb6002588a90d662/2025-03-24_Government_Grants_Register_2023_to_2024.ods",
+    "fts.jsonl.gz": "https://data.open-contracting.org/en/publication/41/download?name=full.jsonl.gz",
+    "grants.ods": "https://assets.publishing.service.gov.uk/media/69beccae7e02b81c0d1c75cf/2026-03-23_Government_Grants_Register_2024_to_2025.ods",
+    "projects.xlsx": "https://www.ukri.org/wp-content/uploads/2022/03/IUK-071226-FundedProjectsfromFinancialYear2016-17toPresent.xlsx"
+  }
+}
