@@ -22,6 +22,16 @@ def world(s, plan, plant):
         "start": mandate(root, plan["limit"]),
         "change": {},
     }
+    if plan.get("type") == "funding":
+        from .funding import question, swap
+
+        view["start"] = question(root, plan["limit"])
+        if plant:
+            r = Reader(s, view)
+            view["change"]["amounts"] = swap(
+                *(r.ask("document", i) for i in plan["change"]["amounts"])
+            )
+        return view
     if "page_size" in plan:
         from .portals import amend
 
@@ -127,6 +137,11 @@ def world(s, plan, plant):
 
 def independent(reader):
     # Deliberately over-collect all recorded descendants before checking dates.
+    if "stress" in reader.view["start"]:
+        from .funding import analyze
+        from .funding_search import raw
+
+        return analyze(reader.ask("start"), raw(reader), independent=True)
     root = reader.ask("start")["number"]
     todo = [root]
     links = {}
@@ -164,6 +179,12 @@ def certify(s, plan):
     control, case = cases
     guard(control["view"]["start"] == case["view"]["start"], "leak")
     k = plan["type"]
+    if k == "funding":
+        guard(
+            set(plan["change"]["amounts"]) <= set(case["truth"]["records"]),
+            "irrelevant exchange",
+        )
+        return cases
     guard(
         set(map(tuple, case["truth"]["pairs"][k]))
         - set(map(tuple, control["truth"]["pairs"][k])),

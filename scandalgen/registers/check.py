@@ -128,6 +128,10 @@ def replay(reader, commands):
             for r in [reply] if op == "document" else reply["items"]:
                 rows[r["row"]] = r
     start = reader.ask("start")
+    if "stress" in start:
+        from .funding import analyze
+
+        return analyze(start, rows.values(), independent=True)
     return assess(start, links, rows.values())
 
 
@@ -135,7 +139,7 @@ def normalize(answer):
     if not isinstance(answer, dict):
         return {}
     result = answer.copy()
-    for k in ("records", "mandatory"):
+    for k in ("records", "mandatory", "binding"):
         if type(answer.get(k)) == list and all(type(s) == str for s in answer[k]):
             result[k] = sorted(answer[k])
     if type(answer.get("pairs")) == dict:
@@ -175,7 +179,7 @@ def grade(source, view, truth, log, answer):
         "passed": all(checks.values()),
         "checks": checks,
         "trace": trace,
-        "observed_conflicts": {k: len(v) for k, v in seen["pairs"].items()},
+        "observed_conflicts": {k: len(v) for k, v in seen.get("pairs", {}).items()},
     }
 
 

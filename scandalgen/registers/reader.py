@@ -121,7 +121,14 @@ class Reader:
                     self.ask("document", r["row"]) if r["row"] in link["rows"] else r
                     for r in rows
                 ]
-        return sorted(rows, key=lambda r: r["row"])
+        amounts = change.get("amounts", {})
+        return sorted(
+            [
+                dict(r, pence=amounts[r["row"]]) if r["row"] in amounts else r
+                for r in rows
+            ],
+            key=lambda r: r["row"],
+        )
 
     def ask(self, op, key=None):
         s = self.source
@@ -156,11 +163,17 @@ class Reader:
                     row["companies"] = [
                         link["to"] if x == link["from"] else x for x in row["companies"]
                     ]
+            if key in self.view["change"].get("amounts", {}):
+                row["pence"] = self.view["change"]["amounts"][key]
             return row
         name, sep, tail = key.rpartition("/")
         if not sep or not tail.isdigit():
             name, tail = key, "0"
         i = int(tail)
+        if "stress" in self.view["start"] and op in {"index", "search"}:
+            from .funding_search import ask
+
+            return ask(self, op, name, i)
         if "archives" in self.view["start"] and op in {"company", "search", "index"}:
             from .portals import ask
 

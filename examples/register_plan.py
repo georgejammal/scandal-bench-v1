@@ -1,6 +1,7 @@
 """Find an auditable counterfactual on an eligible registered group, offline."""
 
 import argparse
+from collections import defaultdict
 from contextlib import closing
 from datetime import date, timedelta
 from functools import cache
@@ -92,9 +93,75 @@ def options(source, number, kind, seed):
             yield {**plan, "change": {"edge": e, "since": cut}}
 
 
-def propose(source, number, kind, seed=1, page_size=8):
+def funding_options(source, number):
+    """Conserve recipient, scheme, annual totals and the multiset of annual amounts."""
+    from scandalgen.registers.funding import analyze, matched, swap
+    from scandalgen.registers.funding_search import raw
+
+    base = {"number": number, "type": "funding", "limit": 0}
+    view = world(source, base, False)
+    rows = raw(Reader(source, view))
+    ref = analyze(view["start"], rows)
+    by_scheme = defaultdict(list)
+    offered = {}
+    for ps, gs in matched(number, rows):
+        for r in gs:
+            offered[r["row"]] = sum(
+                p["offered"] for p in ps if p["company"] == r["company"]
+            )
+            if r["pence"] > 0:
+                by_scheme[r["company"], r["scheme"], r["fy"]].append(r)
+    options = []
+    for group in by_scheme.values():
+        for a, b in combinations(group, 2):
+            try:
+                t = swap(a, b)
+            except Infeasible:
+                continue
+            if max(t.values()) >= 5 * min(t.values()) or any(
+                t[k] > offered[k] for k in t
+            ):
+                continue
+            result = analyze(
+                view["start"],
+                [dict(r, pence=t[r["row"]]) if r["row"] in t else r for r in rows],
+            )
+            diff = result["worst"] - ref["worst"]
+            drift = result["base"] - ref["base"]
+            # A round GBP 100 boundary. Only a joint stress test should cross it.
+            limit = (ref["worst"] + result["worst"]) // 20000 * 10000
+            if (
+                diff < 20000
+                or result["base"] >= ref["worst"] + diff / 2
+                or limit <= max(ref["worst"], result["base"])
+            ):
+                continue
+            key = (
+                drift == 0,
+                ref["binding"] != result["binding"],
+                abs(drift) * 5 < diff,
+                diff,
+            )
+            options.append(
+                (key, dict(base, limit=limit, change={"amounts": sorted(t)}))
+            )
+    for _, p in sorted(options, key=lambda t: t[0], reverse=True):
+        yield p
+
+
+def propose(source, number, kind, seed=1, page_size=8, open_search=False):
+    if kind == "funding":
+        for plan in funding_options(source, number):
+            try:
+                certify(source, plan)
+            except Infeasible:
+                continue
+            return plan
+        raise Infeasible("no supported exchange for this portfolio")
     guard(kind in CODES, "unknown screen")
     for plan in options(source, number, kind, seed):
+        if open_search:
+            plan["open_search"] = True
         if page_size:
             plan["page_size"] = page_size
         try:
@@ -117,8 +184,9 @@ if __name__ == "__main__":
     p.add_argument("--seed", type=int, default=1)
     p.add_argument("--page-size", type=int, default=8)
     p.add_argument("number")
-    p.add_argument("kind", choices=CODES)
+    p.add_argument("kind", choices=[*CODES, "funding"])
+    p.add_argument("--open-search", action="store_true")
     p.add_argument("out", type=Path)
     a = p.parse_args()
     with closing(Source(Graph(a.db), a.records)) as s:
-        write(a.out, [propose(s, a.number, a.kind, a.seed, a.page_size)])
+        write(a.out, [propose(s, a.number, a.kind, a.seed, a.page_size, a.open_search)])

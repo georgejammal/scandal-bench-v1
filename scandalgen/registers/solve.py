@@ -96,6 +96,10 @@ def solve(send):
         return result["result"]
 
     start = read("start")
+    if "stress" in start:
+        from .funding_search import investigate as reconcile
+
+        return reconcile(send, start)
     _, events = trace(read, start["number"])
     answer = conflicts(events, start["limit"])
     if "challenge" in start:
