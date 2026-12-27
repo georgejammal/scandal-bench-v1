@@ -21,6 +21,7 @@ def main():
     actions = p.add_subparsers(dest="action", required=True)
     for name, paths in {
         "import": ["archives"],
+        "inquiry": ["plans", "out"],
         "build": ["plans", "out"],
         "client": ["work"],
         "serve": ["session", "work"],
@@ -38,15 +39,24 @@ def main():
         print(encode(make(g, a.archives, a.records)))
         return 0
     with closing(Source(g, a.records)) as source:
+        if a.action == "inquiry":
+            from .inquiry_build import seal as build_inquiries
+
+            print(encode(build_inquiries(source, load_json(a.plans), a.out)))
+            return 0
         if a.action == "build":
             print(encode(seal(source, load_json(a.plans), a.out)))
             return 0
         session = a.session.resolve()
         case = load_json(session / "private.json")
         view = case["view"]
+        from .inquiry import Desk
+        from .inquiry_grade import grade as grade_inquiry
+
+        desk, verify = (Desk, grade_inquiry) if "reports" in view else (Reader, grade)
         log = session / "receipts.sqlite"
         if a.action == "grade":
-            result = grade(source, view, case["truth"], log, load_json(a.answer))
+            result = verify(source, view, case["truth"], log, load_json(a.answer))
             write(a.out, result)
             print(encode(result))
             return int(not result["passed"])
@@ -57,7 +67,7 @@ def main():
             "isolate worker",
         )
         socket = work / "desk.sock"
-        with server(Meter(g, view, log, reader=Reader(source, view)), socket) as host:
+        with server(Meter(g, view, log, reader=desk(source, view)), socket) as host:
             try:
                 host.serve_forever()
             except KeyboardInterrupt:
