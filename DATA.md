@@ -2,6 +2,10 @@
 
 The repository contains selected facts from the UK Companies House public register and clearly labelled research simulations. All additional management schedules, claims, discrepancies, payment allocations and account roles are fictional. Do not use these exercises to assess any actual company or person.
 
+## Existing public records for independence and grant tests
+
+The [register guide](docs/registers.md) describes the Companies House control graph, Find a Tender via the Open Contracting Partnership, four annual government grants registers and the Innovate UK participant workbook. The [capture manifest](examples/register_sources.json) includes six input URLs and SHA-256 digests. The local search interface can show rounded monetary bands. These bands, the portfolio policies and the assurance under test are benchmark choices. All edited records are counterfactual, stored separately from public inputs.
+
 ## Additional sources for the resale exercise
 
 The [dossier guide](docs/dossier.md#source-handling) identifies the UK procurement, payments and Environment Agency sources, attribution and data conditions. The raw captures, company-specific simulated overlays, destinations, answer keys and private transcripts are excluded. Rebuild the capture under the applicable source terms. The national file covers England. Company data cover the UK.
